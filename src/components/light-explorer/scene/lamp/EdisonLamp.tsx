@@ -1,0 +1,983 @@
+'use client'
+
+/**
+ * Edison1879Lamp — modular reconstruction of the Smithsonian's
+ * documented 1879 "New Year's Eve" demonstration lamp.
+ *
+ * CRITICAL: no modern screw base. Two flat contact plates, horseshoe
+ * carbon filament, platinum clamps/wires, glass stem, pump tip.
+ *
+ * Every part is its own selectable component with stable id, dim/hover
+ * behavior, exploded offset and build-sequence presence.
+ */
+
+import { useMemo, useEffect, useRef, type ReactNode } from 'react'
+import * as THREE from 'three'
+import { MathUtils } from 'three'
+import { useFrame, type ThreeEvent } from '@react-three/fiber'
+import { useExplorer, liveSim } from '@/lib/explorer-store'
+import { liveBuild } from '@/lib/store/live'
+import { useQualityRank, useQualityAtLeast } from '@/lib/explorer-quality'
+import { brightnessAt, glowColorAt } from '@/lib/explorer-physics'
+import { filamentDef } from '@/data/filament-materials'
+import { motionPref } from '@/lib/motion-preference'
+import { makeRadialGlowTexture, makeSoftDiscTexture } from '@/lib/scene-textures'
+import { setSceneCursor } from '@/lib/safe-canvas-events'
+import type { LampComponentId } from '@/data/types'
+
+const { damp, lerp } = MathUtils
+
+/** Local centers of each component (lamp origin = bottom of the neck). */
+export const LAMP_LOCAL_CENTERS: Record<LampComponentId, [number, number, number]> = {
+  'glass-envelope': [0, 0.36, 0],
+  'glass-tip': [0, 0.71, 0],
+  'glass-stem': [0, 0.15, 0],
+  'carbon-filament': [0, 0.37, 0],
+  'platinum-clamps': [0, 0.335, 0],
+  'platinum-wires': [0, 0.22, 0],
+  'copper-wires': [0, -0.08, 0.03],
+  'contact-plate-a': [-0.1, 0.06, 0],
+  'contact-plate-b': [0.1, 0.1, 0],
+  'holder-interface': [0, -0.08, 0],
+}
+
+/** Live lamp pose shared with the camera director. */
+export const lampPose = { y: 1.14, explode: 0 }
+
+/** Base height of the lamp origin above the floor (top of the holder). */
+export const LAMP_BASE_Y = 1.14
+/** Exploded mode raises the whole lamp. */
+const EXPLODED_LIFT = 0.78
+
+/** Build step a component appears at (How It Was Built). */
+const PRESENCE_FROM_STEP: Record<LampComponentId, number> = {
+  'copper-wires': 0,
+  'platinum-wires': 1,
+  'glass-stem': 2,
+  'carbon-filament': 3,
+  'platinum-clamps': 4,
+  'glass-envelope': 5,
+  'contact-plate-a': 0,
+  'contact-plate-b': 0,
+  'holder-interface': 0,
+  'glass-tip': 7,
+}
+
+/** Exploded offsets (vertical). */
+const LAMP_COMPONENT_OFFSETS: Record<LampComponentId, number> = {
+  'glass-envelope': 0.62,
+  'glass-tip': 0.86,
+  'glass-stem': 0.22,
+  'carbon-filament': 0.4,
+  'platinum-clamps': 0.33,
+  'platinum-wires': 0.28,
+  'copper-wires': -0.3,
+  'contact-plate-a': -0.55,
+  'contact-plate-b': -0.55,
+  'holder-interface': -0.9,
+}
+
+const HIGHLIGHT_COLOR = new THREE.Color('#c98a2e')
+
+/** Shared per-frame scratch for LampPart (avoid per-frame allocation). */
+const TARGETS: MaterialTargets = { dim: 0, opacity: 1, highlight: 0, xray: false }
+
+/** World position of a component (approx, includes explode spread). */
+export function getComponentWorldPos(id: LampComponentId, out = new THREE.Vector3()) {
+  const c = LAMP_LOCAL_CENTERS[id]
+  return out.set(c[0], lampPose.y + c[1] + lampPose.explode * LAMP_COMPONENT_OFFSETS[id], c[2])
+}
+
+interface MaterialTargets {
+  dim: number
+  opacity: number
+  highlight: number
+  xray: boolean
+}
+
+function applyTargets(mesh: THREE.Mesh, t: MaterialTargets) {
+  const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+  for (const m of mats) {
+    const mat = m as THREE.MeshStandardMaterial & {
+      transmission?: number
+      _baseOpacity?: number
+      _baseTransmission?: number
+      _baseEmissive?: THREE.Color
+    }
+    if (mat._baseOpacity === undefined) mat._baseOpacity = mat.opacity
+    if (mat._baseTransmission === undefined && mat.transmission !== undefined)
+      mat._baseTransmission = mat.transmission
+    if (!mat._baseEmissive) mat._baseEmissive = mat.emissive.clone()
+
+    const base = mat._baseOpacity ?? 1
+    const xrayMul = t.xray && mat.transmission !== undefined ? 0.14 : 1
+    const op = base * t.opacity * xrayMul * (1 - t.dim * 0.92)
+    mat.opacity = op
+    mat.transparent = op < 0.985 || base < 1
+    mat.depthWrite = op > 0.5
+    if (mat.transmission !== undefined && mat._baseTransmission !== undefined) {
+      mat.transmission = t.xray || t.dim > 0.4 ? 0 : mat._baseTransmission * Math.min(1, t.opacity * 1.2)
+    }
+    if (t.highlight > 0.01) {
+      mat.emissive.copy(mat._baseEmissive!).lerp(HIGHLIGHT_COLOR, Math.min(1, t.highlight))
+      mat.emissiveIntensity = 0.22 * t.highlight
+    } else {
+      mat.emissive.copy(mat._baseEmissive!)
+      mat.emissiveIntensity = 0
+    }
+  }
+}
+
+interface PartProps {
+  id: LampComponentId
+  children: ReactNode
+}
+
+/**
+ * LampPart — explode animation, dim/highlight, build-sequence presence,
+ * pointer selection and per-frame material updates for one component.
+ */
+function LampPart({ id, children }: PartProps) {
+  const group = useRef<THREE.Group>(null!)
+  const meshes = useRef<THREE.Mesh[]>([])
+  const explode = useRef(0)
+  const presence = useRef(1)
+  const dim = useRef(0)
+  const highlight = useRef(0)
+
+  // Primitive selectors only (zustand v5 snapshot safety).
+  const mode = useExplorer((s) => s.mode)
+  const selectedId = useExplorer((s) => s.selectedId)
+  const isolatedId = useExplorer((s) => s.isolatedId)
+  const hoverId = useExplorer((s) => s.hoverId)
+  const buildActive = useExplorer((s) => s.buildActive)
+  const buildStep = useExplorer((s) => s.buildStep)
+
+  const collect = (g: THREE.Object3D | null) => {
+    if (!g || meshes.current.length) return
+    const found: THREE.Mesh[] = []
+    g.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) found.push(o as THREE.Mesh)
+    })
+    meshes.current = found
+  }
+
+  useFrame((_, rawDt) => {
+    const dt = Math.min(rawDt, 0.1)
+    const g = group.current
+    if (!g) return
+    collect(g)
+
+    // Explode
+    const explodeTarget = mode === 'exploded' ? 1 : 0
+    explode.current = damp(explode.current, explodeTarget, 4, dt)
+    g.position.y = LAMP_COMPONENT_OFFSETS[id] * explode.current
+
+    // Presence during build sequence
+    const presenceTarget = buildActive ? (buildStep >= PRESENCE_FROM_STEP[id] ? 1 : 0.001) : 1
+    presence.current = damp(presence.current, presenceTarget, 5, dt)
+    g.scale.setScalar(lerp(0.001, 1, presence.current))
+
+    // Dim / highlight
+    const dimTarget =
+      (selectedId !== null && selectedId !== id) || (isolatedId !== null && isolatedId !== id)
+        ? 1
+        : 0
+    dim.current = damp(dim.current, dimTarget, 8, dt)
+    const hlTarget = (selectedId === id ? 1 : 0) + (hoverId === id ? 0.45 : 0)
+    highlight.current = damp(highlight.current, hlTarget, 10, dt)
+
+    const hidden = presence.current < 0.02
+    g.visible = !hidden && dim.current < 0.995
+
+    // Shared scratch target — applyTargets consumes it synchronously, so
+    // one module-level object avoids allocating 10 objects per frame.
+    TARGETS.dim = dim.current
+    TARGETS.opacity = presence.current
+    TARGETS.highlight = highlight.current
+    TARGETS.xray = mode === 'xray'
+    for (const m of meshes.current) applyTargets(m, TARGETS)
+
+    lampPose.explode = explode.current
+  })
+
+  const onDown = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation()
+    const st = useExplorer.getState()
+    if (st.buildActive || st.menloFocus !== 'test' || st.panel || st.photoMode || st.achievementsOpen || st.tourStep >= 0) return
+    st.hideHint()
+    st.setActiveTool('none')
+    st.selectComponent(id)
+  }
+
+  const onOver = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation()
+    const st = useExplorer.getState()
+    if (st.menloFocus !== 'test' || st.buildActive || st.panel || st.photoMode || st.achievementsOpen || st.tourStep >= 0) return
+    st.setHoverId(id)
+    setSceneCursor(e, 'pointer')
+  }
+
+  const onOut = (e: ThreeEvent<PointerEvent>) => {
+    if (useExplorer.getState().hoverId === id) useExplorer.getState().setHoverId(null)
+    setSceneCursor(e, 'grab')
+  }
+
+  // Double-click flies the camera in on the part (the Help dialog's
+  // documented gesture — previously promised but never wired).
+  const onDoubleClick = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation()
+    const st = useExplorer.getState()
+    if (st.buildActive || st.menloFocus !== 'test' || st.panel || st.photoMode || st.achievementsOpen || st.tourStep >= 0) return
+    st.hideHint()
+    st.setActiveTool('none')
+    st.selectComponent(id)
+    st.setFocus(id)
+  }
+
+  return (
+    <group ref={group} userData={{ componentId: id }} onPointerDown={onDown} onPointerOver={onOver} onPointerOut={onOut} onDoubleClick={onDoubleClick}>
+      {children}
+    </group>
+  )
+}
+
+// ── Materials ────────────────────────────────────────────────
+
+function useGlassMaterial(tint = '#ffffff') {
+  const mat = useMemo(
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        color: tint,
+        metalness: 0,
+        roughness: 0.06,
+        transmission: 0.96,
+        thickness: 0.03,
+        ior: 1.46,
+        transparent: true,
+        opacity: 1,
+        clearcoat: 0.6,
+        clearcoatRoughness: 0.1,
+        envMapIntensity: 0.5,
+      }),
+    [tint],
+  )
+  // Quality tier: the transmission pass re-renders the whole scene
+  // every frame — far too costly on low-end devices. There the glass
+  // falls back to a plain alpha-blended shell (no transmission, no
+  // extra scene pass). Cached _base* values (see applyTargets) stay
+  // in sync so the X-ray / dim pipeline keeps working after a switch.
+  const low = useQualityRank() === 0
+  useEffect(() => {
+    if (low) {
+      mat.transmission = 0
+      mat.thickness = 0
+      mat.roughness = 0.18
+      mat.opacity = 0.24
+      mat.envMapIntensity = 0.9
+    } else {
+      mat.transmission = 0.96
+      mat.thickness = 0.03
+      mat.roughness = 0.06
+      mat.opacity = 1
+      mat.envMapIntensity = 0.5
+    }
+    const m = mat as THREE.MeshPhysicalMaterial & {
+      _baseOpacity?: number
+      _baseTransmission?: number
+    }
+    m._baseOpacity = mat.opacity
+    m._baseTransmission = mat.transmission
+    mat.needsUpdate = true
+  }, [low, mat])
+  return mat
+}
+
+function useMetalMaterial(color: string, metalness = 0.85, roughness = 0.35) {
+  return useMemo(
+    () => new THREE.MeshStandardMaterial({ color, metalness, roughness }),
+    [color, metalness, roughness],
+  )
+}
+
+// ── Geometry helpers ─────────────────────────────────────────
+
+/** Cylinder between two points (for wires). */
+function WireBetween({
+  a,
+  b,
+  radius,
+  material,
+}: {
+  a: [number, number, number]
+  b: [number, number, number]
+  radius: number
+  material: THREE.Material
+}) {
+  const { pos, quat, len } = useMemo(() => {
+    const va = new THREE.Vector3(...a)
+    const vb = new THREE.Vector3(...b)
+    const dir = vb.clone().sub(va)
+    const length = dir.length()
+    const mid = va.clone().add(vb).multiplyScalar(0.5)
+    const q = new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0),
+      dir.normalize(),
+    )
+    return { pos: mid, quat: q, len: length }
+  }, [a, b])
+  return (
+    <mesh position={pos} quaternion={quat} material={material}>
+      <cylinderGeometry args={[radius, radius, len, 8]} />
+    </mesh>
+  )
+}
+
+// ── The lamp parts ───────────────────────────────────────────
+
+/** Pear-shaped hand-blown envelope with narrow neck (lathe profile). */
+function GlassEnvelope({ benchZ }: { benchZ: number }) {
+  const clipPlanes = useMemo(() => [new THREE.Plane(new THREE.Vector3(0, 0, -1), benchZ + 0.012)], [benchZ])
+  const mat = useGlassMaterial()
+  const mode = useExplorer((s) => s.mode)
+  const soot = useRef(0)
+  const baseColor = useMemo(() => new THREE.Color('#ffffff'), [])
+  const smokeColor = useMemo(() => new THREE.Color('#8a8478'), [])
+
+  const geo = useMemo(() => {
+    const pts: THREE.Vector2[] = [
+      new THREE.Vector2(0.0, 0.0),
+      new THREE.Vector2(0.05, 0.0),
+      new THREE.Vector2(0.082, 0.025),
+      new THREE.Vector2(0.094, 0.06),
+      new THREE.Vector2(0.09, 0.11),
+      new THREE.Vector2(0.108, 0.155),
+      new THREE.Vector2(0.16, 0.215),
+      new THREE.Vector2(0.235, 0.3),
+      new THREE.Vector2(0.282, 0.4),
+      new THREE.Vector2(0.288, 0.47),
+      new THREE.Vector2(0.262, 0.545),
+      new THREE.Vector2(0.2, 0.615),
+      new THREE.Vector2(0.115, 0.665),
+      new THREE.Vector2(0.042, 0.694),
+      new THREE.Vector2(0.0, 0.7),
+    ]
+    return new THREE.LatheGeometry(pts, 48)
+  }, [])
+
+  useFrame((_, rawDt) => {
+    const cutaway = mode === 'cutaway'
+    mat.clippingPlanes = cutaway ? clipPlanes : null
+    mat.clipShadows = cutaway
+    mat.side = cutaway ? THREE.DoubleSide : THREE.FrontSide
+    // burnout leaves a faint soot haze on the glass
+    const st = useExplorer.getState()
+    soot.current = damp(soot.current, st.broken && !st.buildActive ? 1 : 0, 0.9, Math.min(rawDt, 0.1))
+    mat.color.lerpColors(baseColor, smokeColor, soot.current * 0.6)
+  })
+
+  return <mesh geometry={geo} material={mat} />
+}
+
+/** Small pump tip fused at the top. */
+function GlassTip() {
+  const mat = useGlassMaterial()
+  return (
+    <group>
+      <mesh position={[0, 0.708, 0]} material={mat}>
+        <cylinderGeometry args={[0.011, 0.016, 0.02, 12]} />
+      </mesh>
+      <mesh position={[0, 0.722, 0]} material={mat}>
+        <sphereGeometry args={[0.011, 12, 10]} />
+      </mesh>
+    </group>
+  )
+}
+
+/** Glass stem blown around the lead wires, with flare foot. */
+function GlassStem() {
+  const mat = useGlassMaterial('#f0f5f2')
+  return (
+    <group>
+      <mesh position={[0, 0.03, 0]} material={mat}>
+        <cylinderGeometry args={[0.028, 0.052, 0.06, 16]} />
+      </mesh>
+      <mesh position={[0, 0.155, 0]} material={mat}>
+        <cylinderGeometry args={[0.02, 0.02, 0.2, 12]} />
+      </mesh>
+      <mesh position={[0, 0.268, 0]} material={mat}>
+        <sphereGeometry args={[0.024, 12, 10]} />
+      </mesh>
+    </group>
+  )
+}
+
+/** Shows the October straight thread or the December demonstration arch;
+ * both glow with heat and break on overload. */
+function CarbonFilament() {
+  const materialId = useExplorer((s) => s.filamentMaterial)
+  const straightThread = useExplorer((s) => !s.buildActive && (s.menloSpecimen === 'october' || (s.menloSpecimen === 'experiment' && s.filamentMaterial !== 'bristol-board')))
+  const buildActive = useExplorer((s) => s.buildActive)
+  const def = filamentDef(buildActive ? 'bristol-board' : materialId)
+  const mat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#241c16',
+        roughness: 0.7,
+        metalness: 0.1,
+        emissive: new THREE.Color('#000000'),
+        toneMapped: false,
+      }),
+    [],
+  )
+
+  // Swap the look when a different filament is fitted (also on mount).
+  useEffect(() => {
+    mat.color.set(def.body.color)
+    mat.metalness = def.body.metalness
+    mat.roughness = def.body.roughness
+  }, [mat, def])
+
+  const arch = useMemo(() => new THREE.TorusGeometry(0.07, 0.0078, 10, 44, Math.PI), [])
+  const straight = useMemo(() => new THREE.CylinderGeometry(0.0078, 0.0078, 0.14, 10), [])
+  const archBrokenR = useMemo(() => new THREE.TorusGeometry(0.07, 0.0078, 8, 16, Math.PI * 0.34), [])
+  const archBrokenL = useMemo(() => new THREE.TorusGeometry(0.07, 0.0078, 8, 16, Math.PI * 0.3), [])
+  const straightBrokenR = useMemo(() => new THREE.CylinderGeometry(0.0078, 0.0078, 0.066, 8), [])
+  const straightBrokenL = useMemo(() => new THREE.CylinderGeometry(0.0078, 0.0078, 0.066, 8), [])
+  const intact = straightThread ? straight : arch
+  const brokenR = straightThread ? straightBrokenR : archBrokenR
+  const brokenL = straightThread ? straightBrokenL : archBrokenL
+
+  const groupRef = useRef<THREE.Group>(null!)
+  const intactRef = useRef<THREE.Mesh>(null!)
+  const rRef = useRef<THREE.Mesh>(null!)
+  const lRef = useRef<THREE.Mesh>(null!)
+  const isBroken = useRef(false)
+  const wasBroken = useRef(useExplorer.getState().broken)
+  const breakAt = useRef(0)
+  const white = useMemo(() => new THREE.Color(1, 1, 1), [])
+
+  useFrame(({ clock }) => {
+    const st = useExplorer.getState()
+    const broken = st.broken && !st.buildActive
+    if (broken && !wasBroken.current) breakAt.current = clock.elapsedTime
+    wasBroken.current = broken
+    isBroken.current = broken
+    const heat = isBroken.current ? 0 : st.buildActive ? liveBuild.heat : liveSim.heat
+    const [r, g, b] = glowColorAt(heat)
+    mat.emissive.setRGB(r, g, b)
+
+    // Overload distress: as thermal stress climbs toward failure the hot
+    // carbon softens — it droops, wavers and flickers harder. A physical
+    // warning the visitor can read seconds before the burnout.
+    const stress = isBroken.current ? 0 : liveSim.stress
+    const distress = MathUtils.clamp(
+      Math.max((stress - 0.18) / 0.82, (heat - 1.0) / 0.4),
+      0,
+      1,
+    )
+
+    // White-hot gasp at the snap instant: for ~0.35 s after the break the
+    // two stub ends flare bright before cooling to dead carbon.
+    const sinceBreak = isBroken.current ? clock.elapsedTime - breakAt.current : Infinity
+    const flashK = isBroken.current && sinceBreak < 0.35 ? 1 - sinceBreak / 0.35 : 0
+    if (flashK > 0) {
+      mat.emissive.lerp(white, flashK * 0.85)
+      mat.emissiveIntensity = flashK * 5.5
+    } else {
+      // candle-like flicker only once the filament is genuinely hot —
+      // and increasingly frantic as the filament approaches failure
+      // (reduced-motion visitors get a steady, calm light)
+      const flicker =
+        heat > 0.5 && !motionPref.reduced
+          ? 1 +
+            Math.sin(clock.elapsedTime * (13 + distress * 9)) * (0.05 + distress * 0.09) +
+            Math.sin(clock.elapsedTime * 7.3) * (0.04 + distress * 0.05)
+          : 1
+      const glowB = st.buildActive ? brightnessAt(heat) : liveSim.brightness
+      mat.emissiveIntensity = heat <= 0.03 ? 0 : (0.25 + glowB * 3.4) * flicker
+    }
+
+    if (intactRef.current) {
+      intactRef.current.visible = !isBroken.current
+      // Distress deformation of the still-intact filament (direct from
+      // live sim values — stress/heat decay smoothly on their own)
+      const t = clock.elapsedTime
+      intactRef.current.position.y = -0.007 * distress
+      intactRef.current.rotation.z =
+        (straightThread ? Math.PI / 2 : 0) + distress * (0.05 + Math.sin(t * 9.7) * 0.05)
+      intactRef.current.scale.y = 1 - distress * 0.12
+    }
+    if (rRef.current) {
+      rRef.current.visible = isBroken.current
+      rRef.current.position.x = straightThread ? 0.038 : 0
+    }
+    if (lRef.current) {
+      lRef.current.visible = isBroken.current
+      lRef.current.position.x = straightThread ? -0.038 : 0
+    }
+
+    // Snap physics: the severed halves sag outward-down with an elastic
+    // settle (ease-out-back), like a snapped carbon thread losing tension.
+    if (isBroken.current && sinceBreak < 2.5) {
+      const s = Math.min(1, sinceBreak / 0.9)
+      const back = 1.35
+      const sag = 1 + (back + 1) * Math.pow(s - 1, 3) + back * Math.pow(s - 1, 2) // easeOutBack
+      const wobble = Math.sin(sinceBreak * 17) * Math.exp(-sinceBreak * 3.2) * 0.05
+      if (straightThread) {
+        if (rRef.current) rRef.current.rotation.z = Math.PI / 2 - 0.55 * sag + wobble
+        if (lRef.current) lRef.current.rotation.z = Math.PI / 2 + 0.55 * sag - wobble
+      } else {
+        if (rRef.current) rRef.current.rotation.z = -0.22 - 0.62 * sag + wobble
+        if (lRef.current) lRef.current.rotation.z = Math.PI * 0.66 + 0.28 + 0.5 * sag - wobble
+      }
+    }
+    if (groupRef.current) {
+      const fl = heat > 0.85 ? 1 + Math.sin(performance.now() * 0.02) * 0.24 * (heat - 0.85) : 1
+      groupRef.current.scale.setScalar(fl)
+    }
+  })
+
+  return (
+    <group ref={groupRef} position={[0, 0.335, 0]}>
+      <mesh
+        ref={intactRef}
+        geometry={intact}
+        material={mat}
+        rotation={[0, 0, straightThread ? Math.PI / 2 : 0]}
+      />
+      <mesh
+        ref={rRef}
+        geometry={brokenR}
+        material={mat}
+        position={[straightThread ? 0.038 : 0, 0, 0]}
+        rotation={[0, 0, straightThread ? Math.PI / 2 : -0.22]}
+        visible={false}
+      />
+      <mesh
+        ref={lRef}
+        geometry={brokenL}
+        material={mat}
+        position={[straightThread ? -0.038 : 0, 0, 0]}
+        rotation={[0, 0, straightThread ? Math.PI / 2 : Math.PI * 0.66 + 0.28]}
+        visible={false}
+      />
+    </group>
+  )
+}
+
+/** Additive bloom at the filament + soft halo hugging the envelope.
+ *  Sprite colors follow the same temperature ramp as the filament so a
+ *  warming lamp glows dull red first and only reaches warm white when hot. */
+function FilamentBloom() {
+  // Layered by tier: core on all devices, outer halo on medium+, the
+  // wide room halo on high only (each visible=false sprite costs no
+  // draw call, so this adapts live without mount churn).
+  const mid = useQualityAtLeast(1)
+  const high = useQualityAtLeast(2)
+  const coreTex = useMemo(() => makeRadialGlowTexture('rgba(255,235,190,1)', 'rgba(255,170,80,0.4)', 'rgba(255,120,40,0)'), [])
+  const haloTex = useMemo(() => makeRadialGlowTexture('rgba(255,200,130,0.55)', 'rgba(255,160,70,0.18)', 'rgba(255,140,50,0)'), [])
+  const core = useRef<THREE.Sprite>(null!)
+  const outer = useRef<THREE.Sprite>(null!)
+  const halo = useRef<THREE.Sprite>(null!)
+
+  const coreMat = useMemo(
+    () =>
+      new THREE.SpriteMaterial({
+        map: coreTex,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        transparent: true,
+        opacity: 0,
+        toneMapped: false,
+      }),
+    [coreTex],
+  )
+  const outerMat = useMemo(
+    () =>
+      new THREE.SpriteMaterial({
+        map: haloTex,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        transparent: true,
+        opacity: 0,
+        toneMapped: false,
+      }),
+    [haloTex],
+  )
+  const haloMat = useMemo(
+    () =>
+      new THREE.SpriteMaterial({
+        map: haloTex,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        transparent: true,
+        opacity: 0,
+        toneMapped: false,
+      }),
+    [haloTex],
+  )
+
+  useFrame(({ clock }) => {
+    const st = useExplorer.getState()
+    const b = st.buildActive ? brightnessAt(liveBuild.heat) : st.broken ? 0 : liveSim.brightness
+    const t = clock.elapsedTime
+    const fl = motionPref.reduced
+      ? 1
+      : 1 + Math.sin(t * 12.7) * 0.06 + Math.sin(t * 5.3) * 0.05
+    // Temperature-driven tint — matches the filament's own emissive color.
+    const heat = st.buildActive ? liveBuild.heat : st.broken ? 0 : liveSim.heat
+    const [r, g, bch] = glowColorAt(heat)
+    coreMat.color.setRGB(r, g, bch)
+    outerMat.color.setRGB(r, g, bch)
+    haloMat.color.setRGB(r, g, bch)
+    coreMat.opacity = b * 0.85 * fl
+    outerMat.opacity = b * 0.4 * fl
+    haloMat.opacity = b * 0.16 * fl
+    if (core.current) core.current.scale.setScalar(0.1 + b * 0.16)
+    if (outer.current) outer.current.scale.setScalar(0.3 + b * 0.34)
+    if (halo.current) halo.current.scale.setScalar(1.1 + b * 0.5)
+  })
+
+  return (
+    <group>
+      <sprite ref={core} position={[0, 0.37, 0]} material={coreMat} />
+      {/* Tiered halo stack (visibility only — no mount churn, stable
+          refs, zero per-frame cost when hidden). */}
+      <sprite ref={outer} position={[0, 0.37, 0]} material={outerMat} visible={mid} />
+      <sprite ref={halo} position={[0, 0.42, 0]} material={haloMat} visible={high} />
+    </group>
+  )
+}
+
+/** One-shot spark burst when the filament burns through, then a lazy
+ *  smoke wisp curls up inside the envelope while the glass cools. */
+function BurnoutFX() {
+  const sparkMat = useMemo(
+    () =>
+      new THREE.PointsMaterial({
+        color: '#ffca6e',
+        size: 0.02,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+      }),
+    [],
+  )
+  const sparkGeo = useMemo(() => {
+    const n = 18
+    const arr = new Float32Array(n * 3)
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(arr, 3))
+    return g
+  }, [])
+  const velocities = useMemo(() => {
+    const n = 18
+    const v: THREE.Vector3[] = []
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2
+      v.push(
+        new THREE.Vector3(
+          Math.cos(a) * (0.15 + Math.random() * 0.35),
+          0.3 + Math.random() * 0.55,
+          Math.sin(a) * (0.15 + Math.random() * 0.35),
+        ),
+      )
+    }
+    return v
+  }, [])
+  const smokeMat = useMemo(
+    () =>
+      new THREE.SpriteMaterial({
+        map: makeSoftDiscTexture(),
+        color: '#6a655c',
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+      }),
+    [],
+  )
+  const sparks = useRef<THREE.Points>(null!)
+  const smoke = useRef<THREE.Sprite>(null!)
+  const sinceBreak = useRef(Infinity)
+  const wasBroken = useRef(useExplorer.getState().broken)
+  const tmp = useMemo(() => new THREE.Vector3(), [])
+
+  useFrame(({ clock }, rawDt) => {
+    const dt = Math.min(rawDt, 0.1)
+    const st = useExplorer.getState()
+    if (st.broken && !wasBroken.current) sinceBreak.current = 0
+    wasBroken.current = st.broken
+    sinceBreak.current += dt
+
+    // sparks: first 0.9 s after the pop
+    const burst = sinceBreak.current < 0.9
+    sparks.current.visible = burst
+    if (burst) {
+      const k = sinceBreak.current / 0.9
+      sparkMat.opacity = (1 - k) * 0.95
+      const pos = sparkGeo.getAttribute('position') as THREE.BufferAttribute
+      for (let i = 0; i < velocities.length; i++) {
+        const v = velocities[i]
+        tmp.set(v.x * k * 1.4, v.y * k - 2.2 * k * k * 0.4 + 0.335, v.z * k * 1.4)
+        pos.setXYZ(i, tmp.x, tmp.y, tmp.z)
+      }
+      pos.needsUpdate = true
+    }
+
+    // smoke: rises for ~5 s, then the soot has settled
+    const smoky = st.broken && !st.buildActive && sinceBreak.current < 5
+    smoke.current.visible = smoky
+    if (smoky) {
+      const t = clock.elapsedTime
+      const k = Math.min(1, sinceBreak.current / 5)
+      smokeMat.opacity = 0.28 * (1 - k)
+      smoke.current.position.set(Math.sin(t * 1.7) * 0.015, 0.34 + k * 0.3, Math.cos(t * 1.3) * 0.012)
+      smoke.current.scale.setScalar(0.1 + k * 0.16)
+    }
+  })
+
+  return (
+    <group>
+      <points ref={sparks} geometry={sparkGeo} material={sparkMat} visible={false} />
+      <sprite ref={smoke} material={smokeMat} visible={false} />
+    </group>
+  )
+}
+
+/** Platinum clamps gripping the filament ends. */
+function PlatinumClamps() {
+  const mat = useMetalMaterial('#d9dade', 0.9, 0.28)
+  return (
+    <group>
+      <mesh position={[0.066, 0.335, 0]} rotation={[0, 0, Math.PI / 2]} material={mat}>
+        <cylinderGeometry args={[0.0095, 0.0095, 0.03, 10]} />
+      </mesh>
+      <mesh position={[-0.066, 0.335, 0]} rotation={[0, 0, Math.PI / 2]} material={mat}>
+        <cylinderGeometry args={[0.0095, 0.0095, 0.03, 10]} />
+      </mesh>
+    </group>
+  )
+}
+
+/** Platinum lead wires: up through the stem, out to the clamps. */
+function PlatinumWires() {
+  const mat = useMetalMaterial('#cfd2d8', 0.9, 0.3)
+  return (
+    <group>
+      <mesh position={[-0.008, 0.145, 0]} material={mat}>
+        <cylinderGeometry args={[0.0038, 0.0038, 0.28, 8]} />
+      </mesh>
+      <mesh position={[0.008, 0.145, 0]} material={mat}>
+        <cylinderGeometry args={[0.0038, 0.0038, 0.28, 8]} />
+      </mesh>
+      <WireBetween a={[-0.008, 0.27, 0]} b={[-0.062, 0.335, 0]} radius={0.0038} material={mat} />
+      <WireBetween a={[0.008, 0.27, 0]} b={[0.062, 0.335, 0]} radius={0.0038} material={mat} />
+    </group>
+  )
+}
+
+/** Copper leads leaving the neck into the holder terminals. */
+function CopperWires() {
+  const mat = useMetalMaterial('#b87333', 0.85, 0.35)
+  return (
+    <group>
+      <WireBetween a={[-0.018, 0, 0]} b={[-0.075, -0.125, 0.02]} radius={0.006} material={mat} />
+      <WireBetween a={[0.018, 0, 0]} b={[0.075, -0.125, 0.02]} radius={0.006} material={mat} />
+    </group>
+  )
+}
+
+/** One flat contact plate wrapped around the neck. */
+function ContactPlate({ side, wire }: { side: 'a' | 'b'; wire: boolean }) {
+  const mat = useMetalMaterial('#b08d57', 0.8, 0.42)
+  const screw = useMetalMaterial('#8a6a3a', 0.85, 0.3)
+  const thetaStart = side === 'a' ? Math.PI * 0.35 : Math.PI * 1.35
+  const y = side === 'a' ? 0.042 : 0.086
+  const tabX = side === 'a' ? -0.075 : 0.075
+  const tabZ = side === 'a' ? 0.072 : -0.072
+  if (wire) return <WireBetween a={[tabX * 0.27, 0.08, 0]} b={[tabX, -0.072, tabZ]} radius={0.006} material={mat} />
+  return (
+    <group>
+      <mesh position={[0, y, 0]} rotation={[0, thetaStart, 0]} material={mat}>
+        <cylinderGeometry args={[0.106, 0.106, 0.034, 24, 1, true, 0, Math.PI * 0.62]} />
+      </mesh>
+      <mesh position={[tabX, y - 0.012, tabZ]} material={mat}>
+        <boxGeometry args={[0.03, 0.012, 0.02]} />
+      </mesh>
+      {/* rivets on the band seam */}
+      {[0.55, 1.05].map((k, i) => {
+        const a = thetaStart + Math.PI * 0.62 * k
+        return (
+          <mesh key={i} position={[Math.sin(a) * 0.108, y, Math.cos(a) * 0.108]} material={screw}>
+            <sphereGeometry args={[0.0045, 8, 6]} />
+          </mesh>
+        )
+      })}
+    </group>
+  )
+}
+
+/** Wooden base + brass collar the neck rests in. */
+function HolderInterface() {
+  const wood = useMetalMaterial('#6f4a2a', 0.05, 0.85)
+  const woodDark = useMetalMaterial('#5a3a20', 0.05, 0.9)
+  const brass = useMetalMaterial('#b08d57', 0.85, 0.35)
+  return (
+    <group>
+      <mesh position={[0, -0.115, 0]} material={wood} castShadow>
+        <cylinderGeometry args={[0.2, 0.215, 0.05, 28]} />
+      </mesh>
+      <mesh position={[0, -0.062, 0]} material={woodDark} castShadow>
+        <cylinderGeometry args={[0.15, 0.19, 0.055, 28]} />
+      </mesh>
+      <mesh position={[0, -0.02, 0]} material={brass} castShadow>
+        <cylinderGeometry args={[0.115, 0.115, 0.05, 28]} />
+      </mesh>
+      <mesh position={[0.122, -0.02, 0]} rotation={[0, 0, Math.PI / 2]} material={brass}>
+        <cylinderGeometry args={[0.013, 0.013, 0.026, 10]} />
+      </mesh>
+      <mesh position={[-0.122, -0.02, 0]} rotation={[0, 0, Math.PI / 2]} material={brass}>
+        <cylinderGeometry args={[0.013, 0.013, 0.026, 10]} />
+      </mesh>
+      <mesh position={[-0.075, -0.13, 0.02]} material={brass}>
+        <cylinderGeometry args={[0.012, 0.012, 0.03, 10]} />
+      </mesh>
+      <mesh position={[0.075, -0.13, 0.02]} material={brass}>
+        <cylinderGeometry args={[0.012, 0.012, 0.03, 10]} />
+      </mesh>
+    </group>
+  )
+}
+
+/** Dust motes inside the envelope — fade out as the vacuum forms. */
+function VacuumMotes() {
+  const ref = useRef<THREE.Points>(null!)
+  const mat = useMemo(
+    () =>
+      new THREE.PointsMaterial({
+        color: '#8a8378',
+        size: 0.0065,
+        transparent: true,
+        opacity: 0.5,
+        depthWrite: false,
+      }),
+    [],
+  )
+  const geo = useMemo(() => {
+    const n = 42
+    const arr = new Float32Array(n * 3)
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2
+      const rr = Math.sqrt(Math.random()) * 0.2
+      arr[i * 3] = Math.cos(a) * rr
+      arr[i * 3 + 1] = 0.14 + Math.random() * 0.42
+      arr[i * 3 + 2] = Math.sin(a) * rr * 0.9
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(arr, 3))
+    return g
+  }, [])
+
+  const level = useRef(0)
+  useFrame((state, rawDt) => {
+    const dt = Math.min(rawDt, 0.1)
+    const st = useExplorer.getState()
+    const target = st.buildActive ? (st.buildStep >= 6 ? 1 : 0) : st.vacuumLevel
+    level.current = damp(level.current, target, 0.8, dt)
+    mat.opacity = 0.5 * (1 - level.current)
+    ref.current.visible = mat.opacity > 0.01
+    ref.current.rotation.y = state.clock.elapsedTime * 0.08
+  })
+
+  return <points ref={ref} geometry={geo} material={mat} />
+}
+
+/** Glow light that lives inside the envelope (world-space). Tracks the
+ *  lamp root, so the glow still lights the filament in exploded mode. */
+export function LampGlowLight() {
+  const ref = useRef<THREE.PointLight>(null!)
+  const color = useMemo(() => new THREE.Color('#ffb45e'), [])
+  // Damped night gain — at night (toggle or the 31 Dec demonstration)
+  // the lamp IS the room's light source, so its glow doubles.
+  const nightGain = useRef(2.6)
+  useFrame(({ clock }, rawDt) => {
+    const st = useExplorer.getState()
+    const heat = st.buildActive ? liveBuild.heat : liveSim.heat
+    const [r, g, b] = glowColorAt(heat)
+    color.setRGB(r, g, b)
+    ref.current.color.copy(color)
+    const t = clock.elapsedTime
+    // candle-like flutter keeps the room feeling gaslit and alive
+    const flutter = motionPref.reduced
+      ? 1
+      : 1 + Math.sin(t * 11.3) * 0.05 + Math.sin(t * 4.7) * 0.04
+    nightGain.current = damp(
+      nightGain.current,
+      st.demonstration || st.nightMode ? 5.2 : 2.6,
+      2.2,
+      Math.min(rawDt, 0.1),
+    )
+    ref.current.intensity =
+      (st.buildActive ? brightnessAt(heat) : liveSim.brightness) * flutter * nightGain.current
+    // ride the lamp root — exploded mode lifts the lamp 0.78 and the
+    // glow used to stay behind at the bench
+    ref.current.position.y = lampPose.y + 0.38
+  })
+  return <pointLight ref={ref} position={[0, LAMP_BASE_Y + 0.38, 0]} distance={4.5} decay={2} intensity={0} />
+}
+
+// ── Root ─────────────────────────────────────────────────────
+
+export default function EdisonLamp({ benchZ = 0 }: { benchZ?: number }) {
+  const october = useExplorer((s) => !s.buildActive && s.menloSpecimen === 'october')
+  const root = useRef<THREE.Group>(null!)
+  const mode = useExplorer((s) => s.mode)
+
+  useFrame((_, rawDt) => {
+    const dt = Math.min(rawDt, 0.1)
+    const lift = mode === 'exploded' ? EXPLODED_LIFT : 0
+    lampPose.y = damp(lampPose.y, LAMP_BASE_Y + lift, 4, dt)
+    root.current.position.y = lampPose.y
+  })
+
+  return (
+    <group ref={root} position={[0, LAMP_BASE_Y, 0]}>
+      <LampPart id="holder-interface">
+        <HolderInterface />
+      </LampPart>
+      <LampPart id="copper-wires">
+        <CopperWires />
+      </LampPart>
+      <LampPart id="contact-plate-a">
+        <ContactPlate side="a" wire={october} />
+      </LampPart>
+      <LampPart id="contact-plate-b">
+        <ContactPlate side="b" wire={october} />
+      </LampPart>
+      <LampPart id="platinum-wires">
+        <PlatinumWires />
+      </LampPart>
+      <LampPart id="glass-stem">
+        <GlassStem />
+      </LampPart>
+      <LampPart id="carbon-filament">
+        <CarbonFilament />
+      </LampPart>
+      <LampPart id="platinum-clamps">
+        <PlatinumClamps />
+      </LampPart>
+      <LampPart id="glass-envelope">
+        <GlassEnvelope benchZ={benchZ} />
+      </LampPart>
+      <LampPart id="glass-tip">
+        <GlassTip />
+      </LampPart>
+      <FilamentBloom />
+      <BurnoutFX />
+      <VacuumMotes />
+    </group>
+  )
+}

@@ -1,0 +1,143 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { getActiveFilament, NOMINAL_VOLTAGE, powerAt } from './explorer-physics'
+import { liveSim, useExplorer } from './explorer-store'
+import { INCANDESCENT_COIL_SPEC } from '@/data/incandescent-era'
+import { LANGMUIR_COILED_SPEC, LANGMUIR_STRAIGHT_SPEC } from '@/data/langmuir-era'
+import { gasEquilibriumHeat, relativeEfficacy } from './langmuir-physics'
+import { FLUORESCENT_RATING, FLUORESCENT_SAMPLES } from '@/data/fluorescent-era'
+
+test('fitting a filament clears live burnout state and a style change also clears the bulb', () => {
+  const lab = useExplorer.getState()
+  lab.enterEra('langmuir')
+  lab.setBulbBlackening(0.2)
+  lab.setFilamentLife(0)
+  lab.pushSimSample(1.4, 1, 1, 0)
+  Object.assign(liveSim, { heat: 1.4, brightness: 1, stress: 1 })
+  lab.breakFilament()
+  lab.resetFilament()
+
+  assert.deepEqual(liveSim, { heat: 0, brightness: 0, stress: 0, life: 1, blackening: 0.2 })
+  const { broken, uiHeat, uiBrightness, uiStress, filamentLife } = useExplorer.getState()
+  assert.deepEqual([broken, uiHeat, uiBrightness, uiStress, filamentLife], [false, 0, 0, 0, 1])
+
+  lab.setFilamentLife(0.4)
+  lab.setGasFillLevel(0.7)
+  lab.setFilamentStyle('coiled')
+  const fitted = useExplorer.getState()
+  assert.deepEqual([fitted.filamentLife, fitted.gasFill, fitted.bulbBlackening], [1, 0, 0])
+  assert.deepEqual([liveSim.life, liveSim.blackening], [1, 0])
+})
+
+test('the fluorescent tube preheats before it lights and can only be exchanged with the circuit off', () => {
+  const lab = useExplorer.getState()
+  const stage = () => {
+    const { fluorescentStage, fluorescentSample, powered } = useExplorer.getState()
+    return [fluorescentStage, fluorescentSample, powered]
+  }
+  lab.setView('gateway')
+  lab.enterEra('fluorescent')
+  lab.stepFluorescentStarter()
+  assert.deepEqual(stage(), ['off', 'white', false])
+  lab.enterLab()
+  lab.setPowered(true)
+  assert.deepEqual(stage(), ['off', 'white', false])
+  lab.stepFluorescentStarter()
+  lab.fitFluorescentSample('green')
+  assert.deepEqual(stage(), ['preheat', 'white', false])
+  lab.stepFluorescentStarter()
+  lab.fitFluorescentSample('green')
+  assert.deepEqual(stage(), ['running', 'white', true])
+  lab.stepFluorescentStarter()
+  lab.fitFluorescentSample('green')
+  assert.deepEqual(stage(), ['off', 'green', false])
+  lab.stepFluorescentStarter()
+  lab.setPowered(false)
+  assert.deepEqual(stage(), ['off', 'green', false])
+  assert.deepEqual(Object.values(FLUORESCENT_SAMPLES).map(({ efficacy }) => efficacy * FLUORESCENT_RATING.watts), [450, 900])
+})
+
+test('the switch stays open during a fill or burnout and a new era has nominal voltage', () => {
+  const lab = useExplorer.getState()
+  lab.setView('gateway')
+  lab.setVoltage(0)
+  lab.enterEra('langmuir')
+  assert.equal(useExplorer.getState().voltage, NOMINAL_VOLTAGE)
+
+  lab.setPowered(true)
+  assert.equal(useExplorer.getState().powered, true)
+  lab.setGasValve('filling')
+  lab.setPowered(true)
+  assert.equal(useExplorer.getState().powered, false)
+
+  lab.setGasValve('closed')
+  lab.breakFilament()
+  lab.setPowered(true)
+  assert.equal(useExplorer.getState().powered, false)
+})
+
+test('the 1936 comparison holds the fill fixed and improves modeled efficacy with the double coil', () => {
+  const lab = useExplorer.getState()
+  lab.setView('gateway')
+  lab.enterEra('incandescent-era')
+  assert.equal(useExplorer.getState().filamentStyle, 'double-coil')
+  assert.equal(getActiveFilament(), INCANDESCENT_COIL_SPEC)
+
+  const efficacy = () => {
+    const spec = getActiveFilament()
+    const heat = gasEquilibriumHeat(NOMINAL_VOLTAGE, useExplorer.getState().gasFill, spec)
+    return relativeEfficacy(heat, powerAt(NOMINAL_VOLTAGE, heat))
+  }
+  const double = efficacy()
+  lab.setPowered(true)
+  lab.setFilamentStyle('coiled')
+  assert.equal(useExplorer.getState().gasFill, 1)
+  assert.equal(useExplorer.getState().powered, false)
+  assert.equal(getActiveFilament(), LANGMUIR_COILED_SPEC)
+  const modeledGain = double / efficacy() - 1
+  assert.ok(modeledGain > 0.10 && modeledGain < 0.16)
+  assert.equal(gasEquilibriumHeat(NOMINAL_VOLTAGE, 0, INCANDESCENT_COIL_SPEC), gasEquilibriumHeat(NOMINAL_VOLTAGE, 0, LANGMUIR_COILED_SPEC))
+  lab.setPowered(true)
+  lab.setGasValve('evacuating')
+  lab.setPowered(true)
+  assert.equal(useExplorer.getState().powered, false)
+
+  lab.setView('gateway')
+  lab.enterEra('langmuir')
+  lab.setFilamentStyle('double-coil')
+  assert.equal(useExplorer.getState().filamentStyle, 'straight')
+  assert.equal(useExplorer.getState().gasFill, 0)
+  assert.equal(getActiveFilament(), LANGMUIR_STRAIGHT_SPEC)
+})
+
+test('Menlo Park presets load explicitly and walking preserves the fitted experiment', () => {
+  const actions = useExplorer.getState()
+  const read = () => useExplorer.getState()
+  actions.setView('gateway')
+  actions.enterEra('edison-1879')
+  assert.equal(read().filamentMaterial, 'bristol-board')
+  actions.setHistoryIndex(1)
+  actions.loadMenloSpecimen('october')
+  assert.equal(read().menloSpecimen, 'december')
+
+  actions.focusMenlo('test')
+  actions.loadMenloSpecimen('october')
+  assert.deepEqual([read().menloSpecimen, read().filamentMaterial, getActiveFilament().rCold], ['october', 'carbon-thread', 113])
+  actions.setHistoryIndex(2)
+  assert.equal(read().menloSpecimen, 'october')
+  actions.setPowered(true)
+  actions.setVoltage(115)
+  actions.focusMenlo('vacuum')
+  actions.startVacuum()
+  actions.setVacuumLevel(0.58)
+  actions.focusMenlo('library')
+  assert.deepEqual([read().powered, read().voltage, read().vacuumRunning, read().vacuumLevel, read().historyIndex], [true, 115, true, 0.58, 2])
+
+  actions.focusMenlo('filament')
+  actions.setFilamentMaterial('carbon-bamboo')
+  assert.deepEqual([read().menloSpecimen, read().filamentMaterial], ['experiment', 'carbon-bamboo'])
+  actions.focusMenlo('test')
+  actions.loadMenloSpecimen('december')
+  assert.deepEqual([read().menloSpecimen, read().filamentMaterial, read().voltage], ['december', 'bristol-board', NOMINAL_VOLTAGE])
+  actions.setView('gateway')
+})

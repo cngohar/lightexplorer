@@ -1,0 +1,81 @@
+# Light Explorer — An Interactive 3D History of Electric Lighting
+
+Step into five working laboratories and relive the inventions that turned electricity into light:
+
+- **1879 — Edison's Menlo Park**: the carbonized cotton-thread experiment, Bristol-board demonstration lamp, filament trials, and vacuum work
+- **1904 — The Tungsten Filament**: sintering, ductile wire drawing, the 1910 ductile-tungsten corner
+- **1913 — Langmuir's Gas-Filled Lamp**: inert gas filling, coil filaments, the gas cabinet with projected lamp life, the winding challenge
+- **1936 — Coiled-Coil Incandescent Lamp**: two-pass winding, argon-rich fill, and a single-versus-double-coil photometry challenge
+- **1938 — Commercial Fluorescent Lamp**: phosphor coating, mercury and argon filling, a preheat starter, and white-versus-green photometry from Inman’s 1938 report
+
+Each era is a full 3D scene (React Three Fiber) with day/night mode, guided tours, photo mode,
+opt-in challenges, coach marks, an Achievement Cabinet, and period audio.
+
+## Tech Stack
+
+| Layer      | Choice                                                    |
+| ---------- | --------------------------------------------------------- |
+| Framework  | Next.js 16 (App Router) + TypeScript 5                    |
+| 3D         | Three.js via @react-three/fiber + @react-three/drei       |
+| Styling    | Tailwind CSS 4 + shadcn/ui (New York)                     |
+| State      | Zustand (store slices under `src/lib/store/`)             |
+| Animation  | Framer Motion                                             |
+| Audio      | Web Audio API (`src/lib/explorer-audio.ts`)               |
+
+## Quick Start
+
+Requires Node.js 20+ (or Bun 1.2+).
+
+**With Bun:**
+
+```bash
+bun install
+bun run dev        # → http://localhost:3000
+```
+
+**With npm:**
+
+```bash
+npm install
+npm run dev        # → http://localhost:3000
+```
+
+## Project Structure
+
+```
+src/
+├── app/                      # App Router entry (page, layout, sitemap)
+├── components/
+│   └── light-explorer/
+│       ├── ExplorerGate.tsx      # era gateway / carousel
+│       ├── LightExplorerApp.tsx  # app shell & scene composition
+│       ├── gateway/              # gateway carousel UI
+│       ├── scene/
+│       │   ├── edison*/          # 1879 lab (Lamp, Room, CameraDirector…)
+│       │   ├── tungsten/         # 1904 workshop (+ lamp/, workshop/, 1910 corner)
+│       │   ├── langmuir/, gas/   # 1913 gas-filled lab (+ lamp2/, lamp/, lab/)
+│       │   └── …                 # shared Room, Props, directors, quality art
+│       ├── ui/                   # HUDs, dialogs, panels, AchievementCabinet
+│       └── seo/                  # JSON-LD + semantic layer
+├── data/                     # era content, tours, history facts, experiments
+├── lib/
+│   ├── store/                # Zustand slices (shell, experiment, features…)
+│   ├── *.ts                  # physics, audio, quality, textures, records
+└── hooks/                    # shared hooks
+```
+
+## Scripts
+
+| Script             | What it does                                |
+| ------------------ | ------------------------------------------- |
+| `dev`              | Next dev server on port 3000                |
+| `build` / `start`  | Production build (standalone) and run       |
+| `lint`             | ESLint                                      |
+| `test`             | Run the test suite with `bun run test`      |
+
+## Notes
+
+- All interaction state (achievements, best times, coach-mark seen flags) is stored
+  in `localStorage` — clearing site data resets progress.
+- The 3D scene benefits from hardware acceleration; on weak devices the quality
+  auto-scales (see `src/lib/device-capability.ts`).

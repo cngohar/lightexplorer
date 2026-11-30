@@ -1,0 +1,114 @@
+'use client'
+
+/**
+ * Vacuum panel — run the pump, watch the air leave, seal the tip.
+ * The top tip is the documented vacuum-pump connection point.
+ */
+
+import { Play, Square, Flame, RotateCcw, Wind, Check } from 'lucide-react'
+import { motion } from 'framer-motion'
+import { useExplorer } from '@/lib/explorer-store'
+
+export default function VacuumPanel() {
+  const activeTool = useExplorer((s) => s.activeTool)
+  const vacuumRunning = useExplorer((s) => s.vacuumRunning)
+  const vacuumLevel = useExplorer((s) => s.vacuumLevel)
+  const sealed = useExplorer((s) => s.sealed)
+  const startVacuum = useExplorer((s) => s.startVacuum)
+  const stopVacuum = useExplorer((s) => s.stopVacuum)
+  const sealTip = useExplorer((s) => s.sealTip)
+  const resetVacuum = useExplorer((s) => s.resetVacuum)
+  const cleanUI = useExplorer((s) => s.cleanUI)
+
+  if (activeTool !== 'vacuum' || cleanUI) return null
+  const canSeal = vacuumLevel >= 0.999 && !sealed
+
+  return (
+    <motion.section
+      aria-label="Vacuum experiment"
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, ease: 'easeOut' }}
+      className="pointer-events-auto fixed inset-x-3 bottom-[4.25rem] z-40 max-h-[48dvh] overflow-y-auto rounded-2xl border border-[#d8c9a8] bg-[#fffdf6]/95 p-4 shadow-xl backdrop-blur sm:inset-x-auto sm:left-3 sm:w-[320px]"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#5a4a35]">
+          <Wind className="h-3.5 w-3.5 text-[#b08d57]" /> Vacuum
+        </h3>
+        <span className="inline-block rounded bg-[#e5ead8] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-[#4a6a3a]">
+          historical
+        </span>
+      </div>
+
+      <p className="mt-2 text-[11.5px] leading-relaxed text-[#4a4033]">
+        The small tip at the top of the envelope is where the bulb was connected
+        to the vacuum pump. Removing the air is what lets the filament glow
+        without burning.
+      </p>
+
+      <div className="mt-3">
+        <div className="flex justify-between text-[10px] font-semibold uppercase tracking-wider text-[#8a7a62]">
+          <span>Air removed</span>
+          <span className="tabular-nums">{Math.round(vacuumLevel * 100)}%</span>
+        </div>
+        <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#e5d9bd]">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[#8aa4b8] to-[#3f6e8c] transition-all"
+            style={{ width: `${Math.round(vacuumLevel * 100)}%` }}
+          />
+        </div>
+      </div>
+
+      <div className="mt-3 flex gap-2">
+        {sealed ? (
+          <div className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#3f6e8c] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-white">
+            <Check className="h-3.5 w-3.5" /> Sealed
+          </div>
+        ) : canSeal ? (
+          <motion.button
+            type="button"
+            onClick={sealTip}
+            title="Fuse the glass tip shut with the sealing torch"
+            animate={{ scale: [1, 1.035, 1] }}
+            transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#b08d57] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-white transition hover:bg-[#9a7a48]"
+          >
+            <Flame className="h-3.5 w-3.5" /> Seal the tip
+          </motion.button>
+        ) : vacuumRunning ? (
+          <button
+            type="button"
+            onClick={stopVacuum}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#3b3226] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#f6efe0]"
+          >
+            <Square className="h-3.5 w-3.5" /> Stop pump
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={startVacuum}
+            disabled={vacuumLevel >= 0.999}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#3f6e8c] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-white transition hover:bg-[#335a74] disabled:opacity-40"
+          >
+            <Play className="h-3.5 w-3.5" /> Start pump
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={resetVacuum}
+          aria-label="Reset vacuum"
+          title="Reset the vacuum experiment"
+          className="flex items-center justify-center rounded-xl border border-[#d8c9a8] px-3 text-[#5a4a35] transition hover:bg-[#f3e9d2]"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+        </button>
+      </div>
+
+      <p className="mt-3 border-t border-[#eadcbc] pt-2 text-[10px] leading-relaxed text-[#8a7a62]">
+        Watch the pump arm work and the gauge needle climb. When the air is
+        gone, the torch fuses the tip shut — exactly how the real globe was
+        closed, only faster.
+      </p>
+    </motion.section>
+  )
+}

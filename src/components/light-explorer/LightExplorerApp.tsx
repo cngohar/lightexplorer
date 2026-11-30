@@ -1,0 +1,292 @@
+'use client'
+
+/**
+ * LightExplorerApp — client root: gateway ⇄ laboratory,
+ * transition choreography, keyboard shortcuts, HUD, panels, dialogs.
+ */
+
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import TimelineGateway from '@/components/light-explorer/gateway/TimelineGateway'
+import { hasWorkshop, WORKSHOPS } from '@/components/light-explorer/gateway/workshops'
+
+import CoachMarks from '@/components/light-explorer/ui/CoachMarks'
+import AchievementCabinet, {
+  AchievementDirector,
+  AchievementToasts,
+} from '@/components/light-explorer/ui/AchievementCabinet'
+import { exitPhotoMode } from '@/components/light-explorer/ui/photo-mode'
+import Dialogs from '@/components/light-explorer/ui/Dialogs'
+import LoadingScreen from '@/components/light-explorer/ui/LoadingScreen'
+import { useExplorer } from '@/lib/explorer-store'
+import type { EraId } from '@/lib/store/types'
+import type { LightEra } from '@/data/types'
+import { LIGHT_EXPLORER_SEO } from '@/data/seo'
+
+const MenloParkCampus = lazy(() => import('@/components/light-explorer/scene/menlo/MenloParkCampus'))
+const CampusGame = lazy(() => import('@/components/light-explorer/scene/edison/EdisonFactory'))
+
+/** Warm full-screen sweep between timeline and a laboratory. */
+function TransitionOverlay() {
+  const transitioning = useExplorer((s) => s.transitioning)
+  const transitionTarget = useExplorer((s) => s.transitionTarget)
+  const view = useExplorer((s) => s.view)
+  // The destination — NOT the current view — decides the label: while the
+  // sweep plays, `view` still points at where the visitor came from, so a
+  // gateway→1904 entry used to flash the 1879 label for the whole sweep.
+  const target = transitionTarget ?? view
+  const returning = target === 'gateway'
+  const label =
+    target === 'tungsten'
+      ? '1904 — Budapest Tungsten Workshop'
+      : target === 'langmuir'
+        ? '1913 — Schenectady Research Laboratory'
+        : target === 'lab'
+          ? '1879 — Menlo Park Campus'
+          : target === 'incandescent-era' ? '1936 — Lamp Engineering Works'
+          : target === 'fluorescent' ? '1938 — Nela Park' : 'The Timeline of the Electric Light'
+  return (
+    <AnimatePresence>
+      {transitioning && (
+        <motion.div
+          key="transition"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.45, ease: 'easeInOut' }}
+          className="pointer-events-none fixed inset-0 z-[70] flex items-center justify-center bg-[#f6efe0]"
+        >
+          <motion.div
+            initial={{ scale: 0.94, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ delay: 0.15, duration: 0.5 }}
+            className="text-center"
+          >
+            <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-[#b08d57]">
+              {returning ? 'Returning to' : 'Entering'}
+            </p>
+            <p className="mt-1.5 font-serif text-2xl text-[#3b3226]">{label}</p>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}
+
+export default function LightExplorerApp({ onReadHistory }: { onReadHistory: () => void }) {
+  const view = useExplorer((s) => s.view)
+  const entered = useExplorer((s) => s.entered)
+  const transitioning = useExplorer((s) => s.transitioning)
+  const powered = useExplorer((s) => s.powered)
+  const brokenLamp = useExplorer((s) => s.broken)
+  const [lastEraId, setLastEraId] = useState<string>()
+  const entryTimer = useRef<number | undefined>(undefined)
+
+  useEffect(() => () => window.clearTimeout(entryTimer.current), [])
+
+  // Micro-detail: the tab title mirrors the lamp's state so a background
+  // tab still tells the story (lit marker while powered, note on failure).
+  useEffect(() => {
+    const base =
+      view === 'tungsten'
+        ? 'Just & Hanaman Tungsten Lamp 1904 · Light Explorer'
+        : view === 'langmuir'
+          ? 'Langmuir Gas-Filled Lamp 1913 · Light Explorer'
+          : view === 'incandescent-era' ? 'Coiled-Coil Incandescent Lamp 1936 · Light Explorer'
+          : view === 'fluorescent' ? 'Commercial Fluorescent Lamp 1938 · Light Explorer' : LIGHT_EXPLORER_SEO.title
+    document.title = brokenLamp
+      ? `${base} · filament failed`
+      : powered
+        ? `\u25CF ${base}`
+        : base
+  }, [powered, brokenLamp, view])
+
+  // No page scrollbar — ever (plan §49.5).
+  useEffect(() => {
+    const html = document.documentElement
+    const body = document.body
+    html.style.overflow = 'hidden'
+    body.style.overflow = 'hidden'
+    return () => {
+      html.style.overflow = ''
+      body.style.overflow = ''
+    }
+  }, [])
+
+  // Offer the first-visit briefing when the player chooses free exploration.
+  useEffect(() => {
+    if (view === 'gateway' || !entered || useExplorer.getState().buildActive) return
+    const key =
+      view === 'tungsten'
+        ? 'le-tw-briefing-seen'
+        : view === 'langmuir'
+          ? 'le-lm-briefing-seen'
+          : view === 'incandescent-era' ? 'le-incandescent-briefing-seen'
+          : view === 'fluorescent' ? 'le-fluorescent-briefing-seen' : 'le-menlo-briefing-seen'
+    let seen = false
+    try {
+      seen = window.localStorage.getItem(key) === '1'
+    } catch {
+      seen = false
+    }
+    if (seen) return
+    const t = setTimeout(() => {
+      const st = useExplorer.getState()
+      // A fast visitor may already be framing a photo when the briefing
+      // fires — never pop a dialog over photo mode; it re-offers via
+      // Help once the interface is back.
+      if (st.view === view && st.entered && !st.transitioning && !st.buildActive && !st.panel && !st.photoMode && !st.achievementsOpen && !document.querySelector('[role="dialog"][data-state="open"]'))
+        st.setPanel('welcome')
+    }, 1100)
+    return () => clearTimeout(t)
+  }, [entered, view])
+
+  // Keyboard: Esc / R / Space / V (plan §10) — works in every laboratory.
+  // Side channel: typing "osram" in the 1904 lab re-lights the wall
+  // wordmark (the same charm as clicking its letters three times).
+  // The buffer only swallows R/M/V once two letters have stacked ('os…'),
+  // so a stray 'o' never eats the camera-reset key, and it self-clears
+  // after 2 s of silence.
+  useEffect(() => {
+    let buf = ''
+    let bufAt = 0
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
+      const st = useExplorer.getState()
+      if (st.view === 'gateway' || !st.entered || st.transitioning) return
+      if (e.key === 'Escape') {
+        if (st.photoMode) exitPhotoMode()
+        else if (st.panel) return // Radix handles dialog dismissal and focus restoration.
+        else if (st.achievementsOpen) st.setAchievementsOpen(false)
+        else if (st.selectedId) st.selectComponent(null)
+        else if (st.isolatedId) st.setIsolated(null)
+        else return
+        if (st.view === 'lab') e.preventDefault()
+        return
+      }
+      if (st.panel || st.photoMode || (st.view === 'lab' && document.querySelector('[role="dialog"][data-state="open"]'))) return
+      const target = e.target instanceof HTMLElement ? e.target : null
+      if (target?.closest('input, textarea, select, [contenteditable]')) return
+      // the osram spell — letter keys stack toward the word
+      if (st.view === 'tungsten' && e.key.length === 1 && /[a-z]/i.test(e.key)) {
+        const now = performance.now()
+        if (now - bufAt > 2000) buf = ''
+        bufAt = now
+        const k = e.key.toLowerCase()
+        if (k === 'osram'[buf.length]) {
+          buf += k
+          if (buf === 'osram') {
+            buf = ''
+            window.dispatchEvent(new Event('le:osram-cheer'))
+            return // the word's final m is the spell, not the mute key
+          }
+          if (buf.length >= 2) return // mid-spell: don't fire r/m/v shortcuts
+        } else {
+          buf = k === 'o' ? 'o' : ''
+        }
+      }
+      if (e.key === 'r' || e.key === 'R') {
+        window.dispatchEvent(new Event('le:reset-camera'))
+      } else if (e.key === 'm' || e.key === 'M') {
+        st.setMuted(!st.muted)
+      } else if (e.key === 'v' || e.key === 'V') {
+        // V — start / stop the vacuum pump (mirrors Space for the switch).
+        // The 1913 lab has no vacuum pump on the bench — its gas valve is
+        // panel-driven, so V stays a no-op there.
+        if (
+          ((st.view === 'lab' && st.menloFocus === 'vacuum') || st.view === 'tungsten') &&
+          !st.buildActive &&
+          !st.achievementsOpen &&
+          !st.sealed &&
+          !st.sinterGameOn &&
+          !st.trialsGameOn &&
+          !st.gasGameOn &&
+          !st.ductileOpen &&
+          st.tourStep < 0
+        ) {
+          e.preventDefault()
+          st.setActiveTool('vacuum')
+          if (st.vacuumRunning) st.stopVacuum()
+          else st.startVacuum()
+        }
+      } else if (e.key === ' ') {
+        if (st.view === 'lab' && st.menloFocus !== 'test') return
+        if (target?.closest('button, a, [role="button"]')) return
+        // Space also drives the mini games' hold-to-feed buttons (and the
+        // tour card is a modal story), so the knife switch must not throw
+        // underneath them while those are active. The ductile corner's
+        // "tap the die" card owns Space the same way.
+        if (
+          !st.buildActive &&
+          !st.achievementsOpen &&
+          !st.sinterGameOn &&
+          !st.trialsGameOn &&
+          !st.gasGameOn &&
+          !st.windingGameOn &&
+          !st.ductileOpen &&
+          st.tourStep < 0
+        ) {
+          e.preventDefault()
+          if (st.view === 'fluorescent') st.stepFluorescentStarter()
+          else {
+            st.setActiveTool('power')
+            st.setPowered(!st.powered)
+          }
+        }
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const selectEra = (era: LightEra) => {
+    const eraId = era.visual
+    if (era.status !== 'available' || !hasWorkshop(eraId)) return
+    setLastEraId(era.id)
+    enterWorkshop(eraId)
+  }
+
+  const enterWorkshop = (eraId: EraId) => {
+    const st = useExplorer.getState()
+    if (st.transitioning || st.view !== 'gateway') return
+    st.startTransition(WORKSHOPS[eraId].view)
+    entryTimer.current = window.setTimeout(() => {
+      st.enterEra(eraId)
+    }, 650)
+  }
+
+  return (
+    <div className="fixed inset-0 overflow-hidden bg-[#f6efe0]" onPointerDown={() => useExplorer.getState().hideHint()}>
+      <AnimatePresence mode="wait">
+        {view === 'gateway' ? (
+          <motion.div
+            key="gateway"
+            className="fixed inset-0"
+            initial={{ opacity: 1 }}
+            exit={{ opacity: 0, scale: 1.02 }}
+            transition={{ duration: 0.4 }}
+          >
+            <TimelineGateway initialEraId={lastEraId} onSelectEra={selectEra} />
+          </motion.div>
+        ) : (
+          <motion.div key={view} className="fixed inset-0" initial={{ opacity: 1 }}>
+            <Suspense fallback={<LoadingScreen onReadHistory={onReadHistory} />}>
+              {view === 'lab' ? <MenloParkCampus onRendererError={onReadHistory} /> : <CampusGame era={view} onRendererError={onReadHistory} />}
+            </Suspense>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <TransitionOverlay />
+      <Dialogs />
+      {/* one-time first-visit hints for both eras (localStorage-gated;
+          waits for the briefing, tours, photo mode and the games) */}
+      <CoachMarks />
+      {/* the laboratory record — cabinet card, unlock toasts and the
+          silent store-watcher that awards the moment-of-discovery
+          achievements (mounted once, works in every era) */}
+      <AchievementCabinet />
+      <AchievementToasts />
+      <AchievementDirector />
+    </div>
+  )
+}

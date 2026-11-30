@@ -1,0 +1,108 @@
+'use client'
+
+import { useRef, type RefObject } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { CatmullRomCurve3, DoubleSide, MathUtils, TubeGeometry, Vector3, type Mesh, type MeshStandardMaterial, type PointLight } from 'three'
+
+const BODY = 1.8
+const RADIUS = 0.054
+const COIL = new TubeGeometry(new CatmullRomCurve3(Array.from({ length: 61 }, (_, i) => {
+  const t = i / 60
+  return new Vector3(-0.024 + 0.048 * t, Math.cos(t * Math.PI * 12) * 0.01, Math.sin(t * Math.PI * 12) * 0.01)
+})), 60, 0.0024, 5)
+
+export function EndCap({ side, position }: { side: number; position: [number, number, number] }) {
+  return (
+    <group position={position}>
+      <mesh rotation-z={Math.PI / 2}>
+        <cylinderGeometry args={[RADIUS + 0.004, RADIUS + 0.004, 0.093, 24]} />
+        <meshStandardMaterial color="#b1b7ae" metalness={0.62} roughness={0.35} />
+      </mesh>
+      <mesh position-x={side * 0.047} rotation-z={Math.PI / 2}>
+        <cylinderGeometry args={[0.044, 0.044, 0.009, 20]} />
+        <meshStandardMaterial color="#4b473e" />
+      </mesh>
+      {[-0.018, 0.018].map((y) => (
+        <mesh key={y} position={[side * 0.065, y, 0]} rotation-z={Math.PI / 2}>
+          <cylinderGeometry args={[0.006, 0.006, 0.035, 8]} />
+          <meshStandardMaterial color="#c1a875" metalness={0.52} roughness={0.35} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+export function Cathode({ side = 1, mounted = false, heating = false }: { side?: number; mounted?: boolean; heating?: boolean }) {
+  return (
+    <group rotation-z={Math.PI / 2} scale={side}>
+      <mesh geometry={COIL}>
+        <meshStandardMaterial color={heating ? '#ffad69' : '#cbbca6'} emissive="#ff6b29" emissiveIntensity={heating ? 2.4 : 0} />
+      </mesh>
+      {mounted && <>
+        {[-0.024, 0.024].map((x) => (
+          <mesh key={x} position={[x, -0.031, 0]}><cylinderGeometry args={[0.003, 0.003, 0.065, 8]} /><meshStandardMaterial color="#97958c" /></mesh>
+        ))}
+        <mesh position-y={-0.053}><cylinderGeometry args={[0.037, 0.041, 0.022, 20]} /><meshStandardMaterial color="#aad0c5" transparent opacity={0.65} /></mesh>
+      </>}
+    </group>
+  )
+}
+
+export function FluorescentTube({ surface = 'coated', mounted = false, capped = false, mercury = false, exhaustOpen = false, cutaway = false,
+  preheat = false, lit = false, color = '#fff2db', ramp, coating }: {
+  surface?: 'clear' | 'wet' | 'coated'; mounted?: boolean; capped?: boolean; mercury?: boolean; exhaustOpen?: boolean; cutaway?: boolean
+  preheat?: boolean; lit?: boolean; color?: string; ramp?: RefObject<number>; coating?: RefObject<number>
+}) {
+  const wall = useRef<MeshStandardMaterial>(null)
+  const light = useRef<PointLight>(null)
+  const wet = useRef<Mesh>(null)
+  useFrame(() => {
+    const glow = lit ? MathUtils.smoothstep(ramp?.current ?? 1, 0.42, 0.92) : 0
+    if (wall.current) wall.current.emissiveIntensity = glow * 2.2
+    if (light.current) light.current.intensity = glow * 6
+    if (wet.current && coating) {
+      const covered = MathUtils.smoothstep(coating.current, 0.15, 0.9)
+      wet.current.scale.y = Math.max(0.001, covered)
+      wet.current.position.x = (1 - covered) * -BODY / 2
+    }
+  })
+  return (
+    <group name="Linear fluorescent tube" position-y={RADIUS + 0.006}>
+      {mounted && [-1, 1].map((side) => (
+        <group key={side} position-x={side * (BODY / 2 - 0.12)}><Cathode side={side} mounted heating={preheat} /></group>
+      ))}
+      {mercury && <mesh position={[-0.63, -0.037, 0.013]} scale={[1.35, 0.62, 1]}><sphereGeometry args={[0.011, 12, 8]} /><meshStandardMaterial color="#d1d8df" metalness={0.85} roughness={0.25} /></mesh>}
+      {cutaway && lit && (
+        <mesh rotation-z={Math.PI / 2}><cylinderGeometry args={[0.007, 0.007, BODY - 0.25, 10]} /><meshBasicMaterial color="#ae8bff" toneMapped={false} /></mesh>
+      )}
+      <mesh rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[RADIUS, RADIUS, BODY, 32, 1, true, cutaway ? Math.PI / 2 : 0, cutaway ? Math.PI : Math.PI * 2]} />
+        <meshStandardMaterial ref={wall} color={surface === 'clear' ? '#9bcac2' : surface === 'wet' ? '#e3e4c8' : '#f5f2e4'}
+          transparent={surface === 'clear'} opacity={surface === 'clear' ? 0.33 : 1} roughness={surface === 'clear' ? 0.16 : 0.55}
+          emissive={color} emissiveIntensity={0} side={DoubleSide} depthWrite={surface !== 'clear'} />
+      </mesh>
+      {preheat && !cutaway && [-1, 1].map((side) => <mesh key={side} position-x={side * 0.78} rotation-z={Math.PI / 2}>
+        <cylinderGeometry args={[RADIUS + 0.001, RADIUS + 0.001, 0.115, 24, 1, true]} />
+        <meshBasicMaterial color="#ff995e" transparent opacity={0.44} depthWrite={false} />
+      </mesh>)}
+      {coating && <mesh ref={wet} rotation-z={Math.PI / 2} scale-y={0.001}>
+        <cylinderGeometry args={[RADIUS * 0.93, RADIUS * 0.93, BODY, 24]} /><meshStandardMaterial color="#e3e4c8" />
+      </mesh>}
+      {exhaustOpen && <mesh position-x={-BODY / 2 - 0.075} rotation-z={Math.PI / 2}>
+        <cylinderGeometry args={[0.012, 0.012, 0.17, 12]} /><meshStandardMaterial color="#b8d3cd" transparent opacity={0.75} />
+      </mesh>}
+      {capped && [-1, 1].map((side) => <EndCap key={side} side={side} position={[side * (BODY / 2 + 0.005), 0, 0]} />)}
+      {lit && <pointLight ref={light} color={color} intensity={0} distance={3.6} position={[0, 0.18, 0.16]} />}
+    </group>
+  )
+}
+
+export function FluorescentFixture() {
+  return (
+    <group position-y={-0.005}>
+      <mesh position={[0, -0.023, -0.035]}><boxGeometry args={[2.13, 0.042, 0.215]} /><meshStandardMaterial color="#4f615b" metalness={0.36} roughness={0.48} /></mesh>
+      {[-1, 1].map((side) => <mesh key={side} position={[side * 0.987, 0.049, 0]}><boxGeometry args={[0.077, 0.12, 0.133]} /><meshStandardMaterial color="#e0d4b7" roughness={0.7} /></mesh>)}
+      <mesh position={[0, 0.031, -0.112]}><boxGeometry args={[0.51, 0.1, 0.145]} /><meshStandardMaterial color="#2d3b36" metalness={0.28} roughness={0.6} /></mesh>
+    </group>
+  )
+}
