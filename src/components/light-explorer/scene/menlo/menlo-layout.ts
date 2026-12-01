@@ -1,5 +1,5 @@
 import { SLOTS, STATIONS, type Action, type StationId } from '../edison/factory-work'
-import type { CampusPoint } from '../edison/campus-layout'
+import { sameLevel, type CampusPoint } from '../campus/campus-position'
 
 export const SITE = {
   lab: { name: 'Main Laboratory', x: 0, z: 0, w: 7.62, d: 30.48, floors: 2, wall: '#dbcdb0', evidence: 'Approximate position' },
@@ -65,14 +65,6 @@ export function workStand(id: StationId, z: number = STATIONS[id].z): CampusPoin
 export function menloWorkSpot(action: Action) {
   const { station, point } = SLOTS[action.slot]
   return workStand(station, point[2])
-}
-
-export function sameLevel(a: CampusPoint, b: CampusPoint) {
-  return (a.level ?? 0) === (b.level ?? 0)
-}
-
-export function nearWork(a: CampusPoint, b: CampusPoint, range = 0.93) {
-  return sameLevel(a, b) && Math.hypot(a.x - b.x, a.z - b.z) <= range
 }
 
 export function stationRoom(id: StationId): MenloRoom {

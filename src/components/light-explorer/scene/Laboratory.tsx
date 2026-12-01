@@ -7,8 +7,9 @@ import { liveTrials, useExplorer } from '@/lib/explorer-store'
 import { glowColorAt } from '@/lib/explorer-physics'
 import { Block } from './WorkshopAvatar'
 import EdisonLamp, { LampGlowLight } from './lamp/EdisonLamp'
-import { BatteryBox, BenchWear, Books, Cords, CurrentPath, Galvanometer, Glassware, HandTools, Inkwell, KnifeSwitch, Matchbox1879, NightMoth, NotebookProp, OpenBook, PocketWatch, SealFlame, SpentLamp, TrialBasket, VacuumHose, VacuumPump, WireCoil } from './Props'
-import { Stove } from './Room'
+import { BenchWear, Books, Glassware, HandTools, Inkwell, Matchbox1879, NightMoth, NotebookProp, OpenBook, PocketWatch, SpentLamp, TrialBasket, WireCoil } from './BenchDressing'
+import { BatteryBox, Cords, CurrentPath, Galvanometer, KnifeSwitch, SealFlame, VacuumHose, VacuumPump } from './BenchEquipment'
+import { Stove } from './Stove'
 
 export function LampBench({ showLamp, benchZ, visit, jobSwitch }: { showLamp: boolean; benchZ: number; visit: () => void; jobSwitch?: RefObject<number> }) {
   const build = useExplorer((s) => s.buildActive)

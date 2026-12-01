@@ -1,0 +1,353 @@
+import { motion } from 'framer-motion'
+import type { LightEra } from '@/data/types'
+
+const INK = '#4a3a29'
+const INK_SOFT = '#6b5942'
+const GLASS_FILL = '#ecdcbd'
+const BRASS = '#b08d57'
+const BRASS_DEEP = '#8a6a3c'
+const CARBON = '#57402a'
+const PLATINUM = '#8d8375'
+const COPPER = '#a5673a'
+const COOL = '#415f73'
+const COOL_SOFT = '#7d98a8'
+
+/** Historical bulb illustrations with optional animated glow. */
+function EdisonBulbSvg({ className, live }: { className?: string; live?: boolean }) {
+  return (
+    <svg viewBox="0 0 100 130" className={className} aria-hidden="true" focusable="false">
+      {/* pear glass envelope, pointed tip at top */}
+      <path
+        d="M50 15 C33 19 19 36 19 56 C19 75 32 84 37 93 C39.5 97.5 39 102 39 107 L61 107 C61 102 60.5 97.5 63 93 C68 84 81 75 81 56 C81 36 67 19 50 15 Z"
+        fill="#f2ddad"
+        fillOpacity="0.4"
+        stroke={INK}
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+      />
+      <path d="M45.5 15.8 C46 8.5 54 8.5 54.5 15.8" fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" />
+      <path
+        d="M30.5 44 C26.5 51 25.5 60 27.5 68"
+        fill="none"
+        stroke="#c9a86a"
+        strokeOpacity="0.55"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      {/* breathing warm halo on the horseshoe filament */}
+      {live && (
+        <motion.path
+          d="M39.5 58 C39.5 41.5 60.5 41.5 60.5 58"
+          fill="none"
+          stroke="#ffb24d"
+          strokeWidth="7"
+          strokeLinecap="round"
+          style={{ filter: 'blur(3.5px)' }}
+          animate={{ opacity: [0.22, 0.55, 0.22] }}
+          transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      )}
+      {/* horseshoe carbon filament with warm glow hint */}
+      <path
+        d="M39.5 58 C39.5 41.5 60.5 41.5 60.5 58"
+        fill="none"
+        stroke="#d98e2b"
+        strokeOpacity="0.6"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M39.5 96 L39.5 58 C39.5 41.5 60.5 41.5 60.5 58 L60.5 96"
+        fill="none"
+        stroke={CARBON}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+      {/* platinum leads into glass stem */}
+      <path d="M39.5 96 L45.5 103.5 M60.5 96 L54.5 103.5" stroke={PLATINUM} strokeWidth="1.7" strokeLinecap="round" />
+      <path d="M46 103.5 L46 117 M54 103.5 L54 117" fill="none" stroke={INK_SOFT} strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M46 110 L39.5 110 M54 110 L60.5 110" stroke={COPPER} strokeWidth="2" strokeLinecap="round" />
+      {/* brass contact plates on the neck (no screw base in 1879) */}
+      <rect x="30" y="106.5" width="9" height="19" rx="2.2" fill={BRASS} stroke={BRASS_DEEP} strokeWidth="1.4" />
+      <rect x="61" y="106.5" width="9" height="19" rx="2.2" fill={BRASS} stroke={BRASS_DEEP} strokeWidth="1.4" />
+      <circle cx="34.5" cy="111.5" r="1.1" fill={BRASS_DEEP} />
+      <circle cx="65.5" cy="111.5" r="1.1" fill={BRASS_DEEP} />
+    </svg>
+  )
+}
+
+function TungstenBulbSvg({ className, live }: { className?: string; live?: boolean }) {
+  return (
+    <svg viewBox="0 0 100 136" className={className} aria-hidden="true" focusable="false">
+      <path
+        d="M50 20 C31 20 19 36 19 57 C19 76 33 86 38 94 C40 98 39.5 102 39.5 107 L60.5 107 C60.5 102 60 98 62 94 C67 86 81 76 81 57 C81 36 69 20 50 20 Z"
+        fill={GLASS_FILL}
+        fillOpacity="0.32"
+        stroke={INK}
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path d="M45 104 L41 63 M55 104 L59 63" stroke={PLATINUM} strokeWidth="1.5" strokeLinecap="round" />
+      {/* hot whiter glow on the paste-formed coil */}
+      {live && (
+        <motion.path
+          d="M41 63 L59 70 L41 77 L59 84 L41 91"
+          fill="none"
+          stroke="#ffce79"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={{ filter: 'blur(3px)' }}
+          animate={{ opacity: [0.2, 0.5, 0.2] }}
+          transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
+        />
+      )}
+      {/* single coiled filament */}
+      <path
+        d="M41 63 L59 70 L41 77 L59 84 L41 91"
+        fill="none"
+        stroke={CARBON}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <rect x="37" y="107" width="26" height="6.5" rx="2" fill={BRASS} stroke={BRASS_DEEP} strokeWidth="1.3" />
+      <rect x="39.5" y="113.5" width="21" height="14" rx="3" fill="#d9c39a" stroke={BRASS_DEEP} strokeWidth="1.3" />
+      <path d="M40.5 118.5 L59.5 118.5 M40.5 122.5 L59.5 122.5" stroke={BRASS_DEEP} strokeWidth="0.9" strokeOpacity="0.6" />
+      <ellipse cx="50" cy="130.5" rx="4.2" ry="2.6" fill={BRASS_DEEP} />
+    </svg>
+  )
+}
+
+function LangmuirBulbSvg({ className, live }: { className?: string; live?: boolean }) {
+  return (
+    <svg viewBox="0 0 100 136" className={className} aria-hidden="true" focusable="false">
+      {/* the rounder, softer gas-filled envelope */}
+      <path
+        d="M50 18 C29 18 17 35 17 57 C17 78 32 88 38 94 C40 98 39.5 102 39.5 107 L60.5 107 C60.5 102 60 98 62 94 C68 88 83 78 83 57 C83 35 71 18 50 18 Z"
+        fill={GLASS_FILL}
+        fillOpacity="0.32"
+        stroke={INK}
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      {/* nitrogen atoms — the fill made visible as soft cool dots that drift */}
+      {live ? (
+        <>
+          <motion.circle
+            cx="34"
+            cy="44"
+            r="2.2"
+            fill={COOL_SOFT}
+            animate={{ cy: [44, 40, 44], opacity: [0.75, 0.4, 0.75] }}
+            transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut' }}
+          />
+          <motion.circle
+            cx="63"
+            cy="38"
+            r="1.8"
+            fill={COOL_SOFT}
+            animate={{ cy: [38, 34.5, 38], opacity: [0.6, 0.3, 0.6] }}
+            transition={{ duration: 4.4, repeat: Infinity, ease: 'easeInOut', delay: 0.6 }}
+          />
+          <motion.circle
+            cx="68"
+            cy="62"
+            r="2"
+            fill={COOL_SOFT}
+            animate={{ cy: [62, 58, 62], opacity: [0.65, 0.35, 0.65] }}
+            transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut', delay: 0.3 }}
+          />
+          <motion.circle
+            cx="31"
+            cy="70"
+            r="1.7"
+            fill={COOL_SOFT}
+            animate={{ cy: [70, 66.5, 70], opacity: [0.55, 0.28, 0.55] }}
+            transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut', delay: 1.1 }}
+          />
+          <motion.circle
+            cx="50"
+            cy="30"
+            r="1.6"
+            fill={COOL_SOFT}
+            animate={{ cy: [30, 27, 30], opacity: [0.5, 0.26, 0.5] }}
+            transition={{ duration: 3.9, repeat: Infinity, ease: 'easeInOut', delay: 0.9 }}
+          />
+        </>
+      ) : (
+        <>
+          <circle cx="34" cy="44" r="2.2" fill={COOL_SOFT} fillOpacity="0.75" />
+          <circle cx="63" cy="38" r="1.8" fill={COOL_SOFT} fillOpacity="0.6" />
+          <circle cx="68" cy="62" r="2" fill={COOL_SOFT} fillOpacity="0.65" />
+          <circle cx="31" cy="70" r="1.7" fill={COOL_SOFT} fillOpacity="0.55" />
+          <circle cx="50" cy="30" r="1.6" fill={COOL_SOFT} fillOpacity="0.5" />
+        </>
+      )}
+      <path d="M42 104 L42 58 M58 104 L58 58" stroke={PLATINUM} strokeWidth="1.5" strokeLinecap="round" />
+      {/* the 1913 tight single helix, breathing warm */}
+      {live && (
+        <motion.path
+          d="M42 58 L58 63 L42 68 L58 73 L42 78 L58 83 L42 88 L58 93"
+          fill="none"
+          stroke="#ffd27a"
+          strokeWidth="6.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={{ filter: 'blur(3px)' }}
+          animate={{ opacity: [0.2, 0.52, 0.2] }}
+          transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut', delay: 0.8 }}
+        />
+      )}
+      <path
+        d="M42 58 L58 63 L42 68 L58 73 L42 78 L58 83 L42 88 L58 93"
+        fill="none"
+        stroke={CARBON}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <rect x="37" y="107" width="26" height="6" rx="2" fill={BRASS} stroke={BRASS_DEEP} strokeWidth="1.3" />
+      <rect x="39.5" y="113" width="21" height="14.5" rx="3" fill="#d9c39a" stroke={BRASS_DEEP} strokeWidth="1.3" />
+      <path d="M40.5 118 L59.5 118 M40.5 122 L59.5 122 M40.5 126 L59.5 126" stroke={BRASS_DEEP} strokeWidth="0.9" strokeOpacity="0.6" />
+      <ellipse cx="50" cy="130.5" rx="4.2" ry="2.6" fill={BRASS_DEEP} />
+    </svg>
+  )
+}
+
+function IncandescentBulbSvg({ className, live }: { className?: string; live?: boolean }) {
+  return (
+    <svg viewBox="0 0 100 136" className={className} aria-hidden="true" focusable="false">
+      <path
+        d="M50 18 C30 18 18 35 18 57 C18 77 33 87 38 94 C40 98 39.5 102 39.5 107 L60.5 107 C60.5 102 60 98 62 94 C67 87 82 77 82 57 C82 35 70 18 50 18 Z"
+        fill={GLASS_FILL}
+        fillOpacity="0.32"
+        stroke={INK}
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path d="M41 104 L41 60 M59 104 L59 60" stroke={PLATINUM} strokeWidth="1.5" strokeLinecap="round" />
+      {live && (
+        <motion.path
+          d="M41 62 C58 56 58 72 41 72 C58 76 58 92 41 92"
+          fill="none"
+          stroke="#ffd9a0"
+          strokeWidth="6"
+          strokeLinecap="round"
+          style={{ filter: 'blur(3px)' }}
+          animate={{ opacity: [0.18, 0.48, 0.18] }}
+          transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut', delay: 0.5 }}
+        />
+      )}
+      {/* coiled-coil filament: soft rounded loops */}
+      <path
+        d="M41 62 C58 56 58 72 41 72 C58 76 58 92 41 92"
+        fill="none"
+        stroke={CARBON}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+      <rect x="37" y="107" width="26" height="6" rx="2" fill={BRASS} stroke={BRASS_DEEP} strokeWidth="1.3" />
+      {/* standard screw base threads */}
+      <path d="M39 113 L39 128 M61 113 L61 128" stroke={BRASS_DEEP} strokeWidth="1.3" />
+      <path
+        d="M39 115.5 Q50 119 61 115.5 M39 121.5 Q50 125 61 121.5 M40.5 127 Q50 130 59.5 127"
+        fill="none"
+        stroke={BRASS_DEEP}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <ellipse cx="50" cy="131" rx="4.2" ry="2.6" fill={BRASS_DEEP} />
+    </svg>
+  )
+}
+
+function FluorescentTubeSvg({ className, live }: { className?: string; live?: boolean }) {
+  return (
+    <svg viewBox="0 0 140 42" className={className} aria-hidden="true" focusable="false">
+      {/* long phosphor-coated tube */}
+      <rect x="14" y="16" width="112" height="20" rx="10" fill={GLASS_FILL} fillOpacity="0.35" stroke={INK} strokeWidth="2" />
+      {live && (
+        <motion.rect
+          x="23"
+          y="21"
+          width="94"
+          height="10"
+          rx="5"
+          fill="#eef6ff"
+          style={{ filter: 'blur(2.5px)' }}
+          animate={{ opacity: [0.4, 0.8, 0.4] }}
+          transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      )}
+      <rect x="23" y="21" width="94" height="10" rx="5" fill="#f6efd9" fillOpacity="0.85" />
+      <rect x="8" y="13" width="8" height="26" rx="2" fill={BRASS} stroke={BRASS_DEEP} strokeWidth="1.2" />
+      <rect x="124" y="13" width="8" height="26" rx="2" fill={BRASS} stroke={BRASS_DEEP} strokeWidth="1.2" />
+      {/* bi-pin ends */}
+      <path
+        d="M2.5 20.5 L9 20.5 M2.5 27 L9 27 M131 20.5 L137.5 20.5 M131 27 L137.5 27"
+        stroke={BRASS_DEEP}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+function LedBulbSvg({ className, live }: { className?: string; live?: boolean }) {
+  return (
+    <svg viewBox="0 0 100 109" className={className} aria-hidden="true" focusable="false">
+      {/* small cool-toned dome */}
+      <path
+        d="M33 80 L33 71 C33 50 42 40 50 40 C58 40 67 50 67 71 L67 80 Z"
+        fill="#dbe4e0"
+        fillOpacity="0.55"
+        stroke={COOL}
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      {live && (
+        <motion.rect
+          x="45.5"
+          y="63"
+          width="9"
+          height="7"
+          rx="1.2"
+          fill="#cfeee6"
+          style={{ filter: 'blur(2px)' }}
+          animate={{ opacity: [0.35, 0.75, 0.35] }}
+          transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      )}
+      <rect x="45.5" y="63" width="9" height="7" rx="1.2" fill="#a9c0bb" stroke={COOL} strokeWidth="1.2" />
+      <path
+        d="M47.5 63 C46 56 47 52 50 49 M52.5 63 C54 56 53 52 50 49"
+        fill="none"
+        stroke={COOL_SOFT}
+        strokeWidth="1.1"
+        strokeLinecap="round"
+      />
+      <rect x="37" y="80" width="26" height="5.5" rx="1.8" fill={BRASS} stroke={BRASS_DEEP} strokeWidth="1.3" />
+      <rect x="40" y="85.5" width="20" height="16" rx="2.5" fill="#d3bd93" stroke={BRASS_DEEP} strokeWidth="1.3" />
+      <path d="M40 91 L60 91 M40 96 L60 96" stroke={BRASS_DEEP} strokeWidth="0.9" strokeOpacity="0.7" />
+      <ellipse cx="50" cy="104.5" rx="3.8" ry="2.3" fill={BRASS_DEEP} />
+    </svg>
+  )
+}
+
+export function BulbSilhouette({ visual, className, live }: { visual: LightEra['visual']; className?: string; live?: boolean }) {
+  switch (visual) {
+    case 'edison-1879':
+      return <EdisonBulbSvg className={className} live={live} />
+    case 'tungsten':
+      return <TungstenBulbSvg className={className} live={live} />
+    case 'langmuir':
+      return <LangmuirBulbSvg className={className} live={live} />
+    case 'incandescent-era':
+      return <IncandescentBulbSvg className={className} live={live} />
+    case 'fluorescent':
+      return <FluorescentTubeSvg className={className} live={live} />
+    case 'led':
+      return <LedBulbSvg className={className} live={live} />
+  }
+}

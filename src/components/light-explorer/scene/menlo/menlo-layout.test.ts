@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { NEW_SHIFT, ORDERS, finishAction, nextAction } from '../edison/factory-work'
-import { BUILDING_KEYS, INSPECT, SITE, START, UPPER, canWalkMenlo, doorPoint, floorHeight, menloWorkSpot, nearWork, placeAt, routeMenlo, segmentWalk, walkStep } from './menlo-layout'
+import { nearWork } from '../campus/campus-position'
+import { finishAction, nextAction } from '../edison/factory-work'
+import { BUILDING_KEYS, INSPECT, SITE, START, UPPER, canWalkMenlo, doorPoint, floorHeight, menloWorkSpot, placeAt, routeMenlo, segmentWalk, walkStep } from './menlo-layout'
+import { MENLO_SCENARIO } from './menlo-scenario'
 
 describe('1879 campus', () => {
   test('site order and documented laboratory proportion', () => {
@@ -35,21 +37,22 @@ describe('1879 campus', () => {
   })
 
   test('every guided take, transfer and operation is reachable at the same scale as real walking', () => {
-    let shift = NEW_SHIFT
+    const { initial, orders, names } = MENLO_SCENARIO
+    let shift = initial
     let position = START
     let completed = 0
-    for (let action = nextAction(shift); action; action = nextAction(shift)) {
+    for (let action = nextAction(shift, orders, names); action; action = nextAction(shift, orders, names)) {
       const spot = menloWorkSpot(action)
       const path = routeMenlo(position, spot)
       assert.deepEqual(path.at(-1), spot, action.label)
       assert.equal(path.every((point, i) => segmentWalk(i ? path[i - 1] : position, point)), true, action.label)
       assert.equal(nearWork(path.at(-1)!, spot), true)
       position = spot
-      shift = finishAction(shift, action, ORDERS)
+      shift = finishAction(shift, action, orders)
       completed++
     }
-    assert.equal(shift.index, ORDERS.length)
+    assert.equal(shift.index, orders.length)
     assert.equal(shift.inventory.lamp, 'testHolder')
-    assert.ok(completed > ORDERS.length)
+    assert.ok(completed > orders.length)
   })
 })

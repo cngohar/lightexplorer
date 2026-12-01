@@ -1,4 +1,5 @@
-export type CampusPoint = { x: number; z: number; level?: number }
+import type { CampusPoint } from '../campus/campus-position'
+export type { CampusPoint } from '../campus/campus-position'
 
 export const BUILDINGS = {
   shop: { name: 'Machine Shop', x: 13.4, z: -2.85, wall: '#895748', trim: '#6a4335' },
