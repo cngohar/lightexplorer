@@ -55,6 +55,7 @@ interface GameMirror {
   tension: number
   progress: number
   won: boolean
+  bandCenter: number
   snaps: number
   elapsed: number
   /** True while the wire is feeding (holding) — drives the winding copy. */
@@ -70,6 +71,7 @@ export default function WindingGameCard() {
     tension: 0.35,
     progress: 0,
     won: false,
+    bandCenter: BAND_CENTER,
     snaps: 0,
     elapsed: 0,
     feeding: false,
@@ -84,8 +86,19 @@ export default function WindingGameCard() {
     if (!windingGameOn) return
     elapsed.current = 0
     snaps.current = 0
+    holding.current = false
     setJustBest(false)
     setRecord(loadWindingRecord())
+    liveWinding.tension = 0.35
+    liveWinding.feed = 0
+    liveWinding.progress = 0
+    liveWinding.won = false
+    liveWinding.active = false
+
+    const onBlur = () => {
+      holding.current = false
+    }
+    window.addEventListener('blur', onBlur)
 
     let raf = 0
     let last = performance.now()
@@ -151,6 +164,7 @@ export default function WindingGameCard() {
           tension: liveWinding.tension,
           progress: liveWinding.progress,
           won: liveWinding.won,
+          bandCenter: center,
           snaps: snaps.current,
           elapsed: elapsed.current,
           feeding: holding.current,
@@ -160,6 +174,8 @@ export default function WindingGameCard() {
     raf = requestAnimationFrame(tick)
     return () => {
       cancelAnimationFrame(raf)
+      window.removeEventListener('blur', onBlur)
+      holding.current = false
       liveWinding.active = false
     }
   }, [windingGameOn])
@@ -173,14 +189,22 @@ export default function WindingGameCard() {
     elapsed.current = 0
     snaps.current = 0
     setJustBest(false)
-    setM((prev) => ({ ...prev, tension: 0.35, progress: 0, won: false, snaps: 0, elapsed: 0 }))
+    setM((prev) => ({
+      ...prev,
+      tension: 0.35,
+      progress: 0,
+      won: false,
+      bandCenter: BAND_CENTER,
+      snaps: 0,
+      elapsed: 0,
+    }))
   }
 
   // The card lives only inside the 1913 branch — the era check keeps a
   // stray mounted card from rendering during the exit sweep.
   if (!windingGameOn || view !== 'langmuir') return null
 
-  const inBand = Math.abs(m.tension - BAND_CENTER) < BAND_HALF
+  const inBand = Math.abs(m.tension - m.bandCenter) < BAND_HALF
 
   return (
     <PeriodCard
@@ -213,7 +237,7 @@ export default function WindingGameCard() {
           <div
             className="absolute inset-y-0 border-x border-[#4c6a5a]/60 bg-[#9ec4ac]/60"
             style={{
-              left: `${Math.max(0, (BAND_CENTER - BAND_HALF) * 100)}%`,
+              left: `${Math.max(0, (m.bandCenter - BAND_HALF) * 100)}%`,
               width: `${BAND_HALF * 2 * 100}%`,
             }}
           />
@@ -243,13 +267,15 @@ export default function WindingGameCard() {
         <CardButton
           variant="hold"
           aria-label="Hold to feed the wire onto the mandrel"
-          onPointerDown={() => {
+          onPointerDown={(e) => {
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId)
+            } catch {
+              /* capture is a robustness upgrade, never a requirement */
+            }
             holding.current = true
           }}
           onPointerUp={() => {
-            holding.current = false
-          }}
-          onPointerLeave={() => {
             holding.current = false
           }}
           onPointerCancel={() => {

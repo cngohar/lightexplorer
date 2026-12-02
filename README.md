@@ -47,15 +47,19 @@ src/
 ├── app/                      # App Router entry (page, layout, sitemap)
 ├── components/
 │   └── light-explorer/
-│       ├── ExplorerGate.tsx      # era gateway / carousel
-│       ├── LightExplorerApp.tsx  # app shell & scene composition
-│       ├── gateway/              # gateway carousel UI
+│       ├── ExplorerGate.tsx      # WebGL2 gate & semantic fallback
+│       ├── LightExplorerApp.tsx  # app shell, keyboard shortcuts, dialogs
+│       ├── gateway/              # era carousel gateway UI
 │       ├── scene/
-│       │   ├── edison*/          # 1879 lab (Lamp, Room, CameraDirector…)
+│       │   ├── campus/           # shared campus walking, job & canvas hooks
+│       │   ├── menlo/            # 1879 Menlo Park walkable campus
+│       │   ├── edison/           # shared factory floor, scenarios & props
 │       │   ├── tungsten/         # 1904 workshop (+ lamp/, workshop/, 1910 corner)
-│       │   ├── langmuir/, gas/   # 1913 gas-filled lab (+ lamp2/, lamp/, lab/)
-│       │   └── …                 # shared Room, Props, directors, quality art
-│       ├── ui/                   # HUDs, dialogs, panels, AchievementCabinet
+│       │   ├── langmuir/         # 1913 & 1936 gas-filled labs (+ lamp2/)
+│       │   ├── fluorescent/      # 1938 Nela Park fluorescent lab
+│       │   ├── lamp/             # 1879 Edison lamp model
+│       │   └── …                 # shared Bench*, directors, runtime, audio
+│       ├── ui/                   # shared HUDs, dialogs, panels, AchievementCabinet
 │       └── seo/                  # JSON-LD + semantic layer
 ├── data/                     # era content, tours, history facts, experiments
 ├── lib/

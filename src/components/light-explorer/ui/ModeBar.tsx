@@ -6,6 +6,7 @@
  * Replaced by the build stepper while "How It Was Built" runs.
  */
 
+import type { ReactNode } from 'react'
 import {
   Box,
   Layers,
@@ -20,21 +21,63 @@ import { LAMP_COMPONENTS } from '@/data/lamp-components'
 import type { LampComponentId } from '@/data/types'
 import { useExplorer, type ExploreMode, type ToolId } from '@/lib/explorer-store'
 
-const MODES: { id: ExploreMode; label: string; icon: React.ReactNode }[] = [
+const MODES: { id: ExploreMode; label: string; icon: ReactNode }[] = [
   { id: 'assembly', label: 'Assembly', icon: <Box className="h-3.5 w-3.5" /> },
   { id: 'cutaway', label: 'Cutaway', icon: <Layers className="h-3.5 w-3.5" /> },
   { id: 'exploded', label: 'Disassemble', icon: <Ungroup className="h-3.5 w-3.5" /> },
   { id: 'xray', label: 'X-Ray', icon: <ScanEye className="h-3.5 w-3.5" /> },
 ]
 
-const TOOLS: { id: ToolId; label: string; icon: React.ReactNode }[] = [
+export const MODE_BAR_BTN =
+  'flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-medium tracking-wide transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#3f6e8c] active:scale-95'
+
+export function ModeBarDivider() {
+  return <span className="mx-1 hidden h-6 w-px shrink-0 bg-[#e0d3b4] md:block" aria-hidden />
+}
+
+export function ModeBarShell({ children }: { children: ReactNode }) {
+  const mode = useExplorer((s) => s.mode)
+  const setMode = useExplorer((s) => s.setMode)
+  return (
+    <motion.nav
+      aria-label="Exploration modes and experiments"
+      initial={{ opacity: 0, y: 22 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ type: 'spring', stiffness: 260, damping: 26 }}
+      className="pointer-events-auto fixed bottom-3 left-1/2 z-40 flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-nowrap items-center gap-1 overflow-x-auto rounded-2xl border border-[#d8c9a8] bg-[#fffdf6]/90 p-1.5 shadow-lg backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
+      <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label="View mode">
+        {MODES.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            aria-pressed={mode === m.id}
+            aria-label={`${m.label} view`}
+            title={`${m.label} view`}
+            onClick={() => setMode(m.id)}
+            className={`${MODE_BAR_BTN} ${
+              mode === m.id
+                ? 'bg-[#3b3226] text-[#f6efe0] shadow-sm'
+                : 'text-[#5a4a35] hover:bg-[#f3e9d2]'
+            }`}
+          >
+            {m.icon}
+            <span className="hidden lg:inline">{m.label}</span>
+          </button>
+        ))}
+      </div>
+      <ModeBarDivider />
+      {children}
+    </motion.nav>
+  )
+}
+
+const TOOLS: { id: ToolId; label: string; icon: ReactNode }[] = [
   { id: 'power', label: 'Power', icon: <Zap className="h-3.5 w-3.5" /> },
   { id: 'history', label: 'History', icon: <Clock3 className="h-3.5 w-3.5" /> },
 ]
 
 export default function ModeBar({ onWalk, fittedJob }: { onWalk: () => void; fittedJob: boolean }) {
-  const mode = useExplorer((s) => s.mode)
-  const setMode = useExplorer((s) => s.setMode)
   const activeTool = useExplorer((s) => s.activeTool)
   const setActiveTool = useExplorer((s) => s.setActiveTool)
   const startBuild = useExplorer((s) => s.startBuild)
@@ -70,36 +113,7 @@ export default function ModeBar({ onWalk, fittedJob }: { onWalk: () => void; fit
         {LAMP_COMPONENTS.map((part) => <option key={part.id} value={part.id}>{part.name}</option>)}
       </select>
     </div>
-    <motion.nav
-      aria-label="Exploration modes and experiments"
-      initial={{ opacity: 0, y: 22 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-      className="pointer-events-auto fixed bottom-3 left-1/2 z-40 flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-nowrap items-center gap-1 overflow-x-auto rounded-2xl border border-[#d8c9a8] bg-[#fffdf6]/90 p-1.5 shadow-lg backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-    >
-      <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label="View mode">
-        {MODES.map((m) => (
-          <button
-            key={m.id}
-            type="button"
-            aria-pressed={mode === m.id}
-            aria-label={`${m.label} view`}
-            title={`${m.label} view`}
-            onClick={() => setMode(m.id)}
-            className={`flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-medium tracking-wide transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#3f6e8c] active:scale-95 ${
-              mode === m.id
-                ? 'bg-[#3b3226] text-[#f6efe0] shadow-sm'
-                : 'text-[#5a4a35] hover:bg-[#f3e9d2]'
-            }`}
-          >
-            {m.icon}
-            <span className="hidden lg:inline">{m.label}</span>
-          </button>
-        ))}
-      </div>
-
-      <span className="mx-1 hidden h-6 w-px shrink-0 bg-[#e0d3b4] md:block" aria-hidden />
-
+    <ModeBarShell>
       <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label="Experiments">
         <button
           type="button"
@@ -119,7 +133,7 @@ export default function ModeBar({ onWalk, fittedJob }: { onWalk: () => void; fit
             aria-label={`${t.label} experiment`}
             title={`${t.label} experiment`}
             onClick={() => setActiveTool(activeTool === t.id ? 'none' : t.id)}
-            className={`flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-medium tracking-wide transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#3f6e8c] active:scale-95 ${
+            className={`${MODE_BAR_BTN} ${
               activeTool === t.id
                 ? 'bg-[#b08d57] text-white shadow-sm'
                 : 'text-[#5a4a35] hover:bg-[#f3e9d2]'
@@ -130,6 +144,6 @@ export default function ModeBar({ onWalk, fittedJob }: { onWalk: () => void; fit
           </button>
         ))}
       </div>
-    </motion.nav>
+    </ModeBarShell>
   </>
 }

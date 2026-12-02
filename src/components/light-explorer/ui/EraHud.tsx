@@ -1,13 +1,12 @@
 'use client'
 
 /**
- * LangmuirHud — the 1913 era's permanent chrome: brand pill
- * ("1913 · Schenectady"), timeline return, notebook/sources/help, clean
- * view, fullscreen, gas-fill indicator, drag hint. Shares the quality
- * menu and icon button with the other eras' HUDs.
+ * EraHud — shared permanent chrome for the 1904, 1913, 1936, and 1938
+ * Free Labs: back-to-campus pill, status chip, utility controls, progress
+ * indicator, and first-use drag hint.
  */
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useExplorer } from '@/lib/explorer-store'
 import { requestSnapshot } from '@/lib/scene-capture'
@@ -32,14 +31,24 @@ import {
   VolumeX,
   Wind,
 } from 'lucide-react'
-import { IconButton, QualityMenu } from '../Hud'
-import PhotoToolbar from '../PhotoToolbar'
-import { enterPhotoMode } from '../photo-mode'
+import { IconButton, QualityMenu, useAutoHideHint, useFullscreenState } from './Hud'
+import PhotoToolbar from './PhotoToolbar'
+import { enterPhotoMode } from './photo-mode'
 
-export default function LangmuirHud({ onReturnToCampus, incandescent = false, badge }: { onReturnToCampus: () => void; incandescent?: boolean; badge?: string }) {
+export default function EraHud({
+  era,
+  badge,
+  onReturnToCampus,
+}: {
+  era: 'tungsten' | 'langmuir' | 'incandescent-era' | 'fluorescent'
+  badge?: string
+  onReturnToCampus: () => void
+}) {
   const cleanUI = useExplorer((s) => s.cleanUI)
   const toggleCleanUI = useExplorer((s) => s.toggleCleanUI)
   const setPanel = useExplorer((s) => s.setPanel)
+  const sealed = useExplorer((s) => s.sealed)
+  const vacuumLevel = useExplorer((s) => s.vacuumLevel)
   const gasFill = useExplorer((s) => s.gasFill)
   const gasValve = useExplorer((s) => s.gasValve)
   const entered = useExplorer((s) => s.entered)
@@ -53,36 +62,18 @@ export default function LangmuirHud({ onReturnToCampus, incandescent = false, ba
   const tourStep = useExplorer((s) => s.tourStep)
   const buildActive = useExplorer((s) => s.buildActive)
   const photoMode = useExplorer((s) => s.photoMode)
+  const sinterGameOn = useExplorer((s) => s.sinterGameOn)
+  const ductileOpen = useExplorer((s) => s.ductileOpen)
   const gasGameOn = useExplorer((s) => s.gasGameOn)
   const windingGameOn = useExplorer((s) => s.windingGameOn)
   const achievementsOpen = useExplorer((s) => s.achievementsOpen)
   const setAchievementsOpen = useExplorer((s) => s.setAchievementsOpen)
   const { toast } = useToast()
-  const [isFullscreen, setIsFullscreen] = useState(false)
+  const isFullscreen = useFullscreenState()
   const [qualityOpen, setQualityOpen] = useState(false)
 
-  useEffect(() => {
-    const onFs = () => {
-      if (document.fullscreenElement) void document.exitFullscreen()
-      else void document.documentElement.requestFullscreen()
-    }
-    const onFsChange = () => setIsFullscreen(document.fullscreenElement !== null)
-    window.addEventListener('le:toggle-fullscreen', onFs)
-    document.addEventListener('fullscreenchange', onFsChange)
-    return () => {
-      window.removeEventListener('le:toggle-fullscreen', onFs)
-      document.removeEventListener('fullscreenchange', onFsChange)
-    }
-  }, [])
+  useAutoHideHint(hintVisible, hideHint)
 
-  useEffect(() => {
-    if (!hintVisible) return
-    const t = setTimeout(hideHint, 6000)
-    return () => clearTimeout(t)
-  }, [hintVisible, hideHint])
-
-  // Photo mode — same contract as the other eras: only the minimal
-  // toolbar remains; everything else hides via cleanUI.
   if (photoMode) {
     return <PhotoToolbar />
   }
@@ -97,9 +88,24 @@ export default function LangmuirHud({ onReturnToCampus, incandescent = false, ba
     )
   }
 
+  const isTungsten = era === 'tungsten'
+  const isIncandescent = era === 'incandescent-era'
+  const isGasEra = era === 'langmuir' || isIncandescent
+  const subtitle =
+    badge ??
+    (isTungsten
+      ? '1904 · Budapest'
+      : isIncandescent
+        ? '1936 · Lamp Engineering Works'
+        : '1913 · Schenectady')
+  const photoDisabled =
+    !entered ||
+    tourStep >= 0 ||
+    buildActive ||
+    (isTungsten ? sinterGameOn || ductileOpen : gasGameOn || windingGameOn)
+
   return (
     <>
-      {/* Brand */}
       <div className="pointer-events-auto fixed left-3 top-3 z-50 flex items-center gap-2">
         <button
           type="button"
@@ -113,17 +119,21 @@ export default function LangmuirHud({ onReturnToCampus, incandescent = false, ba
               Back to campus
             </span>
             <span className="block text-[10px] tracking-wide text-[#8a7a62]">
-              {badge ?? (incandescent ? '1936 · Lamp Engineering Works' : '1913 · Schenectady')}
+              {subtitle}
             </span>
           </span>
         </button>
       </div>
 
-      {/* Right controls */}
       <div className="pointer-events-auto fixed left-[3.4rem] right-3 top-3 z-50 flex flex-wrap items-center justify-end gap-1 sm:left-auto sm:flex-nowrap sm:gap-1.5">
-        {gasFill >= 0.99 && gasValve === 'closed' && (
+        {isTungsten && sealed && (
+          <span className="mr-1 hidden items-center gap-1.5 rounded-full border border-[#cbb98e] bg-[#fff3d8]/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#7a5a20] shadow-sm backdrop-blur sm:flex">
+            <Wind className="h-3 w-3" /> Vacuum sealed
+          </span>
+        )}
+        {isGasEra && gasFill >= 0.99 && gasValve === 'closed' && (
           <span className="mr-1 hidden items-center gap-1.5 rounded-full border border-[#a8bcae] bg-[#eef4ee]/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#3d5a48] shadow-sm backdrop-blur sm:flex">
-            <Wind className="h-3 w-3" /> {incandescent ? 'Argon-rich fill' : 'N₂ filled'}
+            <Wind className="h-3 w-3" /> {isIncandescent ? 'Argon-rich fill' : 'N₂ filled'}
           </span>
         )}
         <IconButton
@@ -157,13 +167,11 @@ export default function LangmuirHud({ onReturnToCampus, incandescent = false, ba
         >
           <ImageDown className="h-4 w-4" />
         </IconButton>
-        {/* photo mode — free-camera variant of the snapshot; mutually
-            exclusive with every other camera/UI owner */}
         <IconButton
           label="Photo mode — free camera and framed capture"
-          disabled={!entered || tourStep >= 0 || buildActive || gasGameOn || windingGameOn}
+          disabled={photoDisabled}
           onClick={() => {
-            setQualityOpen(false) // never let a stale popover resurface on exit
+            setQualityOpen(false)
             enterPhotoMode()
           }}
         >
@@ -179,7 +187,6 @@ export default function LangmuirHud({ onReturnToCampus, incandescent = false, ba
           </IconButton>
           <QualityMenu open={qualityOpen} onClose={() => setQualityOpen(false)} />
         </div>
-        {/* the laboratory record — discoveries across every era */}
         <IconButton
           label="Achievement cabinet"
           pressed={achievementsOpen}
@@ -199,6 +206,7 @@ export default function LangmuirHud({ onReturnToCampus, incandescent = false, ba
         <IconButton
           label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
           onClick={() => window.dispatchEvent(new Event('le:toggle-fullscreen'))}
+          pressed={isFullscreen}
         >
           {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
         </IconButton>
@@ -207,9 +215,26 @@ export default function LangmuirHud({ onReturnToCampus, incandescent = false, ba
         </IconButton>
       </div>
 
-      {/* Fill chip while the valve works */}
       <AnimatePresence>
-        {gasValve !== 'closed' && (
+        {isTungsten && !sealed && vacuumLevel > 0.01 && vacuumLevel < 1 && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            className="pointer-events-none fixed left-1/2 top-24 z-40 -translate-x-1/2 lg:top-14"
+          >
+            <span className="flex items-center gap-2 rounded-full border border-[#cbb98e] bg-[#fffdf6]/90 px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#5a4a35] shadow-sm backdrop-blur">
+              <span className="inline-block h-1.5 w-12 overflow-hidden rounded-full bg-[#e5d9bd]">
+                <span
+                  className="block h-full rounded-full bg-[#b08d57] transition-all"
+                  style={{ width: `${Math.round(vacuumLevel * 100)}%` }}
+                />
+              </span>
+              Evacuating {Math.round(vacuumLevel * 100)}%
+            </span>
+          </motion.div>
+        )}
+        {isGasEra && gasValve !== 'closed' && (
           <motion.div
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
@@ -229,7 +254,6 @@ export default function LangmuirHud({ onReturnToCampus, incandescent = false, ba
         )}
       </AnimatePresence>
 
-      {/* First-use hint */}
       <AnimatePresence>
         {entered && hintVisible && !panel && !badge && (
           <motion.div

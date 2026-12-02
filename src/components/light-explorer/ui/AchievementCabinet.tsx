@@ -14,6 +14,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
+  Cog,
   Eye,
   Flame,
   Hourglass,
@@ -61,6 +62,7 @@ const ACH_ICON: Record<string, typeof Lightbulb> = {
   nitrogen: Wind,
   'read-glass': Eye,
   'gas-recipe-win': Timer,
+  'coil-wound': Cog,
   'tour-1913': Map,
   'shift-1936': Lightbulb,
   'photometry-1936': Timer,

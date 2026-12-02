@@ -157,6 +157,34 @@ export function QualityMenu({ open, onClose }: { open: boolean; onClose: () => v
   )
 }
 
+export function useFullscreenState() {
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  useEffect(() => {
+    const onFs = () => {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+      // requestFullscreen rejects on iframe-embedded / Safari setups —
+      // swallow it so the unhandled rejection never surfaces as an overlay.
+      else document.documentElement.requestFullscreen().catch(() => {})
+    }
+    const onFsChange = () => setIsFullscreen(document.fullscreenElement !== null)
+    window.addEventListener('le:toggle-fullscreen', onFs)
+    document.addEventListener('fullscreenchange', onFsChange)
+    return () => {
+      window.removeEventListener('le:toggle-fullscreen', onFs)
+      document.removeEventListener('fullscreenchange', onFsChange)
+    }
+  }, [])
+  return isFullscreen
+}
+
+export function useAutoHideHint(hintVisible: boolean, hideHint: () => void) {
+  useEffect(() => {
+    if (!hintVisible) return
+    const t = setTimeout(hideHint, 6000)
+    return () => clearTimeout(t)
+  }, [hintVisible, hideHint])
+}
+
 export default function Hud({ onMap, busy = false }: { onMap: () => void; busy?: boolean }) {
   const cleanUI = useExplorer((s) => s.cleanUI)
   const toggleCleanUI = useExplorer((s) => s.toggleCleanUI)
@@ -183,33 +211,12 @@ export default function Hud({ onMap, busy = false }: { onMap: () => void; busy?:
   const achievementsOpen = useExplorer((s) => s.achievementsOpen)
   const setAchievementsOpen = useExplorer((s) => s.setAchievementsOpen)
   const { toast } = useToast()
-  const [isFullscreen, setIsFullscreen] = useState(false)
+  const isFullscreen = useFullscreenState()
   const [qualityOpen, setQualityOpen] = useState(false)
-
-  useEffect(() => {
-    const onFs = () => {
-      if (document.fullscreenElement) void document.exitFullscreen()
-      // requestFullscreen rejects on iframe-embedded / Safari setups —
-      // swallow it so the unhandled rejection never surfaces as an overlay.
-      else document.documentElement.requestFullscreen().catch(() => {})
-    }
-    const onFsChange = () => setIsFullscreen(document.fullscreenElement !== null)
-    window.addEventListener('le:toggle-fullscreen', onFs)
-    document.addEventListener('fullscreenchange', onFsChange)
-    return () => {
-      window.removeEventListener('le:toggle-fullscreen', onFs)
-      document.removeEventListener('fullscreenchange', onFsChange)
-    }
-  }, [])
 
   const backToTimeline = () => returnToGateway()
 
-  // Auto-hide hint after 6 seconds.
-  useEffect(() => {
-    if (!hintVisible) return
-    const t = setTimeout(hideHint, 6000)
-    return () => clearTimeout(t)
-  }, [hintVisible, hideHint])
+  useAutoHideHint(hintVisible, hideHint)
 
   // Photo mode — the whole point is a bare frame: everything else (this
   // HUD, panels, mode bar, tracker) is already hidden through the same

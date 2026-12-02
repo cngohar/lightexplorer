@@ -177,8 +177,8 @@ export const ACHIEVEMENTS: Achievement[] = [
     id: 'traveled-light',
     era: 'timeline',
     title: 'The whole timeline',
-    detail: 'The three original laboratories visited.',
-    hint: 'Two more lamps wait beyond the gateway.',
+    detail: 'Every laboratory on the timeline visited.',
+    hint: 'Enter all five playable laboratories from the gateway.',
   },
   {
     id: 'night-watch',
@@ -227,7 +227,7 @@ function loadUnlocked(): UnlockedMap {
       if (typeof t === 'number' && Number.isFinite(t) && t > 0) out[a.id] = t
     }
     // hidden visit entries travel with the same record
-    for (const id of ['visit-1879', 'visit-1904', 'visit-1913']) {
+    for (const id of Object.values(VISIT_FOR_VIEW)) {
       const t = parsed[id]
       if (typeof t === 'number' && Number.isFinite(t) && t > 0) out[id] = t
     }
@@ -273,15 +273,17 @@ export function unlockAchievement(id: string): boolean {
 }
 
 // Era-visit tracking — hidden map entries (never rendered in the
-// cabinet) that persist with the rest of the record; when all three
-// laboratories have been visited the director awards 'traveled-light'.
+// cabinet) that persist with the rest of the record; when all five
+// playable laboratories have been visited the director awards 'traveled-light'.
 const VISIT_FOR_VIEW: Record<string, string> = {
   lab: 'visit-1879',
   tungsten: 'visit-1904',
   langmuir: 'visit-1913',
+  'incandescent-era': 'visit-1936',
+  fluorescent: 'visit-1938',
 }
 
-/** Record a laboratory visit; returns true once all three are visited. */
+/** Record a laboratory visit; returns true once all playable eras are visited. */
 export function recordEraVisit(view: string): boolean {
   const id = VISIT_FOR_VIEW[view]
   if (!id) return false
@@ -290,11 +292,7 @@ export function recordEraVisit(view: string): boolean {
     persistUnlocked(snapshot)
     emit() // cabinet count could theoretically include these later
   }
-  return (
-    snapshot['visit-1879'] != null &&
-    snapshot['visit-1904'] != null &&
-    snapshot['visit-1913'] != null
-  )
+  return Object.values(VISIT_FOR_VIEW).every((v) => snapshot[v] != null)
 }
 
 /** True when the id is already unlocked (used by the director for derived unlocks). */

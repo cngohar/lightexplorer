@@ -1,48 +1,46 @@
 'use client'
 
 /**
- * LangmuirTimelineRail — the era's historical timeline rail:
- * Before 1913 → 1913 → 1913 onward → Later (Nobel 1932). Vertical rail
- * on desktop, collapsible card list on mobile.
+ * TimelineRail — shared historical timeline rail (desktop left-edge pills
+ * with popovers; mobile button + slide-up sheet).
  */
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { History, X } from 'lucide-react'
-import { LANGMUIR_TIMELINE } from '@/data/langmuir-era'
 import { useExplorer } from '@/lib/explorer-store'
 
-export default function LangmuirTimelineRail() {
+export interface TimelineEntry {
+  id: string
+  label: string
+  period: string
+  title: string
+  body: string
+}
+
+export default function TimelineRail({
+  entries,
+  highlightId,
+  mobileTitle,
+}: {
+  entries: readonly TimelineEntry[]
+  highlightId: string
+  mobileTitle: string
+}) {
   const cleanUI = useExplorer((s) => s.cleanUI)
   const [activeId, setActiveId] = useState<string | null>(null)
   const [mobileOpen, setMobileOpen] = useState(false)
-  const active = LANGMUIR_TIMELINE.find((t) => t.id === activeId) ?? null
 
   if (cleanUI) return null
 
-  const card = (entry: (typeof LANGMUIR_TIMELINE)[number]) => (
-    <motion.div
-      key={entry.id}
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 6 }}
-      className="w-max max-w-[240px] rounded-xl border border-[#c9a86a] bg-[#fcf7ec] px-3.5 py-3 shadow-xl"
-    >
-      <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#b08d57]">{entry.label}</p>
-      <p className="mt-0.5 text-[12.5px] font-semibold leading-snug text-[#3b3226]">{entry.title}</p>
-      <p className="mt-1 text-[11px] leading-relaxed text-[#6a5a42]">{entry.body}</p>
-    </motion.div>
-  )
-
   return (
     <>
-      {/* Desktop rail (left edge) */}
       <nav
         aria-label="Historical timeline"
         className="pointer-events-auto fixed left-3 top-1/2 z-40 hidden -translate-y-1/2 flex-col gap-2 lg:flex"
       >
-        {LANGMUIR_TIMELINE.map((t) => {
-          const isActive = t.id === 'breakthrough-1913'
+        {entries.map((t, i) => {
+          const isActive = t.id === highlightId
           return (
             <div key={t.id} className="relative flex items-center">
               <button
@@ -66,13 +64,31 @@ export default function LangmuirTimelineRail() {
                 />
                 {t.label}
               </button>
-              <AnimatePresence>{activeId === t.id && <div className="absolute left-full top-0 z-50 ml-2">{card(t)}</div>}</AnimatePresence>
+              <AnimatePresence>
+                {activeId === t.id && (
+                  <div className="absolute left-full top-1/2 z-50 ml-2 -translate-y-1/2">
+                    <motion.div
+                      key={t.id}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 6 }}
+                      className="w-max max-w-[240px] rounded-xl border border-[#c9a86a] bg-[#fcf7ec] px-3.5 py-3 shadow-xl"
+                    >
+                      <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#b08d57]">{t.label}</p>
+                      <p className="mt-0.5 text-[12.5px] font-semibold leading-snug text-[#3b3226]">{t.title}</p>
+                      <p className="mt-1 text-[11px] leading-relaxed text-[#6a5a42]">{t.body}</p>
+                    </motion.div>
+                  </div>
+                )}
+              </AnimatePresence>
+              {i < entries.length - 1 && (
+                <span aria-hidden className="absolute left-[13px] top-full h-2 w-px bg-[#d8c9a8]" />
+              )}
             </div>
           )
         })}
       </nav>
 
-      {/* Mobile trigger */}
       <button
         type="button"
         onClick={() => setMobileOpen(true)}
@@ -82,7 +98,6 @@ export default function LangmuirTimelineRail() {
         <History className="h-3.5 w-3.5" /> Timeline
       </button>
 
-      {/* Mobile sheet */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
@@ -102,7 +117,7 @@ export default function LangmuirTimelineRail() {
             >
               <div className="mb-2 flex items-center justify-between">
                 <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#b08d57]">
-                  Timeline · 1913
+                  {mobileTitle}
                 </p>
                 <button
                   type="button"
@@ -114,7 +129,7 @@ export default function LangmuirTimelineRail() {
                 </button>
               </div>
               <div className="space-y-2">
-                {LANGMUIR_TIMELINE.map((t) => (
+                {entries.map((t) => (
                   <div key={t.id} className="rounded-xl border border-[#e0d3b4] bg-[#fffdf6] px-3.5 py-3">
                     <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#b08d57]">
                       {t.label} · {t.period}

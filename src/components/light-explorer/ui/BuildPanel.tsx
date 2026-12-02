@@ -1,8 +1,7 @@
 'use client'
 
 /**
- * BuildPanel — stepper for the "How It Was Built" sequence.
- * Minimal text: STEP 04 · CARBONIZE — the 3D animation teaches.
+ * BuildPanel — shared stepper for "How It Was Built" / "How it was made".
  */
 
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
@@ -11,14 +10,33 @@ import { BUILD_STEPS } from '@/data/history'
 import { useExplorer } from '@/lib/explorer-store'
 import { toast } from '@/hooks/use-toast'
 
-export default function BuildPanel() {
+export interface BuildStepItem {
+  index: number
+  code: string
+  title: string
+  description: string
+}
+
+export default function BuildPanel({
+  steps = BUILD_STEPS,
+  badge = 'historical sequence',
+  badgeClassName = 'bg-[#e5ead8] text-[#4a6a3a]',
+  closeLabel = 'Exit construction sequence',
+  widthClassName = 'sm:w-[420px]',
+}: {
+  steps?: readonly BuildStepItem[]
+  badge?: string
+  badgeClassName?: string
+  closeLabel?: string
+  widthClassName?: string
+}) {
   const buildActive = useExplorer((s) => s.buildActive)
   const buildStep = useExplorer((s) => s.buildStep)
   const setBuildStep = useExplorer((s) => s.setBuildStep)
   const stopBuild = useExplorer((s) => s.stopBuild)
 
   if (!buildActive) return null
-  const step = BUILD_STEPS[buildStep]
+  const step = steps[buildStep]
   if (!step) return null
 
   return (
@@ -27,15 +45,15 @@ export default function BuildPanel() {
       initial={{ opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: 'spring', stiffness: 240, damping: 24 }}
-      className="pointer-events-auto fixed inset-x-3 bottom-3 z-40 mx-auto max-w-md rounded-2xl border border-[#d8c9a8] bg-[#fffdf6]/95 p-4 shadow-xl backdrop-blur sm:inset-x-auto sm:left-1/2 sm:w-[420px] sm:-translate-x-1/2"
+      className={`pointer-events-auto fixed inset-x-3 bottom-3 z-40 mx-auto max-w-md rounded-2xl border border-[#d8c9a8] bg-[#fffdf6]/95 p-4 shadow-xl backdrop-blur sm:inset-x-auto sm:left-1/2 ${widthClassName} sm:-translate-x-1/2`}
     >
       <div className="flex items-center justify-between">
         <span className="rounded bg-[#3b3226] px-2 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#f6efe0]">
-          Step {buildStep + 1} of {BUILD_STEPS.length} · {step.code}
+          Step {buildStep + 1} of {steps.length} · {step.code}
         </span>
         <button
           type="button"
-          aria-label="Exit construction sequence"
+          aria-label={closeLabel}
           onClick={stopBuild}
           className="rounded-full p-1.5 text-[#8a7a62] transition hover:bg-[#f3e9d2]"
         >
@@ -46,9 +64,8 @@ export default function BuildPanel() {
       <h3 aria-live="polite" className="mt-2 text-[15px] font-semibold text-[#3b3226]">{step.title}</h3>
       <p className="mt-0.5 text-[12px] leading-relaxed text-[#6a5a42]">{step.description}</p>
 
-      {/* progress */}
       <div className="mt-3 flex gap-1" aria-hidden>
-        {BUILD_STEPS.map((s) => (
+        {steps.map((s) => (
           <span
             key={s.index}
             className={`h-1 flex-1 rounded-full ${
@@ -67,10 +84,10 @@ export default function BuildPanel() {
         >
           <ChevronLeft className="h-3.5 w-3.5" /> Back
         </button>
-        <span className="inline-block rounded bg-[#e5ead8] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-[#4a6a3a]">
-          historical sequence
+        <span className={`inline-block rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em] ${badgeClassName}`}>
+          {badge}
         </span>
-        {buildStep < BUILD_STEPS.length - 1 ? (
+        {buildStep < steps.length - 1 ? (
           <button
             type="button"
             onClick={() => setBuildStep(buildStep + 1)}

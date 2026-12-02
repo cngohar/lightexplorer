@@ -15,7 +15,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ChevronLeft, Play, X } from 'lucide-react'
+import { ChevronLeft, Play } from 'lucide-react'
 import { useExplorer, liveGasGame } from '@/lib/explorer-store'
 import { unlockAchievement } from '@/lib/achievements'
 import { leAudio } from '@/lib/explorer-audio'
@@ -44,7 +44,6 @@ export default function GasExperimentCard() {
   const [verdict, setVerdict] = useState<ReturnType<typeof simulateRun>['verdict'] | null>(null)
   const [best, setBest] = useState(0)
   const raf = useRef(0)
-  const startT = useRef(0)
 
   // Best score — read once per open.
   useEffect(() => {
@@ -60,7 +59,7 @@ export default function GasExperimentCard() {
     }
   }, [gasGameOn])
 
-  // The run loop — model time only; the 3D rack reads liveGasGame.
+  // The run loop — model time only (capped dt pauses when tab is hidden); the 3D rack reads liveGasGame.
   useEffect(() => {
     if (phase !== 'running') return
     const settings: GasGameSettings = { style, fill: regulator > 0 ? regulator : 0 }
@@ -69,12 +68,17 @@ export default function GasExperimentCard() {
     const gasSup = 1 - 0.97 * Math.max(0, Math.min(1, settings.fill))
     const rate = Math.pow(Math.max(0, heat), 10) * geo * gasSup * 0.25
     liveGasGame.active = true
+    liveGasGame.blackening = 0
+    liveGasGame.glow = brightness
 
     const total = GAME_RUN_HOURS / GAME_HOURS_PER_SECOND
-    startT.current = performance.now()
+    let elapsed = 0
+    let last = performance.now()
     const tick = (now: number) => {
-      const t = (now - startT.current) / 1000
-      const f = Math.min(1, t / total)
+      const dt = Math.min(0.1, Math.max(0, (now - last) / 1000))
+      last = now
+      elapsed += dt
+      const f = Math.min(1, elapsed / total)
       const blackening = Math.min(1, rate * f)
       liveGasGame.blackening = blackening
       liveGasGame.glow = brightness * (1 - 0.12 * blackening)
@@ -106,7 +110,7 @@ export default function GasExperimentCard() {
       cancelAnimationFrame(raf.current)
       liveGasGame.active = false
     }
-  }, [phase])
+  }, [phase, style, regulator])
 
   if (!gasGameOn) return null
 
