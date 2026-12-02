@@ -67,12 +67,13 @@ function SemanticContent() {
           <p className={`mt-4 ${BODY_TEXT_CLASS}`}>
             Light Explorer is an interactive historical workspace. Explore 3D
             lamps, inspect components, run period experiments, and follow an
-            illustrated research map. Five eras are open: Edison&apos;s 1879
+            illustrated research map. Six eras are open: Edison&apos;s 1879
             Menlo Park bench, the 1904 Just &amp;
             Hanaman tungsten workshop in Budapest, Langmuir&apos;s 1913
             gas-filled lamp laboratory in Schenectady, the 1936 lamp works
             with double-coil winding and photometry, the 1938 fluorescent
-            bench at Nela Park.
+            bench at Nela Park, and the 1959 GE Quartzline tungsten-halogen
+            laboratory at Nela Park.
           </p>
           <nav aria-label="Breadcrumb" className="mt-8">
             <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
@@ -271,7 +272,10 @@ function SemanticContent() {
             same voltage and gas fill using a simulated light-per-watt reading.
             In 1938 at Nela Park, visitors follow a fluorescent tube from
             phosphor coating to a preheated discharge and compare white and
-            green tubes using George Inman’s period readings.
+            green tubes using George Inman’s period readings. In 1959 at
+            Nela Park, visitors assemble the compact 500T3Q/CL fused-quartz
+            lamp and compare inert argon wall blackening against the
+            iodine-tungsten regenerative cycle.
           </p>
           <ul className="mt-8 space-y-3">
             {LIGHT_ERAS.map((era) => (

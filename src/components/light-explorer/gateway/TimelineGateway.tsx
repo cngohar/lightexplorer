@@ -31,12 +31,13 @@ const STAGE_BULB: Record<LightEra['visual'], { mobile: string; desktop: string }
   langmuir: { mobile: 'w-[clamp(96px,16vh,124px)]', desktop: 'md:w-[clamp(142px,22vh,196px)]' },
   'incandescent-era': { mobile: 'w-[clamp(96px,16vh,124px)]', desktop: 'md:w-[clamp(142px,22vh,196px)]' },
   fluorescent: { mobile: 'w-[clamp(150px,25vh,210px)]', desktop: 'md:w-[clamp(210px,32vh,290px)]' },
+  halogen: { mobile: 'w-[clamp(150px,25vh,210px)]', desktop: 'md:w-[clamp(210px,32vh,290px)]' },
   led: { mobile: 'w-[clamp(84px,14vh,110px)]', desktop: 'md:w-[clamp(120px,18vh,170px)]' },
 }
 
 /**
  * Subtle per-era background tints — crossfaded as the carousel moves.
- * Warm gaslight → hot tungsten → cool nitrogen → phosphor → ice,
+ * Warm gaslight → hot tungsten → cool nitrogen → phosphor → crisp quartz → ice,
  * all at whisper opacity over the parchment base.
  */
 const ERA_TINT: Record<LightEra['visual'], string> = {
@@ -45,6 +46,7 @@ const ERA_TINT: Record<LightEra['visual'], string> = {
   langmuir: 'radial-gradient(1000px 560px at 50% 30%, rgba(125,152,168,0.12), transparent 70%)',
   'incandescent-era': 'radial-gradient(1000px 560px at 50% 32%, rgba(217,154,43,0.09), transparent 70%)',
   fluorescent: 'radial-gradient(1000px 560px at 50% 32%, rgba(148,178,152,0.10), transparent 70%)',
+  halogen: 'radial-gradient(1000px 560px at 50% 32%, rgba(242,196,112,0.12), transparent 70%)',
   led: 'radial-gradient(1000px 560px at 50% 32%, rgba(138,168,182,0.10), transparent 70%)',
 }
 

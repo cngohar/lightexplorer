@@ -45,7 +45,7 @@ import { CardHeader, CardProse, FillMeter, MeterRow, PeriodCard } from './card-k
 
 // ── The cabinet card ─────────────────────────────────────────
 
-const ERA_ORDER: AchievementEra[] = ['1879', '1904', '1913', '1936', '1938', 'timeline']
+const ERA_ORDER: AchievementEra[] = ['1879', '1904', '1913', '1936', '1938', '1959', 'timeline']
 
 /** Per-achievement icon — shown lit once unlocked, as a dim silhouette
  *  while locked (the row keeps its title, never its how-to). */
@@ -70,6 +70,9 @@ const ACH_ICON: Record<string, typeof Lightbulb> = {
   'shift-1938': Lightbulb,
   'photometry-1938': Timer,
   'tour-1938': Map,
+  'shift-1959': Lightbulb,
+  'comparison-1959': Timer,
+  'tour-1959': Map,
   'traveled-light': Map,
   'night-watch': Moon,
   'osram-cheers': Type,
@@ -276,6 +279,7 @@ const TOUR_ID: Record<string, string> = {
   langmuir: 'tour-1913',
   'incandescent-era': 'tour-1936',
   fluorescent: 'tour-1938',
+  halogen: 'tour-1959',
 }
 
 /**

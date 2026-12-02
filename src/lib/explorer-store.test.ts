@@ -141,3 +141,25 @@ test('Menlo Park presets load explicitly and walking preserves the fitted experi
   assert.deepEqual([read().menloSpecimen, read().filamentMaterial, read().voltage], ['december', 'bristol-board', NOMINAL_VOLTAGE])
   actions.setView('gateway')
 })
+
+test('1959 Quartzline halogen mode switches only when entered and unpowered', () => {
+  const lab = useExplorer.getState()
+  const read = () => useExplorer.getState()
+  lab.setView('gateway')
+  lab.enterEra('halogen')
+  lab.setHalogenMode('baseline')
+  assert.deepEqual([read().view, read().halogenMode, read().powered], ['halogen', 'iodine', false])
+
+  lab.enterLab()
+  // Switching fill while energized is blocked so the hot tube cannot swap mid-run
+  lab.setPowered(true)
+  lab.setHalogenMode('baseline')
+  assert.equal(read().halogenMode, 'iodine')
+
+  lab.setPowered(false)
+  lab.setBulbBlackening(0.4)
+  lab.setHalogenMode('baseline')
+  assert.deepEqual([read().halogenMode, read().bulbBlackening], ['baseline', 0])
+
+  lab.setView('gateway')
+})

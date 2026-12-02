@@ -5,9 +5,10 @@ import type { LangmuirComponentId, LangmuirFilamentStyle } from '@/data/langmuir
 import type { DeviceTier } from '@/lib/device-capability'
 import type { FilamentMaterialId } from '@/data/filament-materials'
 import type { FluorescentSample, FluorescentStage } from '@/data/fluorescent-era'
+import type { HalogenMode } from '@/data/halogen-era'
 
 /** Era the explorer can enter from the gateway. */
-export type EraId = 'edison-1879' | 'tungsten' | 'langmuir' | 'incandescent-era' | 'fluorescent'
+export type EraId = 'edison-1879' | 'tungsten' | 'langmuir' | 'incandescent-era' | 'fluorescent' | 'halogen'
 export type AppView = 'gateway' | 'lab' | Exclude<EraId, 'edison-1879'>
 /** Where a running screen transition is headed (drives the overlay label). */
 export type TransitionTarget = AppView
@@ -86,6 +87,8 @@ export interface ExperimentSlice {
   fluorescentSample: FluorescentSample
   stepFluorescentStarter: () => void
   fitFluorescentSample: (sample: FluorescentSample) => void
+  halogenMode: HalogenMode
+  setHalogenMode: (mode: HalogenMode) => void
   voltage: number
   /** Fitted filament material (Materials Lab). */
   filamentMaterial: FilamentMaterialId

@@ -7,6 +7,7 @@ import { LANGMUIR_TOUR_STOPS } from '@/data/langmuir-tour'
 import { LANGMUIR_STRAIGHT_SPEC } from '@/data/langmuir-era'
 import { INCANDESCENT_COIL_SPEC, INCANDESCENT_TOUR } from '@/data/incandescent-era'
 import { FLUORESCENT_TOUR } from '@/data/fluorescent-era'
+import { HALOGEN_TOUR } from '@/data/halogen-era'
 import { filamentDef } from '@/data/filament-materials'
 import { NOMINAL_VOLTAGE, setActiveFilament } from '@/lib/explorer-physics'
 import { liveSim, resetFilamentSimulation, liveSinter, liveTrials, liveGasGame, liveWinding, clearSwapTimers } from '../live'
@@ -147,6 +148,7 @@ export const createShellSlice: ShellCreator = (set, get) => ({
       powered: false,
       fluorescentStage: 'off',
       fluorescentSample: 'white',
+      halogenMode: 'iodine',
       voltage: NOMINAL_VOLTAGE,
       broken: false,
       burnoutSeen: false,
@@ -179,7 +181,8 @@ export const createShellSlice: ShellCreator = (set, get) => ({
       // length behind for the 1904 OSRAM tour (6) — bare startTour()
       // re-pins it, but the reset keeps the invariant airtight.
       tourLength:
-        era === 'fluorescent' ? FLUORESCENT_TOUR.length
+        era === 'halogen' ? HALOGEN_TOUR.length
+          : era === 'fluorescent' ? FLUORESCENT_TOUR.length
           : era === 'langmuir' ? LANGMUIR_TOUR_STOPS.length
           : era === 'incandescent-era' ? INCANDESCENT_TOUR.length : TOUR_STOPS.length,
     })

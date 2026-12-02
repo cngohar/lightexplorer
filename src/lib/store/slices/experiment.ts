@@ -27,6 +27,13 @@ export const createExperimentSlice: ExperimentCreator = (set, get) => ({
     const state = get()
     if (state.view === 'fluorescent' && state.entered && state.fluorescentStage === 'off') set({ fluorescentSample })
   },
+  halogenMode: 'iodine',
+  setHalogenMode: (halogenMode) => {
+    const state = get()
+    if (state.view !== 'halogen' || !state.entered || state.powered || state.halogenMode === halogenMode) return
+    liveSim.blackening = 0
+    set({ halogenMode, bulbBlackening: 0, ...resetFilamentSimulation() })
+  },
   voltage: NOMINAL_VOLTAGE,
   filamentMaterial: BOOT.filament,
   menloSpecimen: 'december',

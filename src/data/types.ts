@@ -31,6 +31,7 @@ export interface LightEra {
     | 'langmuir'
     | 'incandescent-era'
     | 'fluorescent'
+    | 'halogen'
     | 'led'
   route: string | null
   sceneId: string | null

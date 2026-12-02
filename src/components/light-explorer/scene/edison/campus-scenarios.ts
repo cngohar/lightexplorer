@@ -1,6 +1,7 @@
 import type { EraId } from '@/lib/store/types'
 import { getSources } from '@/data/sources'
 import { FLUORESCENT_SOURCES } from '@/data/fluorescent-era'
+import { HALOGEN_SOURCES } from '@/data/halogen-era'
 import { BUILDINGS, type CampusBuildings } from './campus-layout'
 import { PRACTICES, TONGS_TRIAL, type CampusStations, type Practice } from './campus-work'
 import { NEW_SHIFT, ORDERS, PARTS, STATIONS, type Effect, type Inventory, type Order, type PartId, type Shift, type SlotId } from './factory-work'
@@ -294,9 +295,101 @@ const fluorescent: CampusScenario = {
   artifact: 'https://americanhistory.si.edu/collections/object/nmah_751099',
 }
 
+const halogenOrders: Order[] = [
+  move('Filament coil', 'wire', 'die', 'Load the pure tungsten wire on the winding bench'),
+  work('Filament coil', 'die', 'wind', 'Wind the axial C-8 tungsten coil',
+    'Wind high-purity tungsten wire into a compact axial coil so it fits inside the narrow quartz tube.', ['wire'], { coil: 'die' }),
+  move('Lead-ins & supports', 'leads', 'stemA', 'Set the refractory lead-in wires in the jig'),
+  move('Lead-ins & supports', 'halogenSupports', 'stemTube', 'Bring the coiled tungsten wire supports'),
+  work('Lead-ins & supports', 'stemJig', 'mount', 'Prepare the end leads and support assembly',
+    'Join the molybdenum lead-ins and filament supports to center the axial coil inside the narrow envelope.', ['leads', 'halogenSupports'], { halogenMounts: 'stemJig' }),
+  move('Quartz seal', 'halogenQuartz', 'neck', 'Place the T-3 fused-quartz tube in the sealing fixture'),
+  move('Quartz seal', 'coil', 'mountFilament', 'Thread the axial coil inside the quartz tube'),
+  move('Quartz seal', 'halogenMounts', 'assemblyClampA', 'Fit the end leads and supports at both ends'),
+  work('Quartz seal', 'mount', 'heat', 'Seal the quartz tube around both end leads',
+    'Press-seal the fused quartz around the refractory leads while leaving the exhaust tubulation open.', ['halogenQuartz', 'coil', 'halogenMounts'], { lamp: 'mount' }),
+  move('Dosing', 'lamp', 'pumpCradle', 'Connect the sealed quartz tube to the dosing manifold'),
+  work('Dosing', 'pumpCradle', 'dry', 'Evacuate and degas the quartz tube',
+    'Pump and bake out water vapor and trace impurities; Zubler and Mosby found impurities disrupted the cycle.'),
+  work('Dosing', 'pumpCradle', 'dose', 'Introduce a controlled iodine dose',
+    'Simplified reconstruction of the patent dosing step: admit trace iodine to establish the regenerative return cycle.'),
+  work('Dosing', 'pumpCradle', 'fill', 'Admit the argon fill gas',
+    'Higher inert-gas pressure slows tungsten evaporation while the iodine carries evaporated atoms back to the coil.'),
+  work('Dosing', 'pumpCradle', 'seal', 'Tip off the quartz tubulation',
+    'Seal the tubulation while the argon and iodine fill remain inside the compact T-3 envelope.'),
+  move('Contacts', 'lamp', 'baseJig', 'Set the sealed Quartzline lamp in the basing jig'),
+  move('Contacts', 'halogenCaps', 'baseRest', 'Bring the recessed single-contact end caps'),
+  work('Contacts', 'baseJig', 'solder', 'Fit the recessed end contacts',
+    'Attach the ceramic and brass end caps to the opposite lead-ins for the 500T3Q/CL linear fixture.', ['lamp', 'halogenCaps'], { lamp: 'baseJig' }),
+  move('First light', 'lamp', 'testHolder', 'Seat the 500T3Q/CL lamp in the linear test fixture'),
+  work('First light', 'testSwitch', 'light', 'Energize the Quartzline lamp',
+    'Current heats the tungsten coil to incandescence; the warm quartz wall stays clear as the iodine cycle runs.'),
+]
+
+const halogen: CampusScenario = {
+  ...fluorescent,
+  era: 'halogen',
+  year: 1959,
+  place: 'Nela Park',
+  date: '1959',
+  yard: 'Nela Park Quartzline works',
+  finish: 'The 500T3Q/CL Quartzline lamp is ready',
+  result: 'The axial tungsten coil glows brightly inside its clear fused-quartz tube while the iodine cycle keeps the wall clean.',
+  buildings: {
+    lab: { ...BUILDINGS.lab, name: 'Quartzline Assembly & Test', wall: '#a28e79', trim: '#38545a' },
+    glass: { ...BUILDINGS.glass, name: 'Quartz & Dosing Wing', wall: '#9a8470', trim: '#485d5a' },
+    shop: { ...BUILDINGS.shop, name: 'Tungsten Coil & Lead Shop', wall: '#a47d64', trim: '#46585c' },
+  },
+  mapLabels: { lab: 'TEST', glass: 'QUARTZ', shop: 'COIL' },
+  stations: {
+    ...fluorescent.stations,
+    stores: { ...STATIONS.stores, name: 'Quartz & tungsten stores' },
+    filament: { ...STATIONS.filament, building: 'shop', name: 'Axial C-8 coil bench' },
+    stem: { ...STATIONS.stem, name: 'Lead & support jig' },
+    glass: { ...STATIONS.glass, name: 'T-3 quartz tube rack' },
+    vacuum: { ...STATIONS.vacuum, building: 'glass', name: 'Exhaust & iodine dosing manifold' },
+    assembly: { ...STATIONS.assembly, name: 'Quartz press-seal fixture' },
+    test: { ...STATIONS.test, name: 'Quartzline 500T3Q/CL test bench' },
+  },
+  names: { ...PARTS, leads: 'Refractory lead-in wires', lamp: 'GE Quartzline 500T3Q/CL lamp' },
+  toolTrial: {
+    action: { ...TONGS_TRIAL.action, label: 'Grip a sample quartz tube with the tongs' },
+    input: 'halogenQuartz',
+    output: 'halogenQuartz',
+    note: 'Handle the T-3 fused-quartz tube at the rack; quartz tolerates the high wall temperature needed for the iodine cycle.',
+  },
+  orders: halogenOrders,
+  practices: halogenOrders.flatMap((order) => {
+    if (order.kind !== 'work') return []
+    const input = order.remove?.[0] ?? 'lamp'
+    const output = (Object.keys(order.output ?? {})[0] as PartId | undefined) ?? input
+    return [practice(order, order.description, input, output)]
+  }),
+  initial: {
+    index: 0,
+    held: null,
+    inventory: {
+      wire: 'wire',
+      leads: 'leadStock',
+      halogenSupports: 'stemStock',
+      halogenQuartz: 'envelopeStock',
+      halogenCaps: 'base',
+    },
+  },
+  notebook: '1959 · Nela Park, East Cleveland · GE Quartzline 500T3Q/CL',
+  notes: [
+    'GE announced the 500-watt Quartzline lamp for general lighting in 1959, building on Fridrich and Wiley’s 1953 iodine experiments and April 1959 patent, plus Zubler and Mosby’s impurity and process controls.',
+    'GE’s 1960 catalog lists the 500T3Q/CL as 500 W, 120 V, T-3 quartz envelope, C-8 axial coil, recessed single-contact ends, 4⅝ inches long, ≈2,000-hour life, and 21 lm/W (vs. 17.5 lm/W for a 500 W PS-40).',
+    'The three work areas, dosing manifold, and linear test fixture are simplified reconstructions for play; real iodine-dosing details vary and are covered later in US Patent 3,208,812.',
+  ],
+  sources: getSources(HALOGEN_SOURCES).map(({ title, url }) => [title, url]),
+  artifact: 'https://patents.google.com/patent/US2883571A/en',
+}
+
 export const CAMPUS_SCENARIOS: Record<Exclude<EraId, 'edison-1879'>, CampusScenario> = {
   tungsten: modern('tungsten'),
   langmuir: modern('langmuir'),
   'incandescent-era': incandescent,
   fluorescent,
+  halogen,
 }

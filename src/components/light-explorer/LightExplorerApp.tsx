@@ -44,7 +44,8 @@ function TransitionOverlay() {
         : target === 'lab'
           ? '1879 — Menlo Park Campus'
           : target === 'incandescent-era' ? '1936 — Lamp Engineering Works'
-          : target === 'fluorescent' ? '1938 — Nela Park' : 'The Timeline of the Electric Light'
+          : target === 'fluorescent' ? '1938 — Nela Park'
+          : target === 'halogen' ? '1959 — Nela Park · Quartzline Lab' : 'The Timeline of the Electric Light'
   return (
     <AnimatePresence>
       {transitioning && (
@@ -93,7 +94,8 @@ export default function LightExplorerApp({ onReadHistory }: { onReadHistory: () 
         : view === 'langmuir'
           ? 'Langmuir Gas-Filled Lamp 1913 · Light Explorer'
           : view === 'incandescent-era' ? 'Coiled-Coil Incandescent Lamp 1936 · Light Explorer'
-          : view === 'fluorescent' ? 'Commercial Fluorescent Lamp 1938 · Light Explorer' : LIGHT_EXPLORER_SEO.title
+          : view === 'fluorescent' ? 'Commercial Fluorescent Lamp 1938 · Light Explorer'
+          : view === 'halogen' ? 'GE Quartzline Lamp 1959 · Light Explorer' : LIGHT_EXPLORER_SEO.title
     document.title = brokenLamp
       ? `${base} · filament failed`
       : powered
@@ -122,7 +124,8 @@ export default function LightExplorerApp({ onReadHistory }: { onReadHistory: () 
         : view === 'langmuir'
           ? 'le-lm-briefing-seen'
           : view === 'incandescent-era' ? 'le-incandescent-briefing-seen'
-          : view === 'fluorescent' ? 'le-fluorescent-briefing-seen' : 'le-menlo-briefing-seen'
+          : view === 'fluorescent' ? 'le-fluorescent-briefing-seen'
+          : view === 'halogen' ? 'le-halogen-briefing-seen' : 'le-menlo-briefing-seen'
     let seen = false
     try {
       seen = window.localStorage.getItem(key) === '1'

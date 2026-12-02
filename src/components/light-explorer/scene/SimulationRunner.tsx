@@ -64,6 +64,24 @@ export default function SimulationRunner() {
   function step(dt: number, state: RootState) {
     const st = useExplorer.getState()
     if (st.view === 'fluorescent') return
+    if (st.view === 'halogen') {
+      const targetHeat = st.powered ? (st.halogenMode === 'iodine' ? 1.08 : 1.0) : 0
+      const heat = damp(liveSim.heat, targetHeat, 1.4, dt)
+      if (st.powered && st.halogenMode === 'baseline') {
+        liveSim.blackening = Math.min(1, liveSim.blackening + dt / 9)
+      }
+      const brightness = brightnessAt(heat) * (1 - 0.35 * liveSim.blackening)
+      liveSim.heat = heat
+      liveSim.brightness = brightness
+      liveSim.stress = 0
+      uiAcc.current += dt
+      if (uiAcc.current > 0.2) {
+        uiAcc.current = 0
+        st.pushSimSample(heat, brightness, 0, 1)
+        st.setBulbBlackening(liveSim.blackening)
+      }
+      return
+    }
     const gasLab = st.view === 'langmuir' || st.view === 'incandescent-era'
 
     let heat = liveSim.heat

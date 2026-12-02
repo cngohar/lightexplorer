@@ -11,6 +11,7 @@ import { useCampusWalker } from '../campus/useCampusWalker'
 import type { CampusScenario } from './campus-scenarios'
 import { PeriodApparatus, PeriodPiece } from './PeriodEquipment'
 import { FluorescentApparatus, FluorescentPiece } from './FluorescentEquipment'
+import { HalogenApparatus, HalogenPiece } from './HalogenEquipment'
 import CampusScene from './CampusScene'
 import { FactoryBench, FactoryPiece, FactorySign } from './FactoryProps'
 import { START, areaAt, canWalk, floorAt, routeBetween, type Building, type CampusArea, type CampusPoint } from './campus-layout'
@@ -49,6 +50,7 @@ export default function FactoryFloor({ scenario, job, area, controls, reducedMot
   const work = getWorkState(scenario, job)
   const { active, station, afterEffect, demo, activeDemo, samplePart } = work
   const fluorescent = era === 'fluorescent'
+  const halogen = era === 'halogen'
   const gas = era === 'langmuir' || era === 'incandescent-era'
   const doubleCoil = era === 'incandescent-era'
   const night = useExplorer((s) => s.nightMode || s.demonstration)
@@ -148,11 +150,15 @@ export default function FactoryFloor({ scenario, job, area, controls, reducedMot
   const evacuating = (atExhaust && (afterEffect('dry') || afterEffect('pump'))) || sample?.effect === 'dry' || sample?.effect === 'pump'
   const bound = afterEffect('solder')
   const visuals = {
-    bound, fluorescent, twirlTestLamp: !fluorescent,
+    bound, fluorescent, twirlTestLamp: !fluorescent && !halogen,
     showProcess: animation?.effect === 'heat' || animation?.effect === 'seal' || animation?.effect === 'solder',
     renderPiece: ({ preheat = false, mercury = false, coating, ...props }: PieceProps) => {
       if (props.part === 'tongs') return <FactoryPiece {...props} />
       if (fluorescent) return <FluorescentPiece {...props} preheat={preheat} mercury={mercury} bound={Boolean(props.bound)} coating={coating} />
+      if (halogen) {
+        if (props.part === 'wire' || props.part === 'coil' || props.part === 'leads') return <PeriodPiece {...props} gas doubleCoil={false} />
+        return <HalogenPiece {...props} bound={Boolean(props.bound)} />
+      }
       return <PeriodPiece {...props} gas={gas} doubleCoil={doubleCoil} />
     },
   }
@@ -181,8 +187,10 @@ export default function FactoryFloor({ scenario, job, area, controls, reducedMot
             <Fragment key={id}>
               <FactoryBench station={id} layout={stations[id]} lit={done || (id === 'test' && sample?.effect === 'light' && !animation)}
                 effect={effect} fraction={fraction} onVisit={() => onBench(id)}
-                apparatus={fluorescent ? <FluorescentApparatus {...apparatus} /> : <PeriodApparatus {...apparatus} gas={gas} doubleCoil={doubleCoil}
-                  lit={id === 'test' && (done || sample?.effect === 'light')} />} />
+                apparatus={fluorescent ? <FluorescentApparatus {...apparatus} />
+                  : halogen ? <HalogenApparatus {...apparatus} />
+                  : <PeriodApparatus {...apparatus} gas={gas} doubleCoil={doubleCoil}
+                    lit={id === 'test' && (done || sample?.effect === 'light')} />} />
               <StationWork station={id} job={job} work={work} visuals={visuals} walker={walker} origin={origin(id)} spotFor={spotFor}
                 reducedMotion={reducedMotion} onBench={onBench} onTongs={() => job.handleTongs(area)}
                 hidePart={(part, slot) => Boolean(samplePiece && (slot === demoSlot ||

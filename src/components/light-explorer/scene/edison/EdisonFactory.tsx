@@ -21,6 +21,7 @@ import type { StationId } from './factory-work'
 const TungstenLaboratory = lazy(() => import('../tungsten/TungstenLaboratory'))
 const LangmuirLaboratory = lazy(() => import('../langmuir/LangmuirLaboratory'))
 const FluorescentLaboratory = lazy(() => import('../fluorescent/FluorescentLaboratory'))
+const HalogenLaboratory = lazy(() => import('../halogen/HalogenLaboratory'))
 
 const isOnCampus = () => !useExplorer.getState().entered
 
@@ -42,6 +43,7 @@ export default function CampusGame({ era, onRendererError }: { era: keyof typeof
     onCompleted: () => {
       if (era === 'incandescent-era') unlockAchievement('shift-1936')
       if (era === 'fluorescent') unlockAchievement('shift-1938')
+      if (era === 'halogen') unlockAchievement('shift-1959')
     },
   })
 
@@ -112,7 +114,7 @@ export default function CampusGame({ era, onRendererError }: { era: keyof typeof
     <CampusCanvas place={place} date={date} onRendererError={onRendererError} atBench={atBench} scene={
       <>
         {atBench && (era === 'tungsten' ? <TungstenLaboratory /> : era === 'fluorescent'
-          ? <FluorescentLaboratory /> : <LangmuirLaboratory incandescent={era === 'incandescent-era'} />)}
+          ? <FluorescentLaboratory /> : era === 'halogen' ? <HalogenLaboratory /> : <LangmuirLaboratory incandescent={era === 'incandescent-era'} />)}
         <FactoryFloor scenario={scenario} job={job} area={area} controls={controls} reducedMotion={reducedMotion} atBench={atBench}
           onBench={selectBench} onDoor={useDoor} onArea={onArea} onRequestFreeLab={requestFreeLab} onEnterFreeLab={enterFreeLab} />
       </>

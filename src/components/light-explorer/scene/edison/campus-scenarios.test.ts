@@ -11,9 +11,10 @@ const processesByEra = {
   langmuir: gasProcesses,
   'incandescent-era': ['wind', 'rewind', ...gasProcesses.slice(1)],
   fluorescent: ['coat', 'bake', 'mount', 'dry', 'mercury', 'fill', 'seal', 'solder', 'preheat', 'light'],
+  halogen: ['wind', 'mount', 'dry', 'dose', 'fill', 'seal', 'solder', 'light'],
 }
 
-for (const era of ['tungsten', 'langmuir', 'incandescent-era', 'fluorescent'] as const) {
+for (const era of ['tungsten', 'langmuir', 'incandescent-era', 'fluorescent', 'halogen'] as const) {
   const scenario = CAMPUS_SCENARIOS[era]
   test(scenario.place + ' job supports every transfer, room crossing, and process', () => {
     let shift = scenario.initial
@@ -55,9 +56,9 @@ for (const era of ['tungsten', 'langmuir', 'incandescent-era', 'fluorescent'] as
     }
 
     assert.deepEqual([...visited].sort(), ['glass', 'lab', 'shop'])
-    assert.equal(shift.inventory.lamp, era === 'tungsten' || era === 'fluorescent' ? 'testHolder' : 'testHanging')
+    assert.equal(shift.inventory.lamp, era === 'tungsten' || era === 'fluorescent' || era === 'halogen' ? 'testHolder' : 'testHanging')
     assert.equal(shift.inventory.base, undefined)
-    if (era === 'fluorescent') {
+    if (era === 'fluorescent' || era === 'halogen') {
       assert.deepEqual(shift.inventory, { lamp: 'testHolder' })
       assert.ok(scenario.sources.length >= 5)
     }

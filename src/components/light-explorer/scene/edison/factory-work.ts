@@ -127,13 +127,17 @@ export const PARTS = {
   fluorescentCathodes: 'Pair of coated tungsten cathodes',
   fluorescentMounts: 'Pair of electrode mounts',
   fluorescentCaps: 'Pair of bi-pin end caps',
+  halogenSupports: 'Coil support wires',
+  halogenMounts: 'Refractory lead-ins and coil supports',
+  halogenQuartz: 'Compact T-3 fused-quartz tube',
+  halogenCaps: 'Recessed single-contact end caps',
 } as const
 
 export type PartId = keyof typeof PARTS
 export type Portable = PartId | 'tongs'
 export type Inventory = Partial<Record<PartId, SlotId>>
 type Phase = string
-export type Effect = 'heat' | 'cut' | 'bake' | 'blow' | 'pump' | 'seal' | 'light' | 'fit' | 'solder' | 'mix' | 'press' | 'sinter' | 'wind' | 'rewind' | 'mount' | 'dry' | 'fill' | 'coat' | 'preheat' | 'mercury'
+export type Effect = 'heat' | 'cut' | 'bake' | 'blow' | 'pump' | 'seal' | 'light' | 'fit' | 'solder' | 'mix' | 'press' | 'sinter' | 'wind' | 'rewind' | 'mount' | 'dry' | 'fill' | 'coat' | 'preheat' | 'mercury' | 'dose'
 type Move = { kind: 'move'; phase: Phase; part: PartId; destination: SlotId; placement: string }
 type Work = {
   kind: 'work'; phase: Phase; slot: SlotId; label: string; description: string; effect: Effect

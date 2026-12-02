@@ -1,12 +1,13 @@
 # Light Explorer — An Interactive 3D History of Electric Lighting
 
-Step into five working laboratories and relive the inventions that turned electricity into light:
+Step into six working laboratories and relive the inventions that turned electricity into light:
 
 - **1879 — Edison's Menlo Park**: the carbonized cotton-thread experiment, Bristol-board demonstration lamp, filament trials, and vacuum work
 - **1904 — The Tungsten Filament**: sintering, ductile wire drawing, the 1910 ductile-tungsten corner
 - **1913 — Langmuir's Gas-Filled Lamp**: inert gas filling, coil filaments, the gas cabinet with projected lamp life, the winding challenge
 - **1936 — Coiled-Coil Incandescent Lamp**: two-pass winding, argon-rich fill, and a single-versus-double-coil photometry challenge
 - **1938 — Commercial Fluorescent Lamp**: phosphor coating, mercury and argon filling, a preheat starter, and white-versus-green photometry from Inman’s 1938 report
+- **1959 — GE Quartzline Tungsten-Halogen**: fused-quartz T3 tube (`500T3Q/CL`), iodine-argon dosing, simulated wall blackening vs. regenerative tungsten-iodine return, and period GE 1960 catalog output comparison
 
 Each era is a full 3D scene (React Three Fiber) with day/night mode, guided tours, photo mode,
 opt-in challenges, coach marks, an Achievement Cabinet, and period audio.
@@ -57,6 +58,7 @@ src/
 │       │   ├── tungsten/         # 1904 workshop (+ lamp/, workshop/, 1910 corner)
 │       │   ├── langmuir/         # 1913 & 1936 gas-filled labs (+ lamp2/)
 │       │   ├── fluorescent/      # 1938 Nela Park fluorescent lab
+│       │   ├── halogen/          # 1959 Nela Park GE Quartzline lab
 │       │   ├── lamp/             # 1879 Edison lamp model
 │       │   └── …                 # shared Bench*, directors, runtime, audio
 │       ├── ui/                   # shared HUDs, dialogs, panels, AchievementCabinet

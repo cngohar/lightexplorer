@@ -25,6 +25,7 @@ import { useExplorer, type AppView, type ExplorerState } from '@/lib/explorer-st
 import { kelvinAt } from '@/lib/explorer-physics'
 import { filamentDef } from '@/data/filament-materials'
 import { FLUORESCENT_SAMPLES, FLUORESCENT_STAGES } from '@/data/fluorescent-era'
+import { HALOGEN_MODES } from '@/data/halogen-era'
 
 export interface CaptureTarget {
   gl: WebGLRenderer
@@ -88,6 +89,7 @@ type StatusState = Pick<
   | 'filamentStyle'
   | 'fluorescentStage'
   | 'fluorescentSample'
+  | 'halogenMode'
 >
 
 /**
@@ -123,6 +125,12 @@ export function snapshotCaptions(view: AppView): {
       credit: 'ElectraSim · Experimental Lab #005',
     }
   }
+  if (view === 'halogen') {
+    return {
+      subtitle: '1959 GE Quartzline Lamp — Nela Park',
+      credit: 'ElectraSim · Experimental Lab #006',
+    }
+  }
   return {
     subtitle: 'Edison’s 1879 Incandescent Lamp — Menlo Park',
     credit: 'ElectraSim · Experimental Lab #001',
@@ -147,6 +155,16 @@ function buildStatusParts(s: StatusState): string[] {
   if (s.nightMode) parts.push('night')
   if (s.view === 'fluorescent') {
     parts.push(`${FLUORESCENT_SAMPLES[s.fluorescentSample].name} phosphor`, FLUORESCENT_STAGES[s.fluorescentStage].title.toLowerCase())
+    return parts
+  }
+  if (s.view === 'halogen') {
+    parts.push(
+      HALOGEN_MODES[s.halogenMode].name,
+      s.powered ? '500 W energized' : 'circuit open',
+    )
+    if (s.halogenMode === 'baseline' && s.bulbBlackening > 0.05) {
+      parts.push(`wall film ${pct(s.bulbBlackening)}%`)
+    }
     return parts
   }
 

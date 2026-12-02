@@ -474,11 +474,12 @@ function NotebookDialog() {
   )
 }
 
-function LampWorksDialog({ era }: { era: 'incandescent-era' | 'fluorescent' }) {
+function LampWorksDialog({ era }: { era: 'incandescent-era' | 'fluorescent' | 'halogen' }) {
   const panel = useExplorer((s) => s.panel)
   const setPanel = useExplorer((s) => s.setPanel)
   const scenario = CAMPUS_SCENARIOS[era]
   const fluorescent = era === 'fluorescent'
+  const halogen = era === 'halogen'
   const welcome = panel === 'welcome'
   const notebook = panel === 'notebook'
   const open = welcome || notebook || panel === 'help'
@@ -486,16 +487,17 @@ function LampWorksDialog({ era }: { era: 'incandescent-era' | 'fluorescent' }) {
     <Dialog open={open} onOpenChange={(next) => {
       if (next) return
       if (welcome) {
-        try { localStorage.setItem(fluorescent ? 'le-fluorescent-briefing-seen' : 'le-incandescent-briefing-seen', '1') } catch { /* Storage unavailable */ }
+        const key = fluorescent ? 'le-fluorescent-briefing-seen' : halogen ? 'le-halogen-briefing-seen' : 'le-incandescent-briefing-seen'
+        try { localStorage.setItem(key, '1') } catch { /* Storage unavailable */ }
       }
       setPanel(null)
     }}>
       <DialogContent className="max-h-[86dvh] overflow-y-auto border-[#d8c9a8] bg-[#fffdf6] text-[#3b3226] sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-serif text-2xl">{welcome ? fluorescent ? 'The commercial fluorescent lamp' : 'The coiled-coil lamp'
+          <DialogTitle className="font-serif text-2xl">{welcome ? fluorescent ? 'The commercial fluorescent lamp' : halogen ? 'The GE Quartzline lamp' : 'The coiled-coil lamp'
             : notebook ? 'Lamp works notebook' : `Using the ${scenario.year} Free Lab`}</DialogTitle>
           <DialogDescription className="text-[#6c5540]">
-            {notebook ? scenario.notebook : fluorescent ? 'Start an early fluorescent lamp and compare two period phosphors.' : 'Compare a single coil and a double coil at the photometry bench.'}
+            {notebook ? scenario.notebook : fluorescent ? 'Start an early fluorescent lamp and compare two period phosphors.' : halogen ? 'Compare inert argon against an iodine regenerative fill at 500 W.' : 'Compare a single coil and a double coil at the photometry bench.'}
           </DialogDescription>
         </DialogHeader>
         {notebook ? <div className="space-y-2 text-sm">
@@ -507,6 +509,10 @@ function LampWorksDialog({ era }: { era: 'incandescent-era' | 'fluorescent' }) {
           <p>Preheat the cathodes, then step through the opening of the automatic thermal starter. Record each color’s published light output. Switch off before changing tubes.</p>
           <p>Drag or swipe to orbit. Use Cutaway to see the cathodes and the illustrated UV path. Press R to reset the camera or Space to advance the starter.</p>
           <p>Return to campus to coat and assemble a tube. The Lamp works notebook links the primary records used for the job.</p>
+        </div> : halogen ? <div className="space-y-2 text-sm">
+          <p>Compare the 500T3Q/CL quartz tungsten-halogen fill (iodine + argon) against a bare argon fill at 500 W. Watch how the inert fill darkens the wall while the iodine cycle keeps the fused quartz clear.</p>
+          <p>Drag or swipe to orbit. Use Cutaway to inspect the tungsten filament and the simulated iodine return cycle. Press R to reset the camera or Space to energize.</p>
+          <p>Return to campus to assemble the 4⅝-inch quartz tube on the 1959 Nela Park line. The Lamp works notebook links the primary patents and GE catalog sheet.</p>
         </div> : <div className="space-y-2 text-sm">
           <p>Open Coil comparison and switch on the lamp. Record a steady reading for each filament at 110 V and full fill.</p>
           <p>Drag or swipe to orbit. Use Cutaway to see inside the glass, click a part to inspect it, and press R to reset the camera.</p>
@@ -521,7 +527,7 @@ export default function Dialogs() {
   // Era-aware dialogs: each laboratory has its own welcome / help /
   // notebook; Sources and About are shared (registry-driven).
   const view = useExplorer((s) => s.view)
-  if (view === 'incandescent-era' || view === 'fluorescent') return <><LampWorksDialog era={view} /><SourcesDialog /><AboutDialog /></>
+  if (view === 'incandescent-era' || view === 'fluorescent' || view === 'halogen') return <><LampWorksDialog era={view} /><SourcesDialog /><AboutDialog /></>
   if (view === 'tungsten') {
     return (
       <>

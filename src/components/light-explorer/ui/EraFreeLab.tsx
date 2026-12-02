@@ -25,9 +25,18 @@ import IncandescentBench from './IncandescentBench'
 import FluorescentBench from './FluorescentBench'
 import { INCANDESCENT_TOUR } from '@/data/incandescent-era'
 import { FLUORESCENT_TOUR } from '@/data/fluorescent-era'
+import { HALOGEN_TOUR } from '@/data/halogen-era'
+import HalogenBench from './HalogenBench'
 import type { EraId } from '@/lib/store/types'
 
 export default function EraFreeLab({ era, onReturnToCampus }: { era: Exclude<EraId, 'edison-1879'>; onReturnToCampus: () => void }) {
+  if (era === 'halogen') return (
+    <>
+      <EraHud era="halogen" badge="1959 · Nela Park" onReturnToCampus={onReturnToCampus} />
+      <HalogenBench />
+      <TourCard stops={HALOGEN_TOUR} ariaLabel="Guided tour — the 1959 Quartzline lamp" />
+    </>
+  )
   if (era === 'fluorescent') return (
     <>
       <EraHud era="fluorescent" badge="1938 · Nela Park" onReturnToCampus={onReturnToCampus} />

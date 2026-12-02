@@ -6,6 +6,7 @@ export const WORKSHOPS: Record<EraId, { view: Exclude<AppView, 'gateway'> }> = {
   langmuir: { view: 'langmuir' },
   'incandescent-era': { view: 'incandescent-era' },
   fluorescent: { view: 'fluorescent' },
+  halogen: { view: 'halogen' },
 }
 
 export function hasWorkshop(visual: string): visual is EraId {

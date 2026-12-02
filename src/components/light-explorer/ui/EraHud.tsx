@@ -40,7 +40,7 @@ export default function EraHud({
   badge,
   onReturnToCampus,
 }: {
-  era: 'tungsten' | 'langmuir' | 'incandescent-era' | 'fluorescent'
+  era: 'tungsten' | 'langmuir' | 'incandescent-era' | 'fluorescent' | 'halogen'
   badge?: string
   onReturnToCampus: () => void
 }) {
@@ -97,7 +97,11 @@ export default function EraHud({
       ? '1904 · Budapest'
       : isIncandescent
         ? '1936 · Lamp Engineering Works'
-        : '1913 · Schenectady')
+        : era === 'fluorescent'
+          ? '1938 · Nela Park'
+          : era === 'halogen'
+            ? '1959 · Nela Park'
+            : '1913 · Schenectady')
   const photoDisabled =
     !entered ||
     tourStep >= 0 ||

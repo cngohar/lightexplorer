@@ -125,9 +125,9 @@ describe('achievements', () => {
     assert.equal(isAchievementUnlocked('coil-wound'), true)
     assert.deepEqual(drainPendingAchievementToasts(), ['coil-wound'])
 
-    for (const view of ['lab', 'tungsten', 'langmuir', 'incandescent-era']) {
+    for (const view of ['lab', 'tungsten', 'langmuir', 'incandescent-era', 'fluorescent']) {
       assert.equal(recordEraVisit(view), false)
     }
-    assert.equal(recordEraVisit('fluorescent'), true)
+    assert.equal(recordEraVisit('halogen'), true)
   })
 })

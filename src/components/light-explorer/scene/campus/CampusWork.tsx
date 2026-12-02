@@ -72,7 +72,7 @@ function WorkAnimation({ action, grip, fraction, sealed, visuals, reducedMotion,
   const cuePlayed = useRef(false)
   const hand = useMemo(() => new Vector3(), [])
   const bench = useMemo(() => new Vector3(...SLOTS[action.slot].point), [action.slot])
-  const duration = reducedMotion ? 0.2 : action.effect ? { blow: 2.6, pump: 2.8, bake: 2.35, cut: 1.65, heat: 1.8, seal: 2, light: 1.9, fit: 1.35, solder: 1.7, mix: 2.2, press: 2.45, sinter: 2.75, wind: 2.7, rewind: 2.7, mount: 2.05, dry: 3.3, fill: 2.65, coat: 2.6, preheat: 1.5, mercury: 1.45 }[action.effect] : 0.73
+  const duration = reducedMotion ? 0.2 : action.effect ? { blow: 2.6, pump: 2.8, bake: 2.35, cut: 1.65, heat: 1.8, seal: 2, light: 1.9, fit: 1.35, solder: 1.7, mix: 2.2, press: 2.45, sinter: 2.75, wind: 2.7, rewind: 2.7, mount: 2.05, dry: 3.3, fill: 2.65, coat: 2.6, preheat: 1.5, mercury: 1.45, dose: 1.55 }[action.effect] : 0.73
 
   useFrame((_, rawDelta) => {
     fraction.current = Math.min(1, fraction.current + Math.min(0.11, rawDelta) / duration)

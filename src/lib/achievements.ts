@@ -15,7 +15,7 @@
 
 import { useSyncExternalStore } from 'react'
 
-export type AchievementEra = '1879' | '1904' | '1913' | '1936' | '1938' | 'timeline'
+export type AchievementEra = '1879' | '1904' | '1913' | '1936' | '1938' | '1959' | 'timeline'
 
 export interface Achievement {
   id: string
@@ -172,13 +172,35 @@ export const ACHIEVEMENTS: Achievement[] = [
     detail: 'You followed the fluorescent tour to its last stop.',
     hint: 'Take the guided tour in the 1938 Free Lab.',
   },
+  // ── 1959 · GE Quartzline (Nela Park) ─────────────────────────
+  {
+    id: 'shift-1959',
+    era: '1959',
+    title: 'Dosed in fused quartz',
+    detail: 'You wound, dosed and lit a 500T3Q/CL Quartzline lamp at Nela Park.',
+    hint: 'Finish the 1959 guided lamp job.',
+  },
+  {
+    id: 'comparison-1959',
+    era: '1959',
+    title: 'Why the wall stays clear',
+    detail: 'You compared inert argon against the iodine regenerative fill at 500 W.',
+    hint: 'Energize both fills in the 1959 Free Lab.',
+  },
+  {
+    id: 'tour-1959',
+    era: '1959',
+    title: 'The tungsten-iodine cycle',
+    detail: 'You followed the Quartzline tour to its last stop.',
+    hint: 'Take the guided tour in the 1959 Free Lab.',
+  },
   // ── Across the timeline ──────────────────────────────────────
   {
     id: 'traveled-light',
     era: 'timeline',
     title: 'The whole timeline',
     detail: 'Every laboratory on the timeline visited.',
-    hint: 'Enter all five playable laboratories from the gateway.',
+    hint: 'Enter all six playable laboratories from the gateway.',
   },
   {
     id: 'night-watch',
@@ -202,6 +224,7 @@ const ERA_LABEL: Record<AchievementEra, string> = {
   '1913': 'Schenectady · 1913',
   '1936': 'Lamp Engineering Works · 1936',
   '1938': 'Nela Park · 1938',
+  '1959': 'Nela Park · 1959',
   timeline: 'Across the timeline',
 }
 
@@ -281,6 +304,7 @@ const VISIT_FOR_VIEW: Record<string, string> = {
   langmuir: 'visit-1913',
   'incandescent-era': 'visit-1936',
   fluorescent: 'visit-1938',
+  halogen: 'visit-1959',
 }
 
 /** Record a laboratory visit; returns true once all playable eras are visited. */

@@ -294,6 +294,54 @@ function FluorescentTubeSvg({ className, live }: { className?: string; live?: bo
   )
 }
 
+function HalogenQuartzSvg({ className, live }: { className?: string; live?: boolean }) {
+  return (
+    <svg viewBox="0 0 140 52" className={className} aria-hidden="true" focusable="false">
+      {/* ceramic/brass recessed single-contact end caps */}
+      <rect x="6" y="18" width="12" height="16" rx="2.2" fill="#e5d7b8" stroke={INK} strokeWidth="1.4" />
+      <rect x="122" y="18" width="12" height="16" rx="2.2" fill="#e5d7b8" stroke={INK} strokeWidth="1.4" />
+      <rect x="2" y="22.5" width="4.5" height="7" rx="1" fill={BRASS_DEEP} />
+      <rect x="133.5" y="22.5" width="4.5" height="7" rx="1" fill={BRASS_DEEP} />
+      {/* end press seals */}
+      <rect x="18" y="20" width="9" height="12" rx="1.2" fill={GLASS_FILL} fillOpacity="0.65" stroke={INK} strokeWidth="1.4" />
+      <rect x="113" y="20" width="9" height="12" rx="1.2" fill={GLASS_FILL} fillOpacity="0.65" stroke={INK} strokeWidth="1.4" />
+      {/* compact T-3 fused-quartz envelope */}
+      <rect x="27" y="14" width="86" height="24" rx="5" fill="#f2e6cf" fillOpacity="0.45" stroke={INK} strokeWidth="2" />
+      {/* filament supports */}
+      <path d="M50 14 L50 23 M70 38 L70 29 M90 14 L90 23" stroke={PLATINUM} strokeWidth="1.2" strokeLinecap="round" />
+      {/* axial C-8 coiled filament */}
+      {live && (
+        <motion.path
+          d="M32 26 L38 21 L44 31 L50 21 L56 31 L62 21 L68 31 L74 21 L80 31 L86 21 L92 31 L98 21 L104 31 L108 26"
+          fill="none"
+          stroke="#ffe09a"
+          strokeWidth="6.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={{ filter: 'blur(3px)' }}
+          animate={{ opacity: [0.28, 0.72, 0.28] }}
+          transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      )}
+      <path
+        d="M18 26 L32 26 L38 21 L44 31 L50 21 L56 31 L62 21 L68 31 L74 21 L80 31 L86 21 L92 31 L98 21 L104 31 L108 26 L122 26"
+        fill="none"
+        stroke={CARBON}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* subtle iodine cycle flecks */}
+      {live && (
+        <>
+          <motion.circle cx="58" cy="18" r="1.4" fill="#9a6890" animate={{ cy: [18, 23, 18], opacity: [0.7, 0.3, 0.7] }} transition={{ duration: 3, repeat: Infinity }} />
+          <motion.circle cx="84" cy="34" r="1.4" fill="#9a6890" animate={{ cy: [34, 29, 34], opacity: [0.65, 0.25, 0.65] }} transition={{ duration: 3.4, repeat: Infinity, delay: 0.7 }} />
+        </>
+      )}
+    </svg>
+  )
+}
+
 function LedBulbSvg({ className, live }: { className?: string; live?: boolean }) {
   return (
     <svg viewBox="0 0 100 109" className={className} aria-hidden="true" focusable="false">
@@ -347,6 +395,8 @@ export function BulbSilhouette({ visual, className, live }: { visual: LightEra['
       return <IncandescentBulbSvg className={className} live={live} />
     case 'fluorescent':
       return <FluorescentTubeSvg className={className} live={live} />
+    case 'halogen':
+      return <HalogenQuartzSvg className={className} live={live} />
     case 'led':
       return <LedBulbSvg className={className} live={live} />
   }

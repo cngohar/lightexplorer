@@ -290,6 +290,50 @@ export const SOURCES: Source[] = [
     url: 'https://patents.google.com/patent/US2449637A/en',
     notes: 'A later manufacturing record filed in 1946 documents coating, baking out the binder, sealing in the end mounts and exhausting the tube.',
   },
+
+  // ── 1959 Quartzline Tungsten-Halogen era ────────────────────
+  {
+    id: 'si-halogen-timeline',
+    organization: 'Smithsonian Institution — Lighting a Revolution',
+    title: 'Tungsten Halogen Lamp timeline (1951–1964)',
+    url: 'https://americanhistory.si.edu/lighting/scripts/s20t.htm',
+    notes: 'Dates the 1951 quartz heat-lamp program, 1953 Fridrich–Wiley iodine experiments, 1954 Quartzline heaters and Zubler investigation, 1956 pilot production, 1957 aircraft wing-tip markers, 1959 500-watt Quartzline general-lighting announcement, and 1964 Philips bromine introduction.',
+  },
+  {
+    id: 'si-halogen-invent20',
+    organization: 'Smithsonian Institution — Lighting a Revolution',
+    title: 'Working in a Modern Industrial Laboratory',
+    url: 'https://americanhistory.si.edu/lighting/20thcent/invent20.htm',
+    notes: 'Documents the Nela Park team (Alton Foote, Elmer Fridrich, Emmett Wiley, Edward Zubler, Frederick Mosby), the impurity/repeatability work, and the niche fixture needs of the early Quartzline lamp.',
+  },
+  {
+    id: 'si-halogen-cycle',
+    organization: 'Smithsonian Institution — Lighting a Revolution',
+    title: 'About the Halogen Cycle',
+    url: 'https://americanhistory.si.edu/lighting/webnotes/webnote7.htm',
+    notes: 'Explains that the regenerative cycle prevents wall blackening by returning evaporated tungsten elsewhere on the filament, while higher temperature raises efficacy and higher fill pressure extends life.',
+  },
+  {
+    id: 'patent-us2883571a',
+    organization: 'United States Patent Office',
+    title: 'Elmer G. Fridrich and Emmett H. Wiley · Electric Incandescent Lamp (1959)',
+    url: 'https://patents.google.com/patent/US2883571A/en',
+    notes: 'Published April 21, 1959. Describes a compact fused-silica/quartz tube with an axial coiled tungsten filament, leads sealed at opposite ends, inert fill gas, and a controlled iodine cycle.',
+  },
+  {
+    id: 'patent-us3208812a',
+    organization: 'United States Patent Office',
+    title: 'Process and Apparatus for Dosing Electrical Devices (1965)',
+    url: 'https://patents.google.com/patent/US3208812A/en',
+    notes: 'A later manufacturing patent describing metering iodine and inert gas through an exhaust tubulation before tipping off.',
+  },
+  {
+    id: 'ge-1960-quartzline',
+    organization: 'General Electric Lamp Division',
+    title: 'GE Quartzline Lamp Catalog (1960, pp. 36–37)',
+    url: 'https://www.lamptech.co.uk/Documents/Catalogues/GE%20-%20Catalogue%20-%201960%20US.pdf',
+    notes: 'Lists the 500T3Q/CL (500 W, 120 V, T-3 quartz envelope, C-8 filament, recessed single-contact base, 4⅝ in. overall length, ≈2,000 h average life, 21 lm/W) alongside the conventional 500 W PS-40 incandescent lamp (17.5 lm/W).',
+  },
 ]
 
 export const SOURCE_MAP: Record<string, Source> = Object.fromEntries(

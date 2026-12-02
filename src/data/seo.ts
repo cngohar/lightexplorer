@@ -8,9 +8,9 @@ export const SITE_URL = 'https://electrasim.com'
 
 export const LIGHT_EXPLORER_SEO: ExperimentSEO = {
   slug: 'experimental/light-explorer',
-  title: 'Light Explorer — Interactive History of Electric Light (1879–1938) | ElectraSim',
+  title: 'Light Explorer — Interactive History of Electric Light (1879–1959) | ElectraSim',
   description:
-    'Explore the history of electric light from Edison’s 1879 carbon-filament lamp through the commercial fluorescent lamp. Build lamps, inspect components, and run historical experiments in interactive workshops.',
+    'Explore the history of electric light from Edison’s 1879 carbon-filament lamp through the 1959 GE Quartzline tungsten-halogen lamp. Build lamps, inspect components, and run historical experiments in interactive workshops.',
   canonical: `${SITE_URL}/experimental/light-explorer/`,
   h1: 'Light Explorer — An Interactive History of Electric Light',
   ogImage: '/og/edison-light-explorer-og.png',
@@ -33,6 +33,8 @@ export const LIGHT_EXPLORER_SEO: ExperimentSEO = {
     'coiled-coil incandescent lamp 1936',
     'coiled coil filament',
     'irving langmuir nitrogen lamp',
+    'quartzline halogen lamp 1959',
+    'tungsten halogen cycle',
   ],
   breadcrumb: [
     { name: 'ElectraSim', url: SITE_URL },

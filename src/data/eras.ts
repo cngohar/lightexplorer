@@ -1,5 +1,6 @@
 import type { LightEra } from './types'
 import { FLUORESCENT_SOURCES } from './fluorescent-era'
+import { HALOGEN_SOURCES } from './halogen-era'
 
 /**
  * Timeline gateway eras (plan §49.10).
@@ -80,6 +81,21 @@ export const LIGHT_ERAS: LightEra[] = [
     route: null,
     sceneId: 'fluorescent-1938-nela-park',
     sourceRefs: FLUORESCENT_SOURCES,
+  },
+  {
+    id: 'halogen-era',
+    year: 1959,
+    period: '1959',
+    title: 'GE Quartzline Tungsten-Halogen Lamp',
+    shortLabel: 'Halogen',
+    bulbType: 'Iodine-cycle tungsten in fused quartz',
+    status: 'available',
+    historicalSummary:
+      'In 1959 GE introduced the 500-watt Quartzline lamp: a compact fused-quartz tube with an inert gas and iodine fill whose regenerative cycle kept the wall clear.',
+    visual: 'halogen',
+    route: null,
+    sceneId: 'halogen-1959-nela-park',
+    sourceRefs: HALOGEN_SOURCES,
   },
   {
     id: 'led-era',
