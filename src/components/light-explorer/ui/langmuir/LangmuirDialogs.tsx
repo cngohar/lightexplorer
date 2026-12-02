@@ -20,6 +20,7 @@ import {
   Cog,
   BookType,
   CircleDashed,
+  Archive,
 } from 'lucide-react'
 import {
   Dialog,
@@ -35,6 +36,7 @@ import {
   LANGMUIR_NOTEBOOK,
   LANGMUIR_TIMELINE,
 } from '@/data/langmuir-era'
+import { ARCHIVE_CORNER, SITE_EVIDENCE_META } from '@/data/schenectady-site'
 
 const LM_BRIEFING_KEY = 'le-lm-briefing-seen'
 
@@ -326,6 +328,27 @@ export function LangmuirNotebookDialog() {
                   </span>
                   <br />
                   {t.body}
+                </li>
+              ))}
+            </ul>
+          </NotebookSection>
+
+          <NotebookSection icon={Archive} title="Archive Corner · the laboratory, 1900–1950">
+            <p className="text-[11.5px] italic text-[#8a7a62]">
+              The exhibit wall inside the Research Laboratory. Later buildings and lamps are taught here,
+              labeled by period — never modeled in the 1913 rooms or on this bench.
+            </p>
+            <ul className="mt-1.5 space-y-1.5">
+              {ARCHIVE_CORNER.map((card) => (
+                <li key={card.id}>
+                  <span className="font-semibold text-[#4a3a20]">{card.era} — {card.title}</span>
+                  {' '}
+                  <span className="rounded border border-[#d7bd91] bg-[#f8efdc] px-1 text-[10px] uppercase tracking-wide text-[#7a5a20]"
+                    title={SITE_EVIDENCE_META[card.evidence].title}>
+                    {SITE_EVIDENCE_META[card.evidence].label}
+                  </span>
+                  <br />
+                  {card.body}
                 </li>
               ))}
             </ul>

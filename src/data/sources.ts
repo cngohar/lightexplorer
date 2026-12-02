@@ -188,7 +188,63 @@ export const SOURCES: Source[] = [
     title: 'Gas-filled Tungsten Lamps — development history',
     url: 'https://www.lamptech.co.uk/Documents/IN%20Gasfilled.htm',
     notes:
-      'History of gas-filled incandescent lamps: nitrogen fills from 1913, argon fills and the coiled-coil as LATER refinements (1920s–1930s), and the role of drawn ductile tungsten (Coolidge 1910) in making coiled filaments possible.',
+      'History of gas-filled incandescent lamps: nitrogen fills from 1913 (the first GE Mazda "C" lamps of late 1913 were 750 W and 1,000 W nitrogen-filled units in large spherical long-neck globes), argon–nitrogen mixtures entering commercial 100–500 W Mazda C production in 1914–1915, the coiled-coil as a 1930s refinement, and the role of drawn ductile tungsten (Coolidge 1910) in making coiled filaments possible.',
+  },
+  {
+    id: 'patent-us1180159a',
+    organization: 'Google Patents — US1180159A',
+    title: 'Irving Langmuir · Incandescent Electric Lamp (U.S. patent 1,180,159)',
+    url: 'https://patents.google.com/patent/US1180159A/en',
+    notes:
+      'Filed April 1913 (sources record April 9 / April 19), granted April 18, 1916, assigned to General Electric. Specifies a concentrated, coiled tungsten filament in carefully purified, dry nitrogen or argon under pressure to retard evaporation and blackening, and describes heating the bulb during prolonged exhaust, filling the cooled bulb with dried gas, then tipping off. Both fill gases are named in the 1913 filing — argon is NOT a 1920s development.',
+  },
+  {
+    id: 'patent-us1082933a',
+    organization: 'Google Patents — US1082933A',
+    title: 'William D. Coolidge · Tungsten and method of making the same (U.S. patent 1,082,933)',
+    url: 'https://patents.google.com/patent/US1082933A/en',
+    notes:
+      'Filed June 19, 1912, granted December 30, 1913. Ductile tungsten: swaging a sintered ingot and hot-drawing wire through diamond dies (process developed 1908–1910) — the enabling material that let Langmuir wind tight helical coils instead of using brittle Just–Hanaman rods.',
+  },
+  {
+    id: 'langmuir-orange-1913',
+    organization: 'American Institute of Electrical Engineers — Transactions',
+    title: 'I. Langmuir & J. A. Orange · Tungsten Lamps of High Efficiency — II: Nitrogen-filled Lamps (October 1913)',
+    url: 'https://doi.org/10.1109/T-AIEE.1913.4765101',
+    notes:
+      'AIEE Transactions vol. 32 (1913), pp. 1935–1954. Presents Langmuir’s convection/conduction boundary-layer heat-loss measurements from hot wires in gases and reports specific consumption down to roughly 0.5 watts per mean horizontal candle on large nitrogen-filled lamps — about half the power per candle of vacuum tungsten lamps.',
+  },
+  {
+    id: 'nrhp-ge-research-lab',
+    organization: 'National Park Service — National Register of Historic Places',
+    title: 'General Electric Research Laboratory, Schenectady (NRHP #75001227, designated May 15, 1975)',
+    url: 'https://npgallery.nps.gov/AssetDetail/NRIS/75001227',
+    notes:
+      'Nomination (March 1975) lists Building 5 and Building 37 at the Schenectady Works plus the later Niskayuna campus. The property photograph form (circa-1965 GE elevation photo) documents Building 5 as a 7-story red-brick block over a raised basement, 6 brick-pilaster bays (12 tall multi-pane windows) wide and about 6 bays deep, with stone/light cornice bands above the 6th floor, a flat parapet roof and a 1-story hipped-roof brick gatehouse; Building 37 (1925) is 5 stories. Item 10 leaves acreage, UTM and boundary dimensions blank — the filing supplies bay and story counts, NOT linear feet or meters.',
+  },
+  {
+    id: 'loc-schenectady-panorama-1907',
+    organization: 'Library of Congress — Geography & Map Division',
+    title: 'General Electric Company, Schenectady Works — panorama (ca. 1907)',
+    url: 'https://www.loc.gov/item/2007661113/',
+    notes:
+      'Period panorama of the multi-story brick works along River Road — tall multi-pane daylight windows, heavy framing and plant rail tracks — the architectural context of the 1901–1913 research quarters inside the main plant. Near-period (APPROXIMATE) evidence for the look of the 1913 working spaces, not a measured drawing.',
+  },
+  {
+    id: 'loc-sanborn-schenectady-1900',
+    organization: 'Library of Congress — Geography & Map Division',
+    title: 'Sanborn Fire Insurance Map from Schenectady, Schenectady County, New York (1900 atlas)',
+    url: 'https://www.loc.gov/item/sanborn06246_004/',
+    notes:
+      'Key map and Sheet 41 show River Road, the Erie Canal, Mill Lane, the D. & H. C. Co. and N.Y.C. & H.R. rail lines and Kruesi Avenue around the plant. The gated GE compound itself is enclosed by a “High Fence” and left blank as “Grounds of the General Electric Co.” with no interior building footprints mapped. Supplies the street and rail geography only — no building dimensions (and 1900 predates Building 5).',
+  },
+  {
+    id: 'misci-ge-research-lab',
+    organization: 'miSci — Museum of Innovation and Science, Schenectady (via New York Heritage)',
+    title: 'General Electric Research Laboratory photograph collection',
+    url: 'https://ftp.nyheritage.org/node/16526',
+    notes:
+      'Archival photographs of the Schenectady research laboratory, its people and apparatus. Consulted for the TYPE of research space and glass/vacuum bench shown in the 1913 laboratory — not for measured room dimensions, which remain a documented gap.',
   },
   {
     id: 'nobel-langmuir',

@@ -2,6 +2,8 @@ import type { EraId } from '@/lib/store/types'
 import { getSources } from '@/data/sources'
 import { FLUORESCENT_SOURCES } from '@/data/fluorescent-era'
 import { HALOGEN_SOURCES } from '@/data/halogen-era'
+import { LANGMUIR_RECORDS } from '@/data/langmuir-era'
+import { ARCHIVE_CORNER, MAZDA_C_DEMO, SCHENECTADY_CHRONOLOGY, SCHENECTADY_EVIDENCE, type ArchiveCard, type ChronologyEntry, type SiteClaim } from '@/data/schenectady-site'
 import { BUILDINGS, type CampusBuildings } from './campus-layout'
 import { PRACTICES, TONGS_TRIAL, type CampusStations, type Practice } from './campus-work'
 import { NEW_SHIFT, ORDERS, PARTS, STATIONS, type Effect, type Inventory, type Order, type PartId, type Shift, type SlotId } from './factory-work'
@@ -28,6 +30,12 @@ export type CampusScenario = {
   notes: string[]
   sources: [label: string, href: string][]
   artifact: string
+  /** Optional claim-by-claim evidence ledger (1913 Schenectady: photo-proportioned reconstruction). */
+  evidence?: SiteClaim[]
+  /** Optional site chronology shown in the records notebook. */
+  chronology?: ChronologyEntry[]
+  /** Optional walk-up archive exhibit cards (1913: the 1900–1950 Archive Corner). */
+  archive?: ArchiveCard[]
 }
 
 const move = (phase: string, part: PartId, destination: SlotId, placement: string): Order =>
@@ -150,7 +158,7 @@ function modern(era: 'tungsten' | 'langmuir' | 'incandescent-era'): CampusScenar
       assembly: { ...STATIONS.assembly, name: 'Mounting & neck seal' },
       test: { ...STATIONS.test, name: gas ? 'Photometry bench' : 'Basing & test bench' },
     },
-    names: { ...PARTS, tube: 'Glass stem tube', globe: gas ? 'Round glass envelope' : 'Elongated glass envelope', lamp: gas ? 'Langmuir lamp' : 'Just–Hanaman lamp' },
+    names: { ...PARTS, tube: 'Glass stem tube', globe: gas ? 'Spherical glass globe' : 'Elongated glass envelope', lamp: gas ? 'Langmuir lamp' : 'Just–Hanaman lamp' },
     toolName: 'glassworking tongs',
     toolTrial: {
       action: { ...TONGS_TRIAL.action, label: 'Use tongs at the envelope rack' },
@@ -160,8 +168,9 @@ function modern(era: 'tungsten' | 'langmuir' | 'incandescent-era'): CampusScenar
     artifact: gas ? 'https://americanhistory.si.edu/collections/object/nmah_995747?form=FUNPYRYGFFP' : 'https://www.americanhistory.si.edu/lighting/IMAGES/just2.jpg',
     notebook: gas ? '1913 · Schenectady, New York · General Electric Research Laboratory' : '1904–1906 · Újpest, Austria-Hungary · Just & Hanaman',
     notes: gas ? [
-      'Langmuir filed for his gas-filled lamp in April 1913. Figure 3 shows a spherical bulb with a single V-shaped helix near the center on long tungsten leads. The job uses drawn tungsten wire and the early nitrogen fill.',
-      'His patent describes heating the bulb during prolonged exhaust to remove moisture, filling the cooled bulb with carefully dried nitrogen, then sealing it. Nitrogen slowed tungsten evaporation. Coiling concentrated the wire and limited the extra heat loss to the gas.',
+      `Langmuir filed U.S. patent ${LANGMUIR_RECORDS.patent.number} in ${LANGMUIR_RECORDS.patent.filed} (granted ${LANGMUIR_RECORDS.patent.granted}): a coiled tungsten filament in carefully purified, dry nitrogen or argon, exhausted while the bulb was heated and tipped off after filling. The first commercial Mazda "C" lamps of late 1913 were ${MAZDA_C_DEMO.watts.join(' W and ')} W nitrogen-filled units in large spherical long-neck globes with a mica baffle above the stem. Langmuir and Orange reported ${LANGMUIR_RECORDS.benchmark} that October.`,
+      'The filament is Coolidge’s drawn ductile tungsten (U.S. patent 1,082,933, granted December 30, 1913) wound into a single helix and mounted low in the globe. Argon–nitrogen mixtures and 100–500 W sizes followed in 1914–1915; the coiled-coil came in the 1930s and is not part of this lamp.',
+      'Site: the laboratory worked inside the Schenectady Works from 1901. The 1900 Sanborn key map and the 1907 panorama fix the street, fence and rail geography but no interior footprints, so the research block’s facade is a PHOTO-PROPORTIONED RECONSTRUCTION from the NRHP #75001227 elevation photograph of Building 5 (1914) — six pilaster bays, paired windows, stone cornices, flat parapet — with the story count reduced to fit the yard. Every linear dimension here is a reconstruction, never a surveyed measurement. Building 37 (1925), its 1926 rooftop monogram, the 1930s coiled-coil and Niskayuna (1950) appear only inside the Archive Corner.',
       'The three rooms, basing fixture, and test setup are reconstructions for play. The exact bench locations and working times are adapted.',
     ] : [
       'Hungarian patent 34,541 was published in 1904. It described replacing a carbon filament with tungsten. The guided job follows the later paste-formed, sintered route used to make early commercial lamps around 1906.',
@@ -169,11 +178,10 @@ function modern(era: 'tungsten' | 'langmuir' | 'incandescent-era'): CampusScenar
       'The elongated glass outline follows the Smithsonian’s photograph of a 1906 lamp. The three work areas and their equipment placement are reconstructed for play. The lamp job compresses firing, cooling, exhaust, and test times.',
     ],
     sources: gas ? [
-      ['Langmuir · 1913 patent application and drawings', 'https://patents.google.com/patent/US1180159A/en'],
+      ...getSources(['patent-us1180159a', 'patent-us1082933a', 'langmuir-orange-1913', 'lamptech-gasfilled', 'nrhp-ge-research-lab', 'loc-schenectady-panorama-1907', 'loc-sanborn-schenectady-1900', 'misci-ge-research-lab'])
+        .map(({ title, url }): [string, string] => [title, url]),
       ['Smithsonian · Nitrogen-filled Standard Tungsten Lamp', 'https://americanhistory.si.edu/collections/object/nmah_995747?form=FUNPYRYGFFP'],
       ['Smithsonian · 1913 lamp photograph', 'https://repository.si.edu/server/api/core/bitstreams/e978b3b5-b4b9-4e4f-9fc5-7a37334a9189/content'],
-      ['Library of Congress · 1907 Schenectady Works panorama', 'https://www.loc.gov/item/2007661113/'],
-      ['miSci · General Electric Research Laboratory photographs', 'https://ftp.nyheritage.org/node/16526'],
     ] : [
       ['Hungarian Patent Office · Original 1904 patent scan in Tungsram 140', 'https://mek.oszk.hu/08800/08856/08856.pdf'],
       ['Just & Hanaman · Filament patent filed 1905', 'https://patents.google.com/patent/US1018502A/en'],
@@ -182,6 +190,11 @@ function modern(era: 'tungsten' | 'langmuir' | 'incandescent-era'): CampusScenar
       ['Smithsonian · Non-ductile Tungsten Lamp and paste process', 'https://americanhistory.si.edu/collections/object/nmah_1248859'],
       ['Újpest local history archive · The Váci Road works', 'https://ujpest.hu/galeria/intezmenyek/helytorteneti_ertesito/uhe-199605.pdf'],
     ],
+    // 1913 only — the Schenectady evidence ledger, chronology and the
+    // 1900–1950 Archive Corner cards (LANGMUIR-1913-RESEARCH.md §8/§9).
+    ...(era === 'langmuir'
+      ? { evidence: SCHENECTADY_EVIDENCE, chronology: SCHENECTADY_CHRONOLOGY, archive: ARCHIVE_CORNER }
+      : {}),
   }
 }
 

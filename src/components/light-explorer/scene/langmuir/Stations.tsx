@@ -554,8 +554,8 @@ export function LifeTestRack() {
 export function CompareBench({ incandescent = false }: { incandescent?: boolean }) {
   return (
     <group>
-      <DisplayBulb pos={[-0.72, 0, 0.22]} blackened={!incandescent} label={incandescent ? 'SINGLE COIL' : 'VACUUM · AGED'} />
-      <DisplayBulb pos={[-0.4, 0, 0.34]} blackened={false} label={incandescent ? 'DOUBLE COIL' : 'N₂ · AGED'} />
+      <DisplayBulb pos={[-0.72, 0, 0.22]} blackened={!incandescent} label={incandescent ? 'SINGLE COIL' : 'MAZDA “B” · VACUUM'} />
+      <DisplayBulb pos={[-0.4, 0, 0.34]} blackened={false} label={incandescent ? 'DOUBLE COIL' : 'MAZDA “C” · NITROGEN'} />
       <LifeTestRack />
     </group>
   )

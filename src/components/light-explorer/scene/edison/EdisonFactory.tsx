@@ -14,7 +14,8 @@ import { useCampusJob } from '../campus/useCampusJob'
 import { CAMPUS_SCENARIOS } from './campus-scenarios'
 import FactoryFloor, { type FactoryTarget } from './FactoryFloor'
 import { CampusMap, CampusRecords } from './CampusHud'
-import { START, YARD_PATH, areaAt, entrance, type Building, type CampusArea } from './campus-layout'
+import { START, YARD_PATH, areaAt, entrance, indoorPoint, type Building, type CampusArea } from './campus-layout'
+import { ARCHIVE_SPOT } from '../schenectady/schenectady-layout'
 import { standAt, workSpot } from './campus-work'
 import type { StationId } from './factory-work'
 
@@ -30,6 +31,7 @@ export default function CampusGame({ era, onRendererError }: { era: keyof typeof
   const { buildings, stations, upstairs, year, place, date } = scenario
   const [area, setArea] = useState<CampusArea>('yard')
   const [records, setRecords] = useState(false)
+  const [recordsSection, setRecordsSection] = useState<'archive' | undefined>()
   const title = useRef<HTMLHeadingElement>(null)
   const atBench = useExplorer((s) => s.entered)
   const transitioning = useExplorer((s) => s.transitioning)
@@ -60,6 +62,12 @@ export default function CampusGame({ era, onRendererError }: { era: keyof typeof
   }
   const returnToYard = area === 'yard' ? undefined : () => walkTo(yardPoint(area))
   const requestFreeLab = () => walkTo({ ...freeLabSpot, freeLab: true })
+  // 1913 Archive Corner: walk up to the exhibit wall in the lab, then open the archive section.
+  // indoorPoint takes campus (world) coordinates and clamps them into the lab aisle
+  const archiveSpot = useMemo(() => era === 'langmuir'
+    ? indoorPoint('lab', buildings.lab.x + ARCHIVE_SPOT.x, buildings.lab.z + ARCHIVE_SPOT.z, upstairs) : null, [era, upstairs, buildings])
+  const requestArchive = () => { if (archiveSpot) walkTo({ ...archiveSpot, archive: true }) }
+  const openArchive = () => { setRecordsSection('archive'); showRecords(true) }
   const enterFreeLab = () => {
     const state = useExplorer.getState()
     if (state.entered || state.transitioning || controls.current.busy) return
@@ -108,6 +116,7 @@ export default function CampusGame({ era, onRendererError }: { era: keyof typeof
   const showRecords = (open: boolean) => {
     if (open) stopWalking()
     setRecords(open)
+    if (!open) setRecordsSection(undefined)
   }
 
   return (
@@ -116,7 +125,8 @@ export default function CampusGame({ era, onRendererError }: { era: keyof typeof
         {atBench && (era === 'tungsten' ? <TungstenLaboratory /> : era === 'fluorescent'
           ? <FluorescentLaboratory /> : era === 'halogen' ? <HalogenLaboratory /> : <LangmuirLaboratory incandescent={era === 'incandescent-era'} />)}
         <FactoryFloor scenario={scenario} job={job} area={area} controls={controls} reducedMotion={reducedMotion} atBench={atBench}
-          onBench={selectBench} onDoor={useDoor} onArea={onArea} onRequestFreeLab={requestFreeLab} onEnterFreeLab={enterFreeLab} />
+          onBench={selectBench} onDoor={useDoor} onArea={onArea} onRequestFreeLab={requestFreeLab} onEnterFreeLab={enterFreeLab}
+          onRequestArchive={requestArchive} onOpenArchive={openArchive} />
       </>
     }>
       {atBench ? <>
@@ -136,7 +146,7 @@ export default function CampusGame({ era, onRendererError }: { era: keyof typeof
         </CampusHeader>
         <CampusJobHud scenario={scenario} job={job} area={area} onYard={returnToYard}
           workLocation={(id) => buildings[stations[id].building].name} />
-        <CampusRecords scenario={scenario} open={records} onOpenChange={showRecords} />
+        <CampusRecords scenario={scenario} open={records} onOpenChange={showRecords} section={recordsSection} />
       </>}
     </CampusCanvas>
   )

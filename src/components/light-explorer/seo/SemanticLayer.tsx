@@ -266,7 +266,15 @@ function SemanticContent() {
           <SectionRule />
           <p className={`mt-6 ${BODY_TEXT_CLASS}`}>
             Light Explorer is organized as a timeline of lighting technology.
-            The 1936 lamp works follows the 1913 laboratory. Its guided job
+            The 1913 campus reconstructs GE’s Schenectady Works research
+            quarters as a photo-proportioned brick block following the National
+            Register nomination for the General Electric Research Laboratory:
+            Langmuir’s U.S. patent 1,180,159 (filed April 1913), Coolidge’s
+            ductile-tungsten patent 1,082,933, and the first 750 W and 1,000 W
+            nitrogen-filled Mazda “C” lamps of late 1913 anchor the era, while
+            Building 37 (1925), the 1932 Nobel Prize and the 1950 move to
+            Niskayuna are taught in an Archive Corner rather than modeled
+            outdoors. The 1936 lamp works follows the 1913 laboratory. Its guided job
             winds the tungsten twice and tests the finished lamp. In the
             Free Lab, visitors compare a single coil and a double coil at the
             same voltage and gas fill using a simulated light-per-watt reading.

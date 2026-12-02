@@ -221,6 +221,28 @@ export function LmFilamentSupports() {
   )
 }
 
+/**
+ * Mica heat baffle — a thin amber disc on the support wires just above
+ * the stem's anchor plate (y 0.276) and below the coil (y 0.33). It
+ * deflects the hot convection stream rising off the filament away from
+ * the press and lead-in seals; documented on the 1913 Mazda C, shape
+ * reconstructed. 1913 lamp only.
+ */
+export function LmMicaBaffle() {
+  const mat = useMemo(
+    () => new THREE.MeshStandardMaterial({ color: '#9a7440', roughness: 0.55, metalness: 0.05, side: THREE.DoubleSide, transparent: true, opacity: 0.94 }),
+    [],
+  )
+  useEffect(() => () => mat.dispose(), [mat])
+  return (
+    <group>
+      <mesh position={[0, 0.298, 0]} material={mat} castShadow>
+        <cylinderGeometry args={[0.07, 0.07, 0.0018, 32]} />
+      </mesh>
+    </group>
+  )
+}
+
 /** Lead-in wires up through the stem to the filament ends. */
 export function LmLeadInWires() {
   const mat = useMetalMaterial('#cfd2d8', 0.9, 0.3)

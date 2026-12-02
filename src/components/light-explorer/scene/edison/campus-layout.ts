@@ -23,7 +23,8 @@ export const START = { x: 0, z: 13.15 }
 const GATE = 6.3
 const DOOR_HALF = 0.83
 const STAIR_HALF = 1.14
-const LIMIT = { x: 20.75, z: 17.7 }
+/** Walkable yard bounds (campus x/z) — shared with the Schenectady yard dressing. */
+export const LIMIT = { x: 20.75, z: 17.7 }
 
 function buildingAtX(x: number) {
   return BUILDING_IDS.find((id) => Math.abs(x - BUILDINGS[id].x) < 6.02)

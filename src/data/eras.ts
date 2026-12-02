@@ -46,11 +46,11 @@ export const LIGHT_ERAS: LightEra[] = [
     bulbType: 'Nitrogen-filled coiled tungsten',
     status: 'available',
     historicalSummary:
-      'At GE\'s research laboratory, Irving Langmuir filled lamps with inert nitrogen instead of a vacuum — pairing the fill with a coiled drawn-tungsten filament for a lamp that burned brighter, whiter and far longer.',
+      'At GE’s Schenectady research laboratory, Irving Langmuir filed U.S. patent 1,180,159 in April 1913 for a coiled tungsten filament in purified nitrogen or argon — the first Mazda "C" lamps (750 W and 1,000 W, nitrogen-filled) followed that winter.',
     visual: 'langmuir',
     route: null,
     sceneId: 'langmuir-1913-laboratory',
-    sourceRefs: ['aip-langmuir', 'lamptech-gasfilled', 'nobel-langmuir'],
+    sourceRefs: ['patent-us1180159a', 'patent-us1082933a', 'langmuir-orange-1913', 'lamptech-gasfilled', 'aip-langmuir', 'nobel-langmuir', 'nrhp-ge-research-lab'],
   },
   {
     id: 'incandescent-era',

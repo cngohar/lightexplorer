@@ -5,6 +5,8 @@ import { useFrame } from '@react-three/fiber'
 import { Group, MathUtils, Shape } from 'three'
 import { Block } from '../WorkshopAvatar'
 import { brickTexture } from '../tungsten/period-textures'
+import { SchenectadyFacade, SchenectadyLabApparatus, SchenectadyYard } from '../schenectady/SchenectadyScene'
+import { FACADES, facadeHeight } from '../schenectady/schenectady-layout'
 import { FactoryFloorboards, FactoryLighting } from './FactoryDressing'
 import { FactorySign } from './FactoryProps'
 import { BUILDING_IDS, DOOR_Z, STAIR_FOOT, STAIR_STEPS, TOP_STEP, UPPER_FLOOR, indoorPoint, yardPoint, type Building, type CampusArea, type CampusPoint } from './campus-layout'
@@ -53,11 +55,14 @@ function Exterior({ scenario, id, inside, position, reducedMotion, onDoor }: {
   const { x, z, name, wall, trim } = scenario.buildings[id]
   const tall = id === 'lab'
   const industrial = !scenario.upstairs
+  // 1913 Schenectady: multi-story brick works facades photo-proportioned
+  // from NRHP #75001227 (Building 5 type) — see schenectady-layout.ts.
   const american = scenario.era === 'langmuir'
-  const height = tall ? 5.6 : industrial ? (id === 'shop' ? 4.28 : 3.8) : 3.35
+  const height = american ? facadeHeight(id) : tall ? 5.6 : industrial ? (id === 'shop' ? 4.28 : 3.8) : 3.35
   const parapet = industrial && (american || tall)
   const nameplateWidth = industrial ? 4.18 : 3.52
   const entranceHeight = 2.42
+  const storyHeight = FACADES[id].storyHeight
   useFrame((_, delta) => {
     if (!door.current) return
     const p = position.current
@@ -76,7 +81,10 @@ function Exterior({ scenario, id, inside, position, reducedMotion, onDoor }: {
             </group>
           ))}
           <Block at={[0, (height + entranceHeight) / 2, 5.93]} size={[1.86, height - entranceHeight, 0.32]} color={wall} />
-          {(industrial || id === 'shop') && <BrickFront height={height} seed={scenario.year} tint={industrial ? wall : '#ffffff'} />}
+          {(industrial || id === 'shop') && (
+            <BrickFront height={american ? storyHeight : height} seed={scenario.year} tint={industrial ? wall : '#ffffff'} />
+          )}
+          {american && <SchenectadyFacade id={id} wall={wall} />}
           {tall && !industrial && Array.from({ length: 20 }, (_, row) => {
             const y = (row + 1) * 0.265
             return [-3.46, 3.46].map((side) => <Block key={`${row}:${side}`} at={[side, y, 6.104]} size={[5.05, 0.015, 0.022]} color="#aa936f" />)
@@ -99,8 +107,9 @@ function Exterior({ scenario, id, inside, position, reducedMotion, onDoor }: {
               </group>
             ))}
           </>}
-          {industrial && [-5.73, -1.94, 1.94, 5.73].map((x) => <Block key={x} at={[x, height / 2, 6.12]} size={[0.28, height, 0.20]} color={wall} />)}
-          {(id === 'glass' ? [-2.45, 2.45] : [-4.28, -2.48, 2.48, 4.28]).map((localX) => (
+          {/* 1913: the Schenectady facade draws its own pilasters and windows */}
+          {industrial && !american && [-5.73, -1.94, 1.94, 5.73].map((x) => <Block key={x} at={[x, height / 2, 6.12]} size={[0.28, height, 0.20]} color={wall} />)}
+          {!american && (id === 'glass' ? [-2.45, 2.45] : [-4.28, -2.48, 2.48, 4.28]).map((localX) => (
             <group key={localX}>
               <Window x={localX} y={1.54} z={6.16} wall industrial={industrial} />
               {tall && <Window x={localX} y={4.04} z={6.16} wall industrial={industrial} />}
@@ -136,6 +145,11 @@ function Interior({ scenario, id, night, reducedMotion, walk, children }: {
   const lab = scenario.upstairs && id === 'lab'
   const x = scenario.buildings[id].x
   const height = lab ? UPPER_FLOOR : 0
+  // 1913 Schenectady: a taller masonry research bay (photo-proportioned, see schenectady-layout.ts)
+  const bay = scenario.era === 'langmuir'
+  const wallHeight = bay ? 4.4 : 3.22
+  const beamY = bay ? 4.2 : 3.02
+  const beamPost = bay ? 3.7 : 2.52
   const walkInside = (point: { x: number; z: number }) => walk(indoorPoint(id, point.x, point.z, scenario.upstairs))
   return (
     <group position={[x, 0, scenario.buildings[id].z]}>
@@ -146,24 +160,28 @@ function Interior({ scenario, id, night, reducedMotion, walk, children }: {
           <meshStandardMaterial color="#594432" />
         </mesh>
         <group position-z={lab ? -1.64 : 0} scale-z={lab ? 0.727 : 1}><FactoryFloorboards /></group>
-        <Block at={[0, 1.61, -5.91]} size={[12, 3.22, 0.22]} color={scenario.era === 'langmuir' ? '#7c8276' : '#685947'} />
+        <Block at={[0, wallHeight / 2, -5.91]} size={[12, wallHeight, 0.22]} color={scenario.era === 'langmuir' ? '#7c8276' : '#685947'} />
+        {bay && <Block at={[0, 3.08, -5.78]} size={[12, 0.12, 0.06]} color="#5f665e" />}
         {[-3.95, 3.95].map((side) => <Window key={side} x={side} y={1.97} z={-5.79} />)}
+        {bay && [-3.95, 3.95].map((side) => <Window key={`u${side}`} x={side} y={3.5} z={-5.79} industrial />)}
         {[-5.9, 5.9].map((side) => (
           <group key={side} position-x={side}>
-            <Block at={[0, 1.58, lab ? -1.12 : 0]} size={[0.22, 3.17, lab ? 9.61 : 12]} color={scenario.era === 'langmuir' ? '#737d74' : '#645241'} />
+            <Block at={[0, (wallHeight - 0.05) / 2, lab ? -1.12 : 0]} size={[0.22, wallHeight - 0.05, lab ? 9.61 : 12]} color={scenario.era === 'langmuir' ? '#737d74' : '#645241'} />
             <Block at={[0, 0.51, lab ? -1.12 : 0]} size={[0.27, 1, lab ? 9.61 : 12]} color="#503e30" />
             <group rotation-y={side > 0 ? -Math.PI / 2 : Math.PI / 2}>
               <Window x={-2.1} y={1.97} z={0.17} />
               <Window x={1.1} y={1.97} z={0.17} />
+              {bay && <Window x={-0.5} y={3.5} z={0.17} industrial />}
             </group>
           </group>
         ))}
         {!scenario.upstairs && [-2.6, 1.7].map((z) => <group key={z}>
-          <Block at={[0, 3.02, z]} size={[11.7, 0.22, 0.20]} color="#5b574f" />
-          <Block at={[-5.67, 2.52, z]} size={[0.17, 0.93, 0.17]} color="#5b574f" />
-          <Block at={[5.67, 2.52, z]} size={[0.17, 0.93, 0.17]} color="#5b574f" />
+          <Block at={[0, beamY, z]} size={[11.7, 0.22, 0.20]} color="#5b574f" />
+          <Block at={[-5.67, beamPost, z]} size={[0.17, bay ? 1.37 : 0.93, 0.17]} color="#5b574f" />
+          <Block at={[5.67, beamPost, z]} size={[0.17, bay ? 1.37 : 0.93, 0.17]} color="#5b574f" />
         </group>)}
         <FactoryLighting electric={!scenario.upstairs} night={night} reducedMotion={reducedMotion} />
+        {scenario.era === 'langmuir' && id === 'lab' && <SchenectadyLabApparatus night={night} />}
         {children}
       </group>
       {lab && (
@@ -221,6 +239,7 @@ export default function CampusScene({ scenario, area, position, night, reducedMo
               </mesh>
             </group>
           ))}
+          {american && <SchenectadyYard night={night} reducedMotion={reducedMotion} />}
         </>
       )}
       {(area === 'yard' ? BUILDING_IDS : [area]).map((id) => (
@@ -251,10 +270,6 @@ function IndustrialYard({ american }: { american: boolean }) {
         </mesh>)}
       </group>
     ))}
-    {american ? [-9.2, 9.4].map((x) => <group key={x} position={[x, 0, 4.9]}>
-      <Block at={[0, 1.85, 0]} size={[0.105, 3.7, 0.105]} color="#524a3c" />
-      <Block at={[0.26, 3.58, 0]} size={[0.63, 0.085, 0.085]} color="#524a3c" />
-      <Block at={[0.54, 3.5, 0]} size={[0.19, 0.14, 0.22]} color="#ceb383" glow />
-    </group>) : [-0.47, 0.47].map((offset) => <Block key={offset} at={[0, -0.008, offset + 10.75]} size={[42.8, 0.046, 0.081]} color="#7c7469" />)}
+    {!american && [-0.47, 0.47].map((offset) => <Block key={offset} at={[0, -0.008, offset + 10.75]} size={[42.8, 0.046, 0.081]} color="#7c7469" />)}
   </>
 }

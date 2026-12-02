@@ -14,11 +14,12 @@ import { FluorescentApparatus, FluorescentPiece } from './FluorescentEquipment'
 import { HalogenApparatus, HalogenPiece } from './HalogenEquipment'
 import CampusScene from './CampusScene'
 import { FactoryBench, FactoryPiece, FactorySign } from './FactoryProps'
+import { ArchiveCorner } from '../schenectady/SchenectadyScene'
 import { START, areaAt, canWalk, floorAt, routeBetween, type Building, type CampusArea, type CampusPoint } from './campus-layout'
 import { sampleSlot, standAt, workSpot } from './campus-work'
 import { SLOTS, type Action, type StationId } from './factory-work'
 
-export type FactoryTarget = WalkTarget & { freeLab?: boolean }
+export type FactoryTarget = WalkTarget & { freeLab?: boolean; archive?: boolean }
 
 const GUIDE_ARROW = new Shape()
   .moveTo(0, 0.29).lineTo(-0.2, -0.02).lineTo(-0.08, -0.02).lineTo(-0.08, -0.24)
@@ -32,7 +33,7 @@ function walkStep(from: CampusPoint, next: CampusPoint, upstairs: boolean) {
   return next
 }
 
-export default function FactoryFloor({ scenario, job, area, controls, reducedMotion, atBench, onBench, onDoor, onArea, onRequestFreeLab, onEnterFreeLab }: {
+export default function FactoryFloor({ scenario, job, area, controls, reducedMotion, atBench, onBench, onDoor, onArea, onRequestFreeLab, onEnterFreeLab, onRequestArchive, onOpenArchive }: {
   scenario: CampusScenario
   job: CampusJob
   area: CampusArea
@@ -44,6 +45,9 @@ export default function FactoryFloor({ scenario, job, area, controls, reducedMot
   onArea: (area: CampusArea) => void
   onRequestFreeLab: () => void
   onEnterFreeLab: () => void
+  /** 1913 Archive Corner: walk up to the exhibit wall, then open the records (archive section). */
+  onRequestArchive: () => void
+  onOpenArchive: () => void
 }) {
   const { buildings, stations, upstairs, era } = scenario
   const { shift, action, animation, sample, done } = job
@@ -80,6 +84,7 @@ export default function FactoryFloor({ scenario, job, area, controls, reducedMot
     },
     onArrive: (target) => {
       if (target.freeLab) onEnterFreeLab()
+      else if (target.archive) onOpenArchive()
       else if (target.action) job.operate(target.action)
     },
   })
@@ -204,6 +209,7 @@ export default function FactoryFloor({ scenario, job, area, controls, reducedMot
             <FactorySign name="Free Lab" color="#b3cfba" at={[4.8, 1.48, -4.25]} size={[1.22, 0.38]} />
           </group>
         )}
+        {area === 'lab' && era === 'langmuir' && <ArchiveCorner onOpen={onRequestArchive} />}
       </CampusScene>
       {action && (
         <group ref={guide} visible={false}>

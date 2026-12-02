@@ -25,6 +25,7 @@ import {
   LmCoiledFilament,
   LmFilamentSupports,
   LmLeadInWires,
+  LmMicaBaffle,
 } from './lamp2/Filament'
 import { LmBase, LmContacts } from './lamp2/Base'
 import {
@@ -68,6 +69,10 @@ export default function GasLamp({ incandescent = false }: { incandescent?: boole
       <LmPart id="lm-filament-supports">
         <LmFilamentSupports />
       </LmPart>
+      {/* the 1913 Mazda C's mica baffle — 1936 coiled-coil lamp omits it, like the tip */}
+      {!incandescent && <LmPart id="lm-mica-baffle">
+        <LmMicaBaffle />
+      </LmPart>}
       <LmPart id="lm-coiled-filament">
         <LmCoiledFilament />
       </LmPart>

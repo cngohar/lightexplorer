@@ -11,18 +11,25 @@
  * the fix his laboratory shipped: a thick filament wound into a tight
  * coil that traps a pocket of hot gas and presents far less surface.
  *
- * ACCURACY GUARDRAILS (era discipline, mirroring the 1904 rules):
- *  · 1913 fills are NITROGEN — argon-filled lamps are a 1920s development
- *    (cheap argon needed the Claude process); argon appears only in
- *    "later" copy.
+ * ACCURACY GUARDRAILS (era discipline, mirroring the 1904 rules and
+ * LANGMUIR-1913-RESEARCH.md §1/§10):
+ *  · 1913 COMMERCIAL fills are NITROGEN — the first Mazda "C" lamps of
+ *    late 1913 were 750 W / 1,000 W nitrogen-filled units. Argon is NOT
+ *    a 1920s story: U.S. patent 1,180,159 (filed April 1913) names both
+ *    nitrogen and argon, and argon–nitrogen mixtures entered commercial
+ *    100–500 W Mazda C production in 1914–1915 — so argon appears only
+ *    in "later" copy dated 1914–1915, never as the 1913 fill.
  *  · the 1913 filament is a SINGLE helix coil; the coiled-coil geometry
  *    is a later (1930s) refinement — mentioned only as "later".
- *  · ductile drawn tungsten (Coolidge 1910) is the ENABLING material —
- *    credited, never claimed as 1904 or 1913 work.
+ *  · ductile drawn tungsten (Coolidge 1910; U.S. patent 1,082,933
+ *    granted Dec 30, 1913) is the ENABLING material — credited, never
+ *    claimed as 1904 or 1913 work.
  *  · no "invented the modern light bulb" claims: Langmuir improved how
  *    lamps were filled and filament geometry, guided by measurement.
- *  · exact lamp ratings / lab room details are NOT invented —
- *    reconstructions are labeled (evidence classes, §16 pattern).
+ *  · exact bench voltages / lab room dimensions are NOT invented —
+ *    reconstructions are labeled (evidence classes, §16 pattern); the
+ *    only ratings quoted are the DOCUMENTED 750 W / 1,000 W Mazda C
+ *    sizes and Langmuir & Orange's ≈ 0.5 W per mean horizontal candle.
  *
  * Every element carries an evidence class:
  *  DOCUMENTED            — patent / archive / institutional support
@@ -103,9 +110,29 @@ export const GAS_INFO = {
   /** Pressure (fraction of atmosphere) the 1913 lamps were filled to —educational band. */
   fullLabel: '≈ 1 atm nitrogen',
   vacuumLabel: 'evacuated (1904 practice)',
-  /** Educational note on why nitrogen (not argon) in 1913. */
+  /** Educational note on why nitrogen (not argon) was the 1913 commercial fill. */
   gasNote:
-    'Nitrogen — inert, and the only noble-adjacent gas available industrially in 1913. Cheap argon came in the 1920s (the Claude process) and argon fills are a LATER development.',
+    'Nitrogen — inert, and industrially available in 1913: the first Mazda "C" lamps of late 1913 (750 W and 1,000 W) were nitrogen-filled. Langmuir’s April 1913 patent (U.S. 1,180,159) names argon too, and argon–nitrogen mixtures followed commercially in 1914–1915 as Linde and Claude air separation scaled — a LATER step in this story.',
+} as const
+
+/** Documented 1913 milestones the panels and cards quote verbatim. */
+export const LANGMUIR_RECORDS = {
+  patent: {
+    number: 'U.S. 1,180,159',
+    title: 'Incandescent Electric Lamp',
+    filed: 'April 1913',
+    granted: 'April 18, 1916',
+  },
+  coolidgePatent: {
+    number: 'U.S. 1,082,933',
+    title: 'Tungsten and method of making the same',
+    filed: 'June 19, 1912',
+    granted: 'December 30, 1913',
+  },
+  /** Langmuir & J. A. Orange, AIEE Transactions, October 1913. */
+  benchmark: '≈ 0.5 W per mean horizontal candle',
+  /** The first commercial gas-filled Mazda "C" sizes, late 1913, nitrogen-filled. */
+  mazdaCWatts: [750, 1000] as const,
 } as const
 
 // ── Lamp components ─────────────────────────────────────────
@@ -114,6 +141,7 @@ export type LangmuirComponentId =
   | 'lm-glass-envelope'
   | 'lm-glass-tip'
   | 'lm-glass-stem'
+  | 'lm-mica-baffle'
   | 'lm-coiled-filament'
   | 'lm-filament-supports'
   | 'lm-lead-in-wires'
@@ -147,15 +175,17 @@ export const LANGMUIR_COMPONENTS: LangmuirComponentDef[] = [
     role: 'Seals the filament inside its controlled atmosphere — here, nitrogen instead of a vacuum.',
     why: 'The envelope no longer just keeps air OUT — it keeps a measured fill of inert gas IN, at a chosen pressure.',
     problem:
-      'A gas-filled bulb must be pumped out, flushed with nitrogen and filled through the same exhaust tip the vacuum lamps used — then sealed.',
-    material: 'Hand-blown glass (reconstruction of the type)',
+      'A gas-filled bulb must be pumped out, flushed with nitrogen and filled through the same exhaust tip the vacuum lamps used — then sealed. Langmuir’s patent adds a step: heat the bulb while it is being exhausted to drive off water vapor.',
+    later:
+      'The 1914–1915 100–500 W lamps moved from this spherical globe to pear-shaped bulbs as the fill shifted to argon–nitrogen mixtures.',
+    material: 'Hand-blown glass — a large spherical globe on a long tubular neck (documented Mazda C type)',
     description:
-      'A rounded envelope like the vacuum lamps of the day — the revolution is invisible until the light and the glass tell their story over time.',
+      'A large sphere on a long neck, not the slim vacuum-lamp bulb: rising hot nitrogen carries evaporated tungsten UP, so any blackening settles harmlessly in the neck instead of on the light-emitting wall.',
     fact: 'Watch the glass, not the filament: the gas-filled bulb stays CLEAR while a vacuum bulb browns. Langmuir read the glass the way his rivals read the filament.',
-    sources: ['lamptech-gasfilled', 'aip-langmuir'],
+    sources: ['lamptech-gasfilled', 'aip-langmuir', 'patent-us1180159a'],
     explodeOffset: 0.6,
     presenceFromStep: 5,
-    localCenter: [0, 0.34, 0],
+    localCenter: [0, 0.4, 0],
   },
   {
     id: 'lm-glass-tip',
@@ -167,8 +197,8 @@ export const LANGMUIR_COMPONENTS: LangmuirComponentDef[] = [
     material: 'Glass (reconstruction of arrangement)',
     description:
       'A narrow tip like the vacuum lamps carried — now the doorway for the fill cycle as well as the exhaust.',
-    fact: 'Flushing matters: a fill that leaves air behind leaves oxygen — and oxygen ruins everything. Real practice pumped and re-filled several times.',
-    sources: ['lamptech-gasfilled'],
+    fact: 'Flushing matters: a fill that leaves air behind leaves oxygen — and oxygen ruins everything. Langmuir’s patent specifies carefully purified, dry gas and a heated exhaust.',
+    sources: ['lamptech-gasfilled', 'patent-us1180159a'],
     explodeOffset: 0.86,
     presenceFromStep: 6,
     localCenter: [0, 0.665, 0],
@@ -188,6 +218,23 @@ export const LANGMUIR_COMPONENTS: LangmuirComponentDef[] = [
     localCenter: [0, 0.16, 0],
   },
   {
+    id: 'lm-mica-baffle',
+    name: 'Mica Heat Baffle',
+    evidence: 'documented',
+    role: 'A thin mica disc above the stem that deflects the hot convection current rising off the filament away from the stem seal and the base.',
+    why: 'In a gas-filled lamp the gas carries heat upward. Without a baffle, the hottest rising stream cooks the press and the lead-in seals.',
+    problem:
+      'The baffle is why the concentrated filament can sit LOW in the spherical globe: the light-emitting wall stays clear and the stem stays cool at the same time.',
+    material: 'Sheet mica on the support wires (shape reconstructed; the baffle itself is documented on the 1913 Mazda C)',
+    description:
+      'A small amber-brown disc of mica between the stem and the coil — the quiet part that made the high-wattage nitrogen lamp survivable.',
+    fact: 'Mica splits into thin, heat-tolerant sheets — the same mineral 1913 laboratory apparatus used for insulated windows and heater plates.',
+    sources: ['lamptech-gasfilled', 'patent-us1180159a'],
+    explodeOffset: 0.26,
+    presenceFromStep: 4,
+    localCenter: [0, 0.3, 0],
+  },
+  {
     id: 'lm-coiled-filament',
     name: 'Coiled Tungsten Filament',
     evidence: 'documented',
@@ -196,12 +243,12 @@ export const LANGMUIR_COMPONENTS: LangmuirComponentDef[] = [
     problem:
       'A straight rod in gas runs dimmer — gas conduction steals the heat. The 1913 answer was geometry: wind the wire so the gas itself becomes insulation.',
     later:
-      'Winding the coil INTO a second coil (the coiled-coil) came in the 1930s with argon fills — a later refinement, not part of the 1913 lamp.',
-    material: 'Ductile drawn tungsten (Coolidge, 1910) — the enabling material',
+      'Winding the coil INTO a second coil (the coiled-coil) came in the 1930s — a later refinement, not part of the 1913 lamp. Argon–nitrogen fills had already followed nitrogen commercially by 1914–1915.',
+    material: 'Ductile drawn tungsten (Coolidge, 1910; U.S. patent 1,082,933) — the enabling material',
     description:
-      'A helix of fine drawn tungsten wire — possible only because Coolidge\'s ductile process (1910) made tungsten wire that could actually bend and hold its shape.',
+      'A helix of fine drawn tungsten wire — possible only because Coolidge’s ductile process (1910) made tungsten wire that could actually bend and hold its shape.',
     fact: 'This is drawn wire, not paste: the 1910 corner in the Budapest workshop pointed HERE. Ductile tungsten is the material this lamp is made of.',
-    sources: ['aip-langmuir', 'lamptech-gasfilled', 'si-coolidge-bio'],
+    sources: ['aip-langmuir', 'lamptech-gasfilled', 'si-coolidge-bio', 'patent-us1082933a', 'patent-us1180159a'],
     explodeOffset: 0.42,
     presenceFromStep: 4,
     localCenter: [0, 0.37, 0],
@@ -284,32 +331,40 @@ export const LANGMUIR_TIMELINE: LangmuirTimelineEntry[] = [
     label: 'Before 1913',
     period: '–1912',
     title: 'The blackening problem',
-    body: 'Vacuum tungsten lamps worked — and slowly died. Evaporated tungsten settled on the glass as a brown-black film, dimming every lamp month by month. Langmuir began by studying WHY the bulbs blackened.',
+    body: 'Vacuum tungsten lamps worked — and slowly died. Evaporated tungsten settled on the glass as a brown-black film, dimming every lamp month by month. Langmuir, at GE’s Schenectady laboratory since 1909, began by studying WHY the bulbs blackened.',
     sourceRefs: ['aip-langmuir', 'lamptech-gasfilled'],
   },
   {
     id: 'breakthrough-1913',
     label: '1913',
-    period: '1913',
-    title: 'Langmuir — the gas-filled lamp',
-    body: 'Filling the bulb with inert nitrogen slowed evaporation to a trickle. The fill alone ran dimmer — his heat-loss measurements explained why — and the pairing with a coiled, drawn-tungsten filament turned the fill into a better lamp: brighter, whiter, and long-lived.',
-    sourceRefs: ['aip-langmuir', 'lamptech-gasfilled'],
+    period: 'April 1913',
+    title: 'Langmuir files the gas-filled lamp patent',
+    body: 'U.S. patent 1,180,159 (filed April 1913, granted April 18, 1916) specifies a coiled tungsten filament in carefully purified, dry nitrogen or argon under pressure. The fill alone ran dimmer — his heat-loss measurements explained why — and the pairing with Coolidge’s drawn-wire coil turned the fill into a better lamp.',
+    sourceRefs: ['patent-us1180159a', 'patent-us1082933a', 'aip-langmuir'],
   },
   {
     id: 'measurement-1913',
     label: '1913',
-    period: '1913',
+    period: 'October 1913',
     title: 'Measurement as method',
-    body: 'Langmuir\'s edge was systematic measurement: heat loss from hot wires in gases, surface films, evaporation rates. The gas-filled lamp was not an accident — it fell out of the data.',
-    sourceRefs: ['aip-langmuir', 'sci-history-langmuir'],
+    body: 'With J. A. Orange, Langmuir presents “Tungsten Lamps of High Efficiency” to the AIEE: heat loss from hot wires in gases, and about 0.5 watts per mean horizontal candle on large nitrogen-filled lamps — roughly half the vacuum lamp’s power per candle. The lamp fell out of the data.',
+    sourceRefs: ['langmuir-orange-1913', 'aip-langmuir'],
+  },
+  {
+    id: 'mazda-c-1913',
+    label: 'Late 1913',
+    period: 'Late 1913',
+    title: 'The first Mazda "C" — 750 W and 1,000 W',
+    body: 'GE’s first commercial gas-filled lamps were high-wattage nitrogen-filled street and commercial sizes: large spherical globes on long necks, a mica baffle above the stem, and a concentrated single-helix filament held low in the globe.',
+    sourceRefs: ['lamptech-gasfilled', 'langmuir-orange-1913'],
   },
   {
     id: 'commercial-1915',
-    label: '1913–1920s',
-    period: '1913 onward',
-    title: 'The commodity lamp',
-    body: 'Gas-filled lamps reached the market and set the pattern for the incandescent century: coiled filaments, inert fills, standardized bases. Cheap argon (1920s) and the coiled-coil (1930s) refined the recipe further.',
-    sourceRefs: ['lamptech-gasfilled', 'doe-history'],
+    label: '1914–1915',
+    period: '1914–1915',
+    title: 'Down to 100 W — and argon arrives',
+    body: 'Mazda C sizes grew down through 500, 400, 300, 200 and 100 W; globes turned pear-shaped; and argon–nitrogen mixtures (about 85 % argon) replaced plain nitrogen as Linde and Claude cryogenic air separation scaled. The coiled-coil filament followed in the 1930s.',
+    sourceRefs: ['lamptech-gasfilled', 'patent-us1180159a'],
   },
   {
     id: 'nobel-1932',
@@ -337,8 +392,8 @@ export const LANGMUIR_BUILD_STEPS: LangmuirBuildStep[] = [
     code: 'GLASS',
     title: 'Blow the envelope',
     description:
-      'A rounder, softer bulb than the slim vacuum lamps — hand-blown lead glass with a neck taper and an exhaust tip left open for the processing line.',
-    sourceRefs: ['lamptech-gasfilled'],
+      'A large spherical globe on a long tubular neck — the documented Mazda C form — hand-blown with an exhaust tip left open for the processing line.',
+    sourceRefs: ['lamptech-gasfilled', 'patent-us1180159a'],
   },
   {
     index: 1,
@@ -361,15 +416,15 @@ export const LANGMUIR_BUILD_STEPS: LangmuirBuildStep[] = [
     code: 'STEM',
     title: 'Flare the stem',
     description:
-      'A glass flare foot is blown around the lead-in wires; a column and anchor plate carry two slim supports — the drawn wire needs far less hardware than the brittle rods ever did.',
-    sourceRefs: ['lamptech-gasfilled'],
+      'A glass flare foot is blown around the lead-in wires; a column and anchor plate carry two slim supports, and a thin mica baffle is set above the press to deflect the rising hot gas — the drawn wire needs far less hardware than the brittle rods ever did.',
+    sourceRefs: ['lamptech-gasfilled', 'patent-us1180159a'],
   },
   {
     index: 4,
     code: 'MOUNT',
     title: 'Mount the filament',
     description:
-      'The coil\'s ends are clamped to the supports and the lead-ins. Centering matters: in a gas-filled lamp the filament must sit where convection works for it.',
+      'The coil’s ends are clamped to the supports and the lead-ins, LOW in the globe. Centering matters: in a gas-filled lamp the filament must sit where convection works for it.',
     sourceRefs: ['lamptech-gasfilled'],
   },
   {
@@ -383,18 +438,18 @@ export const LANGMUIR_BUILD_STEPS: LangmuirBuildStep[] = [
   {
     index: 6,
     code: 'EXHAUST',
-    title: 'Pump out the air',
+    title: 'Pump out the air — while heating the glass',
     description:
-      'The bulb is evacuated through the tip — the same first act every lamp since Edison has needed. Now the story diverges from the vacuum lamp.',
-    sourceRefs: ['aip-langmuir'],
+      'The bulb is evacuated through the tip while it is warmed, as Langmuir’s patent specifies, to drive off adsorbed gases and water vapor — a trace of either ruins a tungsten filament.',
+    sourceRefs: ['patent-us1180159a', 'aip-langmuir'],
   },
   {
     index: 7,
     code: 'FILL',
-    title: 'Flush and fill with nitrogen',
+    title: 'Flush and fill with purified, dry nitrogen',
     description:
-      'Nitrogen is let in and pumped out again to flush the leftovers, then filled to pressure. The tip is fused shut — the vacuum lamp\'s ending, now the gas lamp\'s beginning.',
-    sourceRefs: ['aip-langmuir', 'lamptech-gasfilled'],
+      'Nitrogen that has passed over heated copper turnings and drying stages is let in and pumped out again to flush the leftovers, then filled to pressure. The tip is fused shut — the vacuum lamp’s ending, now the gas lamp’s beginning.',
+    sourceRefs: ['patent-us1180159a', 'lamptech-gasfilled'],
   },
   {
     index: 8,
@@ -429,25 +484,40 @@ export const LANGMUIR_NOTEBOOK = {
     'The laboratory is shown as the GE Research Laboratory, Schenectady — founded 1900, the first industrial laboratory of its kind in the United States. Room details are reconstructions of the TYPE of research space, not the documented surviving room.',
   patents: [
     {
-      title: 'Gas-filled incandescent lamp (1913)',
+      title: 'U.S. patent 1,180,159 — Incandescent Electric Lamp (Langmuir)',
       detail:
-        'Langmuir\'s nitrogen-filled lamp work was patented by General Electric in 1913. This era carries the documented PRINCIPLE (inert fill + coiled filament); no patent number is quoted in copy to avoid inventing a citation.',
-      refs: ['aip-langmuir', 'lamptech-gasfilled'],
+        'Filed April 1913 (sources record April 9 / April 19), granted April 18, 1916, assigned to General Electric. Specifies a concentrated, coiled tungsten filament in carefully purified, dry nitrogen or argon under pressure; heating the bulb during prolonged exhaust; filling the cooled bulb; tipping off. Both gases are named in the 1913 filing.',
+      refs: ['patent-us1180159a'],
+    },
+    {
+      title: 'U.S. patent 1,082,933 — Tungsten and method of making the same (Coolidge)',
+      detail:
+        'Filed June 19, 1912, granted December 30, 1913. Ductile tungsten by swaging a sintered ingot and hot-drawing through diamond dies — the enabling material for the coiled filament (process developed 1908–1910).',
+      refs: ['patent-us1082933a', 'si-coolidge-bio'],
+    },
+    {
+      title: 'Langmuir & J. A. Orange, “Tungsten Lamps of High Efficiency” (AIEE, October 1913)',
+      detail:
+        'The heat-loss measurements behind the gas-filled lamp and the reported ≈ 0.5 watts per mean horizontal candle on large nitrogen-filled lamps — the period benchmark quoted in this era.',
+      refs: ['langmuir-orange-1913'],
     },
   ],
   manufacturing:
-    'Documented route: blow the envelope → drawn ductile tungsten wire → wind a single helix → flare the stem and mount → seal → exhaust → flush and FILL with nitrogen → fuse the tip → burn test. The 3D sequence in this laboratory is a SIMPLIFIED RECONSTRUCTION of that documented fill-cycle: it must not be read as the single recipe every 1913 lamp followed.',
+    'Documented route: blow the spherical long-neck envelope → drawn ductile tungsten wire → wind a single helix → flare the stem with its mica baffle → mount the coil low in the globe → seal → exhaust while heating → flush and FILL with purified, dry nitrogen → fuse the tip → burn test. The 3D sequence in this laboratory is a SIMPLIFIED RECONSTRUCTION of that documented fill-cycle: it must not be read as the single recipe every 1913 lamp followed. The first commercial Mazda "C" lamps of late 1913 were 750 W and 1,000 W nitrogen-filled sizes; 100–500 W and argon–nitrogen mixtures followed in 1914–1915.',
   terminology: [
     { term: 'Gas-filled lamp', meaning: 'A lamp whose bulb contains a measured fill of inert gas rather than a vacuum — the 1913 turn.' },
+    { term: 'Mazda "C"', meaning: 'GE’s trade designation for the gas-filled coiled-filament lamp: 750 W and 1,000 W nitrogen-filled sizes from late 1913, 100–500 W and argon–nitrogen mixtures from 1914–1915.' },
+    { term: 'Watts per candle', meaning: 'The period’s efficacy unit. Langmuir and Orange reported about 0.5 W per mean horizontal candle for large nitrogen-filled lamps in October 1913 — roughly half a vacuum tungsten lamp’s consumption per candle.' },
     { term: 'Conduction / convection loss', meaning: 'Heat the gas carries away from the filament. Langmuir measured it; coiling the filament minimizes it.' },
     { term: 'Blackening', meaning: 'The brown tungsten film evaporated metal deposits on the inside of the glass — the visible symptom of a lamp dying.' },
     { term: 'Coiled filament', meaning: 'A single helix of drawn wire. The coiled-COIL (a helix of helix) is a 1930s refinement — never shown here.' },
-    { term: 'Nitrogen fill', meaning: 'The 1913 fill gas. Cheap argon arrived in the 1920s; argon-filled lamps are a LATER development in this story.' },
+    { term: 'Nitrogen fill', meaning: 'The 1913 commercial fill gas. The April 1913 patent also names argon; argon–nitrogen mixtures reached 100–500 W Mazda C production in 1914–1915.' },
+    { term: 'Mica baffle', meaning: 'A thin sheet-mica disc above the stem that deflects the rising hot gas away from the stem seal and base on the high-wattage nitrogen lamps.' },
   ],
   uncertainties: [
-    'No exact electrical rating is claimed for the 1913 lamp; every voltage/current/efficacy figure in the experiment panels is an educational model calibrated to qualitative history.',
-    'The laboratory is an evidence-based reconstruction of the TYPE of research room the work required — not a documented surviving room.',
-    'Langmuir\'s exact test-lamp geometry is not drawn from a specific surviving object; the single-helix coil follows the documented principle.',
+    'No exact bench voltage or current is claimed for the 1913 laboratory lamp; every voltage/current/efficacy figure in the experiment panels is an educational model calibrated to qualitative history. The only ratings quoted are the documented late-1913 Mazda C sizes (750 W / 1,000 W) and Langmuir & Orange’s ≈ 0.5 W per mean horizontal candle.',
+    'The laboratory is an evidence-based reconstruction of the TYPE of research room the work required inside the Schenectady Works — not a documented surviving room. Exact 1913 building numbers and floor plans remain a gap in the open records.',
+    'Langmuir’s exact test-lamp geometry is not drawn from a specific surviving object; the spherical long-neck globe, low single-helix coil and mica baffle follow the documented Mazda C type.',
     'Commercial gas-filled lamps reached the market over several years; this era centers on the 1913 breakthrough without implying instant production.',
   ],
 } as const

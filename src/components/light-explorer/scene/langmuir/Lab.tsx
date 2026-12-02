@@ -3,13 +3,21 @@
 /**
  * LangmuirWorkshop — the 1913 environment composition. Stations:
  *   center  — test bench + hero gas-filled lamp
- *   left    — gas station (nitrogen cylinder, manometer, pump)
- *   right   — comparison rack (aged bulbs, life-test rack)
+ *   left    — gas station (nitrogen cylinder, manometer, pump) + the
+ *             vacuum bench: McLeod gauge, liquid-air cold trap, heated
+ *             copper-turnings O₂ scrubber (Phase C apparatus)
+ *   right   — comparison rack (aged vacuum Mazda B vs clear nitrogen
+ *             Mazda C, life-test rack)
  *   back    — plotting desk under the measured curves
- * Reuses the Budapest workshop's bench and a few atmosphere props —
- * same period, different room.
+ * The room shell (Room.tsx) is the Schenectady research-lab room; the
+ * period bench and atmosphere props are shared with the 1904 workshop.
+ * The 1900–1950 Archive Corner is taught in the notebook dialog here and
+ * as the walk-up exhibit wall in the campus lab wing (SchenectadyScene);
+ * items dated after 1914 appear ONLY there, labeled as archive entries.
  */
 
+import { useExplorer } from '@/lib/explorer-store'
+import { CopperScrubber, LiquidAirTrap, MazdaComparisonRack, McLeodGauge } from '../schenectady/Apparatus'
 import { Bench } from '../tungsten/workshop/Bench'
 import {
   Floor,
@@ -42,6 +50,8 @@ import LangmuirDressing from './Dressing'
 export { LabLights, SceneSky } from './LabLights'
 
 export default function LangmuirWorkshop({ incandescent = false }: { incandescent?: boolean }) {
+  // the Mazda C on the comparison rack burns with the visitor's circuit
+  const powered = useExplorer((s) => s.powered && !s.broken)
   return (
     <group>
       <Floor />
@@ -50,6 +60,17 @@ export default function LangmuirWorkshop({ incandescent = false }: { incandescen
       <LightShaft />
       <SceneLabel incandescent={incandescent} />
       {!incandescent && <CurvesChart />}
+      {/* Vacuum bench (back-left corner, beside the gas station's cylinder):
+          McLeod gauge, liquid-air cold trap, heated copper-turnings O₂ scrubber.
+          Educational models — scales are painted, the mercury is static. */}
+      {!incandescent && (
+        <group name="1913 vacuum & gas apparatus (educational models)">
+          <Bench position={[-4.5, 0, -2.95]} w={1.4} d={0.7} />
+          <McLeodGauge position={[-5.0, 1.0, -2.99]} />
+          <LiquidAirTrap position={[-4.5, 1.0, -2.95]} />
+          <CopperScrubber position={[-4.02, 1.0, -2.93]} />
+        </group>
+      )}
       {/* Station E — test bench (hero) */}
       <Bench position={[0, 0, 0.35]} w={2.6} d={1.1} />
       <LampHolder />
@@ -68,6 +89,8 @@ export default function LangmuirWorkshop({ incandescent = false }: { incandescen
       <Bench position={[2.85, 0, -0.45]} rotation={-0.35} w={2.2} d={0.95} />
       <group position={[2.85, 0, -0.45]} rotation={[0, -0.35, 0]}>
         <CompareBench incandescent={incandescent} />
+        {/* Mazda B (vacuum, blackened) vs Mazda C (nitrogen, clear) — the C burns with the circuit */}
+        {!incandescent && <MazdaComparisonRack position={[0.62, 1.0, 0.1]} rotation={-0.25} night={powered} />}
       </group>
       {/* Station D — winding bench (front left): the coil-winding
           station the optional winding challenge plays on */}
