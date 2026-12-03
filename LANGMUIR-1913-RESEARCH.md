@@ -1,6 +1,6 @@
 # 1913 Langmuir Era — Historical Research and Upgrade Plan
 
-**Purpose:** Establish a source-verified historical baseline for Light Explorer’s **1913 Gas-Filled Lamp** era (*GE Research Laboratory, Schenectady, New York*) and define the site/campus upgrade plan combining the **1909–1916 gas-filled lamp work** with the **1900–1950 Schenectady Research Laboratory** institutional story. Every architectural, technical, and chronological claim is tagged with its evidence class so design never presents an estimate or later building as a measured 1913 fact.
+**Purpose:** Establish a source-verified historical baseline for Light Explorer’s **1913 Gas-Filled Lamp** era (*GE Research Laboratory, Schenectady, New York*) and define the site/campus upgrade plan combining the **1909–1916 gas-filled lamp work** with the **1900–1955 Schenectady Research Laboratory** institutional story. Every architectural, technical, and chronological claim is tagged with its evidence class so design never presents an estimate or later building as a measured 1913 fact.
 
 ---
 
@@ -13,28 +13,29 @@ Track evidence **per claim** (existence, function, date, dimensions, placement, 
 
 ---
 
-## 2. Site & Building History (Schenectady Works, 1900–1950)
+## 2. Site & Building History (Schenectady Works, 1900–1955)
 
-Unlike Edison’s 1879 Menlo Park complex (reconstructed at Greenfield Village and surveyed by the NPS/HABS with measured building dimensions such as `100 × 25 ft`), the **GE Research Laboratory** was embedded inside a massive active industrial complex (**Schenectady Works, 1 River Road**, originating from the 1886 Edison Machine Works, growing past **200+ buildings** at its peak with an internal plant railway connecting to NYC/ALCO).
+The GE Research Laboratory began in Steinmetz’s carriage barn at **233 Liberty Street** in 1900. After the barn burned in 1901, the work moved to the GE Schenectady Works. A GE account published in 1945 says the laboratory moved to a new brick building in 1914; the NPS later identifies Building 5 as the oldest extant research laboratory building. Those records make Building 5 a plausible match for the 1914 move, but do not explicitly equate the two. The 1907 panorama documents the industrial setting, not the exact location or layout of Langmuir’s 1913 workspace.
 
 ### Building Chronology (Crucial Anachronism Guardrails)
 
 | Year / Phase | Building / Place | Evidence & Historical Status | What This Means for a 1913 Scene |
 | --- | --- | --- | --- |
 | **1900** | Charles P. Steinmetz’s barn / carriage house (233 Liberty St., Schenectady) | **DOCUMENTED** founding site. Destroyed by fire in **February 1901**. | Pre-1913 origin story only; not the 1913 lab. |
-| **1901–1913** | Early spaces inside the **GE Schenectady Works** main plant | **DOCUMENTED** move into the main factory complex after the Feb 1901 barn fire under founding director **Willis R. Whitney** (director 1900–1932). Multi-story brick factory architecture along River Road with tall multi-pane daylight windows, heavy framing, and plant rail tracks (`2007661113` LoC 1907 panorama). | **This is the actual 1913 working period.** Exact building numbers and room floor-plans inside the 1913 plant spaces are a **MISSING / GAP** in the open sources reviewed so far. |
-| **1914** | **Building 5** (Schenectady Works) | **DOCUMENTED** in `NRHP #75001227` ([NPGallery Asset Detail](https://npgallery.nps.gov/AssetDetail/NRIS/75001227)) as the **oldest extant** GE Research Laboratory building — confirmed in the NPS Property Photograph Form (`circa 1965` GE photo) as a **7-story red-brick** industrial block over a raised basement, **6 brick-pilaster bays wide** across the front (**12 tall multi-pane windows per floor**), ~**6 structural bays deep**, with stone/light cornice bands above the 6th floor and flat parapet roof, plus a 1-story hipped-roof brick gatehouse beside its front courtyard. Multiple NPS/history records date Building 5’s completion/research occupation to **1914**. | **Borderline / Post-1913 caution:** Because Langmuir filed his gas-filled lamp patent in **April 1913** and shipped the first Mazda C in **late 1913**, Building 5 was either under construction or occupied just afterward (**1914**). Modeling a 7-story, `6 × 6` bay brick Building 5 type for 1913 must be tagged **PHOTO-PROPORTIONED / 1914 EXPANSION** unless exact 1913 occupancy & dimensions are traced from Sanborn/miSci records. |
+| **1901–1913** | Research spaces inside the **GE Schenectady Works** | Institutional histories place the research laboratory at the works after the barn fire. The LoC 1907 panorama shows the large industrial setting and railroad, but does not identify the research rooms or a particular building. | This is the working period for Langmuir’s lamp research. The 1913 building number, room plan, and exact appearance remain **MISSING / GAP**. |
+| **1914** | New brick research building; likely **Building 5** | A 1945 GE account dates the laboratory’s move to a new brick structure to 1914. An NPS circa-1965 property photograph labels Building 5 the oldest extant research laboratory building. The photograph can guide a broad visual reconstruction; its apparent story and window-bay counts are visual estimates, not measured 1914 specifications. The link between the 1914 move and Building 5 is plausible, not explicit in the cited records. | **Do not place Building 5 in a scene dated strictly 1913.** If used for a 1914 scene, mark dimensions and room placement as reconstructed. |
 | **1922–1925** | **Building 36** (WGY radio 1922, labeled "Laboratory" on plant maps) & **Building 37** (built **1925**, iconic 36-ft rooftop GE monogram lit May 1926) | **DOCUMENTED** post-1913 structures (`NRHP #75001227`). Research occupied Building 37 from **1925 to 1950**. | **MUST EXCLUDE from 1913.** Putting Building 37 or its rooftop meatball sign in a 1913 scene would be a 12–13 year anachronism. |
-| **1950** | Niskayuna, NY Research Campus | **DOCUMENTED** postwar move out of downtown Schenectady. | Out of scope for 1913. |
+| **1950–1955** | Niskayuna, NY Research Campus | GE dates the opening of the current campus to **October 1, 1950**; some local histories date the completed move to **1955**. Treat the opening and full relocation as separate milestones. | Out of scope for 1913. |
 
 ### Where Actual Dimensions Stand After Checking NRHP `#75001227` & Sanborn
-1. **Official NRHP / NHL Nomination Form `#75001227` (checked directly via NPGallery PDFs):**
-   - **Nomination text (6 pp., March 1975, James Sheire / NPS Historic Sites Survey):** Lists three intact GE Research Laboratory structures (Building 5 & Building 37 at the main plant, plus the later Niskayuna facility). **Item 10 (*Geographical Data*) leaves acreage, UTM references, and verbal boundary dimensions blank** — so the official 1975 NRHP filing does **not** supply `L × W` measurements in feet or meters (`42°48'38.78"N, 73°57'5.67"W` via Wikipedia NRHP coordinates).
-   - **Property Photograph Form (3 pp., circa 1965 GE front elevation photo):** Supplies verified **bay & story counts** (`7` stories, `6` paired-window front bays = `12` windows wide, ~`6` deep for **Building 5**; `5` stories for **Building 37**; note the enclosed skybridge connecting Building 5 to Building 37 is post-1925).
-2. **1900 & 1921 Sanborn Fire Insurance Maps of Schenectady, NY (`loc.gov` — checked directly):**
+1. **Official NRHP / NHL nomination `#75001227`:**
+   - The 1975 NPS nomination has six pages. Its *Geographical Data* fields for acreage, UTM references, and verbal boundary description are blank; it gives no `L × W` building measurements.
+   - The separate NPS property-photograph form identifies the circa-1965 image as the front elevations of Buildings 5 and 37 and calls Building 5 the oldest extant research laboratory. Story/window counts inferred from that photograph are approximate; it does not provide a measured facade, depth, or floor plan.
+2. **Sanborn Fire Insurance Maps of Schenectady (`loc.gov`):**
    - **1900 atlas (`43` sheets, `Scale 50 ft. to an inch`, Key Map & Sheet 41 inspected):** Shows the real site boundaries around the plant (`River Road`, `Erie Canal`, `Mill Lane`, `D. & H. C. Co. R.R.`, `N.Y.C. & H.R.R.R.`, `Kruesi Ave.`), but the gated GE compound itself is enclosed by a **`HIGH FENCE`** and left blank as **`GROUNDS OF THE GENERAL ELECTRIC CO.`** with zero interior building footprints mapped (and `1900` predates Building 5 anyway).
-   - **Feb 1921 atlas (`5` sheets):** Listed on `loc.gov` as **"Not available online"** (copyright/rights digitization restriction).
-   - **Conclusion:** Lock **Path 2 (Section 9)** — build from the verified **NPS NRHP `#75001227` elevation photo** (`7` stories, `6 × 6` bays, `12` windows wide, parapet + cornices + brick gatehouse) + **1900 Key Map / Sheet 41 street & rail geography** (`High Fence`, `River Road` / rail spur), while labeling exact linear dimensions as **Photo-proportioned reconstruction** in Campus Records unless physical **miSci** archives are consulted later.
+   - A **1914 Schenectady atlas is digitized at the Library of Congress** (126 images) and should be inspected before finalizing the site reconstruction. A later NPS nomination for GE Building 32 says the main GE campus buildings were no longer shown on Sanborn maps after 1894, so do not assume the 1914 atlas provides Building 5’s footprint.
+   - The 1921 record mentioned in earlier notes is not needed to establish the 1913/1914 building footprint. Keep exact dimensions and room layouts **MISSING / GAP** unless a primary plan or map actually shows them.
+   - **Conclusion:** Use the 1907 panorama and NPS photograph only as broad visual references, and use the 1900 map for surrounding streets/rail geography. Keep a Building 5 reconstruction explicitly photo-proportioned and date it 1914 or later.
 
 ---
 
@@ -42,7 +43,7 @@ Unlike Edison’s 1879 Menlo Park complex (reconstructed at Greenfield Village a
 
 A common misconception is conflating GE’s **Schenectady Research Laboratory** with mass lamp factories:
 - **Schenectady, NY (GE Research Laboratory):** Scientific investigation, filament evaporation/heat-loss physics, gas purification, glass-apparatus blowing, and pilot/prototype lamps.
-- **Harrison, NJ (*Edison Lamp Works*) & Cleveland, OH (*Nela Park / National Lamp Works*, opened April 18, 1913):** Commercial incandescent lamp manufacturing centers where **Mazda Type "C"** production ramped up in late 1913–1915.
+- **Harrison, NJ (*Edison Lamp Works*) & Cleveland, OH (*Nela Park*, GE Lighting headquarters from April 18, 1913):** Commercial incandescent lamp manufacturing centers associated with **Mazda Type "C"** production from 1913 onward.
 - **Implication for the game:** A 1913 Schenectady workshop should look like an **industrial research laboratory and prototype glass/wire shop**, not a commercial mass-assembly line from a later decade.
 
 ---
@@ -52,79 +53,85 @@ A common misconception is conflating GE’s **Schenectady Research Laboratory** 
 | Date | Event / Artifact | Evidence Class & Details |
 | --- | --- | --- |
 | **1909** | **Irving Langmuir** joins GE Research Lab | **DOCUMENTED.** Physical chemist hired by Willis Whitney; initially studied hot tungsten wires in vacuum and low-pressure gases rather than immediately setting out to invent a new lamp. |
-| **1908–1912 / Dec 30, 1913** | **William D. Coolidge** ductile drawn tungsten (`US 1,082,933`) | **DOCUMENTED.** Process developed ~1908–1910; **US Patent 1,082,933** filed **June 19, 1912** and granted **December 30, 1913**. Enabled swaging sintered tungsten ingots and hot-drawing wire through diamond dies — the physical prerequisite that allowed Langmuir to wind tight helical coils instead of using brittle Just–Hanaman rods. |
-| **April 1913** | **Langmuir gas-filled lamp patent** (`US 1,180,159`) | **DOCUMENTED.** *Incandescent Electric Lamp*, filed **April 1913** (sources record April 9 / April 19, 1913), granted **April 18, 1916**, assigned to General Electric. Specifies a tungsten filament (concentrated/coiled) in **carefully purified, dry nitrogen or argon** under pressure to retard evaporation and blackening. |
+| **1910–Dec 30, 1913** | **William D. Coolidge** ductile drawn tungsten (`US 1,082,933`) | **DOCUMENTED.** Coolidge’s patent refers to earlier applications from 1910; **US Patent 1,082,933** was filed **June 19, 1912** and granted **December 30, 1913**. It documents swaging sintered tungsten and drawing ductile wire. This supplied useful filament stock; it does not establish that Coolidge or Langmuir invented wire coiling. |
+| **April 19, 1913** | **Langmuir gas-filled lamp patent** (`US 1,180,159`) | **DOCUMENTED.** *Incandescent Electric Lamp*, filed **April 19, 1913**, granted **April 18, 1916**, assigned to General Electric. The worked example and several claims specify carefully dried, purified nitrogen; the specification also names argon and mercury vapor as possible alternatives. This patent disclosure does not establish that commercial Mazda C lamps used argon in 1913. |
 | **October 1913** | **Langmuir & J. A. Orange** AIEE paper (*Tungsten Lamps of High Efficiency*) | **DOCUMENTED.** Presents Langmuir’s convection/conduction boundary-layer heat-loss measurements and shows why thick or tightly coiled tungsten wires offset conductive gas heat loss, dropping specific consumption down to roughly **0.5 watts per mean horizontal candle** on large lamps (about half the power per candle of vacuum tungsten lamps). |
-| **Late 1913** | First commercial **GE Mazda "C"** lamps | **DOCUMENTED.** Launched in high-wattage street/commercial sizes (**750 W and 1,000 W**), using **nitrogen** fill in large **spherical glass globes** with a long tubular neck (and a mica heat-deflecting baffle to protect the stem/base from rising hot convection currents) and a concentrated V/helical coil filament. |
-| **1914–1915** | Commercial scaling to **100–500 W** & **argon–nitrogen** mixtures | **DOCUMENTED.** 500 W / 400 W (mid-1914), 200 W / 300 W (late 1914), and 100 W (1915), transitioning from spherical bulbs to pear-shaped PS bulbs and adopting **argon** (lower thermal conductivity) mixed with roughly **~15% nitrogen** (to suppress internal arcing), enabled by Linde/Claude cryogenic air separation. |
-| **1932** | **Nobel Prize in Chemistry** awarded to Irving Langmuir | **DOCUMENTED.** For discoveries in surface chemistry that grew directly out of his lamp and thermionic filament work; first industrial laboratory scientist to win. |
+| **1913** | First commercial **GE Mazda "C"** lamps | **DOCUMENTED.** The first marketed gas-filled Mazda C lamps were **750 W and 1,000 W** nitrogen-filled lamps. Period literature describes the initial form as spherical; Langmuir’s patent also illustrates other possible bulb shapes. Do not add the mica disk to a 1913 model without dating it as a later refinement. |
+| **1914–1917** | Commercial expansion of nitrogen-filled Mazda C sizes | **DOCUMENTED.** Smaller ratings followed the original 750/1,000 W lamps; a 1949 industry history says nitrogen-filled types down to 200 W appeared by 1914 and dates the 100 W gas-filled lamp to 1917. A 1916 GE catalogue documents the expanding Mazda C range. Avoid claiming that argon mixtures were a 1914–1915 commercial rollout. |
+| **c. 1918 onward** | Commercial argon–nitrogen fills | **DOCUMENTED by industry history.** Argon was disclosed as an option in Langmuir’s 1913 patent, but was reportedly unavailable in commercial quantities in the United States during the original work. GE used imported argon before World War I; the 1949 industry history dates wider commercial availability and replacement of nitrogen to around 1918. Nitrogen was retained in the mixture to reduce arcing. |
+| **1932** | **Nobel Prize in Chemistry** awarded to Irving Langmuir | **DOCUMENTED.** Awarded for discoveries in surface chemistry. Langmuir’s earlier GE work included lamp gases and hot tungsten filaments; the Nobel recognition should not be described as a prize specifically for the gas-filled lamp. |
 | **1930s (`1936`)** | Coiled-coil (double-helix) household incandescent | **DOCUMENTED.** Later refinement (`1936` era in Light Explorer); strictly excluded from 1913 hardware. |
 
 ---
 
 ## 5. Documented 1913 Apparatus & Scientific Instruments
 
-These laboratory instruments and lamp components are directly supported by Langmuir’s 1913 papers, patents, and Nobel lecture:
+The apparatus claims below draw on Langmuir’s 1913 papers and patent. His 1932 Nobel lecture gives broader context, not direct evidence for the specific 1913 apparatus:
 
 1. **Gas-Handling & High-Vacuum Glass Bench**
-   - **McLeod mercury gauge:** Standard 1913 low-pressure gauge measuring down to $10^{-6}\text{–}10^{-8}\text{ atm}$ to track residual gas and clean-up.
-   - **Liquid-air cryogenic cold trap:** Condensed mercury vapor, water vapor, and condensable gases out of the vacuum manifold before gas admission.
-   - **Copper-turnings purification furnace:** Heated copper scrubbed trace oxygen ($2\text{Cu} + \text{O}_2 \rightarrow 2\text{CuO}$) from commercial nitrogen cylinders alongside drying stages, because Langmuir found even tiny traces of water vapor or oxygen ruined tungsten filaments via the "water cycle."
+   - **McLeod mercury gauge:** Langmuir’s 1913 paper reports about `0.001 mm Hg` for ordinary mechanical pumping and lower readings in special experiments. Do not assign a generic `10⁻⁶–10⁻⁸ atm` instrument range without a source for the specific gauge.
+   - **Liquid-air cold trap:** In special exhaust experiments, Langmuir placed a trap between lamp and pump to remove mercury vapor, water vapor, and carbon dioxide. This documents an evacuation setup, not a nitrogen purifier.
+   - **Dry nitrogen and heated exhaust:** Langmuir’s patent describes drying the gas over phosphorus pentoxide and heating the bulb during prolonged evacuation to remove water vapor from the glass. The cited patent/papers do not document the proposed copper-turnings oxygen scrubber in this lamp apparatus; leave that prop out or mark it as an unverified reconstruction.
+   - **Water-vapor chemistry:** Langmuir identified water vapor as the residual gas that causes perceptible blackening through the tungsten/water/hydrogen cycle. He reported oxygen reacting with tungsten to form a light-colored oxide, without perceptible bulb blackening on its own. Do not attribute the water cycle to oxygen alone.
 2. **1913 Mazda C Prototype / Early Commercial Lamp Geometry**
-   - **Large spherical envelope with elongated neck:** Accommodated rising hot nitrogen convection currents above the concentrated filament so blackening traces settled harmlessly high in the neck rather than on the lower light-emitting wall.
-   - **Mica baffle / long tungsten lead wires:** Held the concentrated single-helix filament lower in the globe and deflected upward heat from the stem seal.
-   - **Single-helix coiled ductile tungsten filament:** Tightly wound on a mandrel so a thin stationary film ("Langmuir sheath") of hot nitrogen insulated the coil like a thick solid cylinder.
-3. **Testing & Measurement Racks**
-   - **100-hour / accelerated life-test racks:** Banks of glowing lamps running under metered voltage to measure evaporation vs. blackening.
-   - **Photometry & electrical bench:** Ammeter, voltmeter, wattage control, and lamp comparison against vacuum **Mazda B** reference bulbs (note period units: **watts per candle** alongside modeled lumens/watts).
+   - **Large spherical envelope with elongated neck:** Period industry history describes the early commercial Mazda C form this way, while Langmuir’s patent illustrates more than one possible bulb shape. Do not treat a patent drawing as proof of one universal production geometry or assign an undocumented purpose to the neck.
+   - **Mica baffle:** A later lamp refinement shown in historical accounts of the 1915 Mazda C; it is not described in Langmuir’s 1913 patent. Keep it out of a strictly 1913 lamp model unless new period evidence dates it earlier.
+   - **Single-helix coiled tungsten filament:** Langmuir’s patent and the 1913 lamp literature document coiled/helically wound forms. The surrounding stationary gas layer is sometimes called the “Langmuir sheath” in later explanations.
+3. **Testing & Measurement**
+   - Langmuir’s papers document lamp-life, electrical, photometric, and blackening measurements, including a reported life above 1,000 hours for high-efficiency lamps. The exact layout of a rack, a 100-hour schedule, and a Mazda B comparison bench are not established by the sources cited here; show these as reconstructed apparatus if used.
+   - Period efficacy is reported in **watts per candle**. The modeled instruments and room arrangement should not be presented as photographed or surveyed 1913 equipment.
 
 ---
 
 ## 6. Historical Gaps & Inaccuracies Found in Current Game Files
 
-Inspecting the repository against the research above revealed three concrete historical inaccuracies in the existing 1913 data, plus an architectural gap:
+The existing game-data audit remains useful, but its proposed historical correction also needs these updates:
 
-1. **Argon dating error (`"1920s"` vs. `1913 patent / 1914–1915 rollout`):**
+1. **Argon dating error (`"1920s"` vs. patent disclosure / c.1918 commercial use):**
    - [src/data/langmuir-era.ts](file:///home/ali-gohar/light-explorer/src/data/langmuir-era.ts) (lines 15–16, 108, 311, 445) and [src/data/sources.ts](file:///home/ali-gohar/light-explorer/src/data/sources.ts) (line 191) currently state that *"argon-filled lamps are a 1920s development"* and *"Cheap argon came in the 1920s"*.
-   - **Correction needed:** `US 1,180,159` (filed **April 1913**) explicitly covered both nitrogen and argon; **late 1913** commercial Mazda C lamps (`750–1000 W`) launched with **nitrogen**, and **argon–nitrogen** mixtures entered commercial `100–500 W` Mazda C production starting in **1914–1915** via Linde/Claude cryogenic air separation.
+   - **Correction needed:** `US 1,180,159` (filed **April 19, 1913**) used dry nitrogen in its worked example and disclosed argon as an alternative. The first commercial `750–1,000 W` Mazda C lamps used nitrogen. A 1949 industry history dates wider commercial argon availability to about **1918**; it does not support a 1914–1915 argon–nitrogen rollout or the proposed Linde/Claude explanation for that date.
 2. **Patent date & missing patent number:**
    - [src/data/langmuir-era.ts](file:///home/ali-gohar/light-explorer/src/data/langmuir-era.ts#L430-L436) states *"patented by General Electric in 1913"* and omits the number (*"no patent number is quoted in copy"*).
-   - **Correction needed:** Cite **US Patent 1,180,159** (**filed April 1913, granted April 18, 1916**) and Coolidge’s **US Patent 1,082,933** (**filed June 19, 1912, granted December 30, 1913**).
+   - **Correction needed:** Cite **US Patent 1,180,159** (**filed April 19, 1913; granted April 18, 1916**) and Coolidge’s **US Patent 1,082,933** (**filed June 19, 1912; granted December 30, 1913**). Distinguish filing from grant dates.
 3. **Missing high-wattage `1913` Mazda C identity:**
-   - [src/data/langmuir-era.ts](file:///home/ali-gohar/light-explorer/src/data/langmuir-era.ts#L448) states no rating context; while exact test-lamp voltage shouldn't be fabricated, the 1913 era should accurately explain that the **first commercial late-1913 Mazda C lamps** were **750 W and 1,000 W** nitrogen-filled units (~**0.5 W/candle** reported by Langmuir & Orange in October 1913), before household wattages followed in **1914–1915**.
+   - [src/data/langmuir-era.ts](file:///home/ali-gohar/light-explorer/src/data/langmuir-era.ts#L448) states no rating context; explain that the first commercial Mazda C lamps were **750 W and 1,000 W**, filled with nitrogen. Langmuir’s 1913 work reports practical lamps above 1,000 hours at about **0.5 W per candle**. Smaller gas-filled ratings appeared later; do not date argon mixtures to 1914–1915.
 4. **Architecture & site mismatch:**
    - The 1913 campus currently uses the generic 3-shed template in [campus-layout.ts](file:///home/ali-gohar/light-explorer/src/components/light-explorer/scene/edison/campus-layout.ts) and [Lab.tsx](file:///home/ali-gohar/light-explorer/src/components/light-explorer/scene/langmuir/Lab.tsx) explicitly reuses the 1904 Budapest room shell.
-   - Before planning any 1:1 building model, either retrieve **1914 Sanborn Map / NRHP `#75001227` dimensions** OR explicitly construct a period Schenectady brick industrial-plant laboratory building marked as **photo-proportioned reconstruction (`~1913 plant / 1914 Building 5 style`)** with every building/measurement classified by evidence tier.
+   - The 1914 Sanborn atlas is already digitized by the LOC, but its coverage of the GE works must be checked; a later NPS nomination says the main plant buildings were no longer shown on Sanborn maps after 1894. Before any 1:1 model, inspect the atlas and available archives. Otherwise use a generic period Schenectady works exterior and label it a **photo-proportioned reconstruction**. Do not call it Building 5 in a scene dated 1913.
 
 ---
 
 ## 7. Sources Reviewed
 
 - **Patents:**
-  - Irving Langmuir, *Incandescent Electric Lamp*, U.S. Patent **1,180,159** (filed April 1913; granted April 18, 1916), assigned to General Electric Co.
-  - William D. Coolidge, *Tungsten and method of making the same*, U.S. Patent **1,082,933** (filed June 19, 1912; granted December 30, 1913).
+  - Irving Langmuir, [*Incandescent Electric Lamp*, U.S. Patent 1,180,159](https://patents.google.com/patent/US1180159A/en) (filed April 19, 1913; granted April 18, 1916), assigned to General Electric Co.
+  - William D. Coolidge, [*Tungsten and method of making the same*, U.S. Patent 1,082,933](https://patents.google.com/patent/US1082933A/en) (filed June 19, 1912; granted December 30, 1913).
 - **1913–1932 Scientific Literature:**
-  - Irving Langmuir & J. A. Orange, *"Tungsten Lamps of High Efficiency"*, AIEE Transactions (October 1913).
+  - Irving Langmuir & J. A. Orange, [*Tungsten Lamps of High Efficiency*](https://ieeexplore.ieee.org/abstract/document/4765100), AIEE Transactions (presented October 1913); the 1913 paper reports lamps exceeding 1,000 hours at about 0.5 W/candle.
+  - Irving Langmuir, [*The Chemical Clean-Up of Nitrogen in a Tungsten Lamp*](https://doi.org/10.1021/ja02197a002), *Journal of the American Chemical Society* 35 (1913).
   - Irving Langmuir, *"The Effect of Space Charge and Residual Gases on Thermionic Currents in High Vacuum"*, Physical Review (1913).
-  - Nobel Foundation, Irving Langmuir Nobel Biography & 1932 Chemistry Prize records (`nobelprize.org`).
+  - [Nobel Foundation, Irving Langmuir’s 1932 Nobel lecture](https://www.nobelprize.org/prizes/chemistry/1932/langmuir/lecture/).
 - **Institutional & Archival Histories:**
-  - National Park Service / NRHP Reference **#75001227** (*General Electric Research Laboratory*, designated May 15, 1975).
-  - Library of Congress, *General Electric Company, Schenectady Works* panorama, ca. 1907 (`2007661113`), and **1914 Sanborn Fire Insurance Map Atlas for Schenectady, NY** (Geography & Map Division).
-  - Museum of Innovation and Science (**miSci**), Schenectady GE Research Laboratory Collection (via New York Heritage / archival index).
-  - American Institute of Physics (AIP), Center for History of Physics — Langmuir bibliography.
-  - Lamptech (*IN Gasfilled / Mazda C development history*, `lamptech.co.uk`) and Edison Tech Center (*Schenectady / Research Laboratory history*).
-  - Secondary historical works referenced in literature searches: Kendall Birr, *Pioneering in Industrial Research* (1957); George Wise, *Willis R. Whitney, General Electric, and the Origins of U.S. Industrial Research* (1985).
+  - [GE account of the laboratory’s move to a new brick building](https://iiif.library.cmu.edu/file/CTM_1945_010_001_10001945/CTM_1945_010_001_10001945.pdf#page=52) (1945), which dates the move to 1914.
+  - [NPS National Register nomination and property-photo records, #75001227](https://npgallery.nps.gov/AssetDetail/NRIS/75001227), designated May 15, 1975.
+  - Library of Congress, [1907 GE Schenectady Works panorama](https://www.loc.gov/item/2007661113/), and [1914 Sanborn atlas](https://www.loc.gov/item/sanborn06246_005/). The atlas is digitized; relevant sheet coverage remains to be checked.
+  - [miSci / General Electric, first GE Research Laboratory photograph](https://artsandculture.google.com/asset/first-ge-research-laboratory-1900-general-electric-company-and-charles-steinmetz/WQEHNBRGZEzD7Q), dated 1900; and [NPS Building 32 nomination](https://parks.ny.gov/documents/shpo/national-register/GEBuilding32SchenectadySchenectadyCounty.pdf) for the later Sanborn-coverage statement.
+  - [GE account of the Niskayuna laboratory opening](https://www.geaerospace.com/news/articles/ge-aerospace-research-center-celebrates-75-years-innovation) (October 1, 1950); [Edison Tech Center’s history](https://edisontechcenter.org/g-eresearch-lab/) dates the move to 1955. Distinguish campus opening from completed relocation.
+  - [GE account of GE Lighting’s move to Nela Park](https://www.ge.com/news/press-releases/ge-lighting-celebrates-100-years-innovation-nela-park-headquarters) (April 18, 1913).
+  - [Arthur A. Bright Jr., *The Electric-Lamp Industry* (1949)](https://homepages.hass.rpi.edu/simonk/pdf/bright1949.pdf), a secondary industry history used for the c.1918 argon supply and lamp-size chronology.
+  - **Smithsonian NMAH Artifact Photo Directly Inspected:** High-resolution photograph of **`nmah_995747`** (*Catalog `1992.0342.23`*, etched `NBS 9137`, press seal marked `100 V` `580`) — c. 1913–1914 GE **Mazda C** optical/gas-filled lamp showing a large clear spherical `G`-globe with straight cylindrical neck, **nickel/brass skirted medium screw base**, heavy V-angled internal lead struts braced midway to the central glass cane by lateral tie wires, and compact multi-segment **helical coiled tungsten filament** at the end button.
+  - Supplementary histories: Kendall Birr, *Pioneering in Industrial Research* (1957); George Wise, *Willis R. Whitney, General Electric, and the Origins of U.S. Industrial Research* (1985); Lamptech; Edison Tech Center.
 
 ---
 
 ## 8. Site & Era Scope Plan ("Including Both" Without Anachronism)
 
-Light Explorer can cover **both** the **1909–1916 Gas-Filled Lamp breakthrough** and the **1900–1950 GE Schenectady Research Laboratory story** using the repository’s two-tier pattern (matching [PLAN-1879-MENLO-PARK-CAMPUS.md](file:///home/ali-gohar/light-explorer/PLAN-1879-MENLO-PARK-CAMPUS.md) and the 1904 workshop’s 1910 ductile-tungsten corner):
+Light Explorer can cover **both** the **1909–1916 Gas-Filled Lamp breakthrough** and the **1900–1955 GE Schenectady Research Laboratory story** using the repository’s two-tier pattern (matching [PLAN-1879-MENLO-PARK-CAMPUS.md](file:///home/ali-gohar/light-explorer/PLAN-1879-MENLO-PARK-CAMPUS.md) and the 1904 workshop’s 1910 ductile-tungsten corner):
 
 | Layer | Timeline Span | What Lives Here | Evidence Discipline |
 | --- | --- | --- | --- |
-| **3D Walkable Campus & Lamp Job** | **1913–1914** snapshot | Schenectady Works brick research quarters & **Building 5** archetype, Glass & Exhaust Wing, Wire/Tool Shop, yard rail spur, outdoor **750 W / 1,000 W nitrogen Mazda C** demonstration pole, and Free Lab lamp bench. | **DOCUMENTED** physics & process; **APPROXIMATE / PHOTO-PROPORTIONED** brick buildings unless exact Sanborn dimensions are retrieved (and explicitly note Building 5’s 1914 date). **Exclude 1900 barn & 1925 Building 37 from outdoors.** |
-| **Inside Archive / Epilogue Corner** | **1900–1950** institution arc | Walk-up display / notebook corner inside the main lab covering **1900–1901** Steinmetz’s barn origin, **1914–1915** argon–nitrogen `100–500 W` rollout, **1925–1950** Building 37 & rooftop GE monogram history, Langmuir’s **1932** Nobel Prize, and the **1950** move to Niskayuna (`NRHP #75001227`). | **DOCUMENTED** timeline cards & plaques explicitly labeled **"Origin (1900–1901)"** or **"Later Lab History (1914–1950)"** so later architecture is taught without turning the 1913 yard into an anachronistic mashup. |
+| **3D Walkable Campus & Lamp Job** | A specific **1913** or **1914** snapshot | Use an undated/earlier Schenectady Works research setting for **1913**. Use the likely 1914 Building 5 only for a scene dated **1914 or later**. A 1913 nitrogen Mazda C exhibit may show the 750/1,000 W spherical form; keep later mica-disk refinements out. Any glass/wire/lab “wings” are functional teaching zones, not documented room assignments. | **DOCUMENTED** physics and product chronology; **APPROXIMATE / RECONSTRUCTED** site and rooms. The 1914 map must be checked for coverage before it is used for footprints. **Exclude the 1900 barn and 1925 Building 37 from a 1913 exterior.** |
+| **Inside Archive / Epilogue Corner** | **1900–1955** institution arc | Walk-up display / notebook corner covering **1900–1901** Steinmetz’s barn origin, the post-1913 Mazda C size expansion and c.1918 argon supply, **1925–1950** Building 37 & rooftop GE monogram history, Langmuir’s **1932** Nobel Prize, and the Niskayuna campus opening in **1950** (with completed relocation dated to 1955 by some local histories). | Label the barn, Building 37, later argon fills, and Niskayuna as dated archive entries so they do not appear as 1913 physical context. |
 | **Timeline Gateway Card** | **1913** (`1910s`) | Keeps its `1913` anchor on [src/data/eras.ts](file:///home/ali-gohar/light-explorer/src/data/eras.ts#L41-L54) so it never collides with **1904 Tungsten**, **1936 Coiled-Coil**, **1938 Fluorescent**, or **1959 Quartzline**. | Keeps one clear technological milestone per timeline card. |
 
 ---
@@ -133,35 +140,37 @@ Light Explorer can cover **both** the **1909–1916 Gas-Filled Lamp breakthrough
 
 ### Phase A — Historical Copy & Citation Fixes (Zero Layout Risk)
 1. **Fix argon & patent timeline in [src/data/langmuir-era.ts](file:///home/ali-gohar/light-explorer/src/data/langmuir-era.ts) and [src/data/sources.ts](file:///home/ali-gohar/light-explorer/src/data/sources.ts):**
-   - Replace *"argon fills are a 1920s development"* / *"Cheap argon came in the 1920s"* (lines 15–16, 108, 311, 445; `sources.ts` line 191) with accurate chronology: `US 1,180,159` (**filed April 1913, granted April 18, 1916**) names both nitrogen and argon; late-**1913** Mazda C (`750 W / 1,000 W`) launched with **nitrogen**, and **argon–nitrogen mixtures** (~85% Ar / ~15% N₂) rolled out commercially in **1914–1915** (`100–500 W`) as Linde/Claude air separation scaled.
-   - Add **US Patent `1,180,159`** (Langmuir, filed April 1913, granted April 18, 1916) and **US Patent `1,082,933`** (Coolidge, filed June 19, 1912, granted Dec 30, 1913), plus the October 1913 Langmuir & J. A. Orange AIEE benchmark (`~0.5 W/candle`).
-   - Add an **evidence ledger** summarizing the `1900–1950` Schenectady Research Laboratory chronology so campus notebooks and UI cards match Section 2.
+   - Replace *"argon fills are a 1920s development"* / *"Cheap argon came in the 1920s"* (lines 15–16, 108, 311, 445; `sources.ts` line 191) with: Langmuir’s April 19, 1913 patent uses dry nitrogen in its example and lists argon as an alternative; the first 750/1,000 W Mazda C lamps used nitrogen; commercial argon use expanded around **1918**. Do not claim a 1914–1915 argon–nitrogen rollout without a dated GE catalogue or lamp specification.
+   - Add **US Patent `1,180,159`** (Langmuir, filed April 19, 1913, granted April 18, 1916) and **US Patent `1,082,933`** (Coolidge, filed June 19, 1912, granted December 30, 1913), plus the October 1913 Langmuir & J. A. Orange AIEE benchmark (`~0.5 W/candle`).
+   - Add an **evidence ledger** summarizing the `1900–1955` Schenectady Research Laboratory chronology so campus notebooks and UI cards match Section 2.
 
-### Phase B — Building Size Verification Gate (Before Exact 1:1 Modeling)
-- Right now, [CampusScene.tsx](file:///home/ali-gohar/light-explorer/src/components/light-explorer/scene/edison/CampusScene.tsx) already gives `era === 'langmuir'` brick walls, industrial multi-pane windows, parapet trim, and painted masonry interiors (`12 × 12 m` footprints, `5.6 m` lab / `4.28 m` shop / `3.8 m` glass height) shared with [campus-layout.ts](file:///home/ali-gohar/light-explorer/src/components/light-explorer/scene/edison/campus-layout.ts).
-- **Before changing building footprints to match real-world feet/meters:**
-  - **Path 1 (True measured footprint):** Inspect the **1914 Schenectady Sanborn Fire Insurance Map** sheets (Library of Congress) or **NRHP `#75001227`** architectural text to lock actual Building 5 / Schenectady Works `L × W` and story heights (`w`, `d`, `floors`), matching Menlo Park’s [menlo-layout.ts](file:///home/ali-gohar/light-explorer/src/components/light-explorer/scene/menlo/menlo-layout.ts) evidence table.
-  - **Path 2 (Photo-proportioned reconstruction if exact footprints remain unverified):** Model a taller multi-story red-brick **Building 5 / Schenectady Works** facade (multi-floor daylight window bays, brick parapet, plant rail track outside the yard, taller masonry research bay interior instead of reusing Budapest’s workshop shell in [Lab.tsx](file:///home/ali-gohar/light-explorer/src/components/light-explorer/scene/langmuir/Lab.tsx)), and mark every linear dimension as **Photo-proportioned reconstruction** in Campus Records—never as a surveyed measurement.
+### Phase B — Unified Campus Architecture & Historical 3D Placement (No Separate Free Lab Swap)
+- **Building Strategy (photo-proportioned reconstruction):** NPS records support a circa-1965 visual reference for Building 5, not verified bay counts or 1913 dimensions. The 1914 Sanborn atlas is online but its GE-works coverage must be checked. Use Building 5 only in a scene dated 1914 or later, and label all dimensions and interior placement as **Photo-proportioned reconstruction** in Campus Records.
+- **Bring Free Lab UI & 3D Equipment Outside onto the Whole 1913 Era (Menlo Park Pattern):** Mirror [MenloParkCampus.tsx](file:///home/ali-gohar/light-explorer/src/components/light-explorer/scene/menlo/MenloParkCampus.tsx) so `langmuir` removes the separate `atBench` / [LangmuirLaboratory.tsx](file:///home/ali-gohar/light-explorer/src/components/light-explorer/scene/langmuir/LangmuirLaboratory.tsx) scene swap:
+  - Keep **one unified HUD and panel system** active across the entire 1913 era: top controls (Timeline, Night/Day, Sound, Snapshot, Quality, Help, Sources, Notebook, Achievements, Clean UI, Map, Campus Records), `TimelineRail`, `TourCard`, `BuildPanel`, `LangmuirModeBar` + `LangmuirInspector`, `LangmuirPowerPanel`, `LangmuirGasPanel`, `GasExperimentCard`, and `WindingGameCard` ([EraFreeLab.tsx](file:///home/ali-gohar/light-explorer/src/components/light-explorer/ui/EraFreeLab.tsx#L55-L76)).
+  - Place every interactive 3D item directly inside its historically corresponding Schenectady campus wing with walk-up / station camera focus:
 
-### Phase C — Walkable Campus Yard, Props & 1900–1950 Exhibits
-1. **Dedicated `schenectady` layout or `langmuir` extension (parallel to [menlo/](file:///home/ali-gohar/light-explorer/src/components/light-explorer/scene/menlo/menlo-layout.ts)):**
-   - Replace the three uniform boxes on the `1913` campus if Path 1 or 2 is chosen, keeping walkable routes and tests in [campus-scenarios.test.ts](file:///home/ali-gohar/light-explorer/src/components/light-explorer/scene/edison/campus-scenarios.test.ts) green.
-   - Add Schenectady Works outdoor context: internal **industrial rail spur** edge, brick courtyard, and an **outdoor 1913 750 W / 1,000 W nitrogen Mazda C demonstration standard** (spherical long-neck globe with mica baffle lighting the yard at dusk/night).
-2. **Documented 1913 Lab Apparatus inside the Lab / Free Lab ([Stations.tsx](file:///home/ali-gohar/light-explorer/src/components/light-explorer/scene/langmuir/Stations.tsx) & campus `lab` wing):**
-   - Enhance the gas manifold with labeled props from Langmuir’s 1913 apparatus: **McLeod mercury gauge**, **liquid-air cold trap**, and **heated copper-turnings O₂ scrubber** feeding pure dry nitrogen.
-   - Add clear visual contrast on the comparison rack between blackened vacuum **Mazda B** and clear nitrogen **Mazda C** spherical high-neck bulbs.
-3. **1900–1950 GE Research Laboratory Archive Corner (Inspectable Station):**
-   - Walk-up exhibit wall inside the Research Lab pairing:
+| Campus Wing / Zone | Free Lab 3D Items & Props Placed Here | Historical Alignment & Evidence Boundary |
+| --- | --- | --- |
+| **Wire & Tool Shop (`shop`)** | Mandrel `WindingBench` ([WindingBench.tsx](file:///home/ali-gohar/light-explorer/src/components/light-explorer/scene/langmuir/WindingBench.tsx)) + `WindingGameCard`, drawn ductile-tungsten wire stock, Coolidge `1910–1913` (`US 1,082,933`) wire-drawing exhibit | **DOCUMENTED material context:** Coolidge’s process supplied ductile drawn tungsten for filament making. Exact shop bay coordinates and the particular coil-winding tools are reconstructed. |
+| **Glass / Exhaust teaching zone (`glass`)** | `GasStation` + `LangmuirGasPanel` with nitrogen cylinder, regulator, manometer, pump line, McLeod gauge, and liquid-air trap. A phosphorus-pentoxide dryer is supported by the patent. Omit the copper scrubber unless a GE apparatus source is found. | Lamp drying/exhaust methods are documented; the exact station, tools, and room assignment are reconstructed. |
+| **Research / Measurement teaching zone (`lab`)** | `GasLamp`, `LampHolder`, `TestSwitch`, meters, lamp comparison, and plotted results; use Building 5 architecture only in a 1914-or-later scene. | Lamp testing and reported measurements are documented; rack design, room plan, and coordinates are reconstructed. Do not call a 100-hour schedule documented. |
+| **Schenectady Works Yard (`yard`)** | Outdoor 1913 **750 W / 1,000 W nitrogen Mazda C** display in the documented early bulb form; keep mica disk and later pear-shaped models for separately dated follow-on entries. Do not assume the circa-1965 NPS gatehouse photo proves a gatehouse existed in 1913. | Product ratings and nitrogen fill are documented by historical literature; the exact outdoor pole, placement, fence, and 1913 gatehouse are not. |
+
+### Phase C — `1900–1955` Institutional Archive Corner & Guided Stations
+1. **Walk-up Inspection Targets (`INSPECT` pattern from Menlo Park):** Add direct map/button navigation and close-up camera focus for the Test & Photometry Bench, Gas Purification & Fill Manifold, Winding Bench, Lamp-Life Comparison Station, Plotting Desk, Yard Mazda C Pole, and Archive Corner.
+2. **1900–1955 GE Research Laboratory Archive Corner (Inspectable Only):**
+   - Walk-up exhibit inside the Research Lab pairing:
      - **Origin (1900–1901):** Steinmetz’s barn model / photo card + Whitney hiring Langmuir (1909).
      - **Enabling wire (1910–1913):** Coolidge swaged rod → diamond-die drawn tungsten (`US 1,082,933`).
-     - **Commercial follow-on (1914–1915):** Transition from nitrogen `750–1000 W` to `100–500 W` argon–nitrogen Mazda C lamps.
-     - **Later Schenectady Era (1925–1950):** **Building 37 (1925)** architectural record, **1932** Nobel Prize citation, and **1950** relocation to Niskayuna (`NRHP #75001227`).
+     - **Commercial follow-on (1914–1918):** Smaller nitrogen-filled lamps followed; argon–nitrogen commercial use expanded around 1918.
+     - **Later Schenectady Era (1925–1955):** **Building 37 (1925)** architectural record, **1932** Nobel Prize citation, and Niskayuna campus opening (**1950**) / completed move (**1955**, per some local histories; `NRHP #75001227`).
 
 ---
 
 ## 10. Guardrails Before Implementation
 
-- **No invented footprints:** Do not hardcode "actual historical feet/meters" for Building 5 unless traced from a cited 1914 Sanborn sheet or NRHP/miSci record.
+- **No invented footprints:** Do not hardcode "actual historical feet/meters" for Building 5 unless the 1914 Sanborn coverage or another primary drawing actually records them.
 - **Keep 1913 hardware distinct from 1925+:** Building 37, its 1926 GE monogram sign, 1930s coiled-coil filaments, and Niskayuna belong strictly inside labeled Archive Corner entries—never outdoors on the 1913 street or on the Free Lab lamp.
 - **Research Lab vs. Lamp Factory:** Keep the 1913 Schenectady narrative centered on experimental physics, gas purification, glassblowing, and prototype lamps rather than mass production (which belonged to Harrison, NJ and Nela Park).
-- **Keep physics & ratings honest:** Label simulated voltage/efficacy gauges as educational models while quoting October 1913 (`~0.5 W/candle`) and patent milestones (`US 1,180,159`, `US 1,082,933`) accurately.
+- **Keep physics & ratings honest:** Label simulated voltage/efficacy gauges as educational models. Attribute the roughly `0.5 W/candle` result to the 1913 lamp paper, use the patent filing/grant dates correctly, and keep argon commercial use around 1918 unless a more precise contemporary source is added.
