@@ -135,14 +135,15 @@ export function NotebookProp() {
     inner.current.rotation.x = damp(inner.current.rotation.x, lift ? -0.05 : 0, 10, dt)
   })
 
-  const onClick = (e: { stopPropagation: () => void }) => {
+  const onClick = (e: { delta: number; stopPropagation: () => void }) => {
     e.stopPropagation()
+    if (e.delta > 2) return
     const st = useExplorer.getState()
     if (st.buildActive || st.menloFocus !== 'test' || st.panel || st.photoMode || st.achievementsOpen || st.tourStep >= 0) return
     st.setPanel('notebook')
   }
   return (
-    <group position={[0.42, 1.0, 0.4]} rotation={[0, -0.35, 0]} onPointerDown={onClick} onPointerOver={(e) => { hovered.current = true; setSceneCursor(e, 'pointer') }} onPointerOut={(e) => { hovered.current = false; setSceneCursor(e, 'grab') }}>
+    <group position={[0.42, 1.0, 0.4]} rotation={[0, -0.35, 0]} onClick={onClick} onPointerOver={(e) => { hovered.current = true; setSceneCursor(e, 'pointer') }} onPointerOut={(e) => { hovered.current = false; setSceneCursor(e, 'grab') }}>
       <group ref={inner}>
         <mesh position={[0, 0.012, 0]} castShadow material={cover}>
           <boxGeometry args={[0.3, 0.024, 0.22]} />
@@ -326,14 +327,19 @@ export function TrialBasket() {
  *  frozen with the room's wall clock at the theatrical 10:08 pose — and
  *  a small second hand that actually TICKS (5 beats a second, one
  *  revolution a minute), the way a verge watch does. */
-export function PocketWatch() {
+export function PocketWatch({ octoberTime = false }: { octoberTime?: boolean }) {
   const brass = useBenchMaterial('#b08d57', 0.85, 0.32)
   const brassDark = useBenchMaterial('#8a6a34', 0.8, 0.42)
   const wood = useBenchMaterial('#5a3f24', 0, 0.72)
   const dial = useBenchMaterial('#f3ecd8', 0, 0.85)
   const blued = useBenchMaterial('#2c3038', 0.4, 0.5)
   const secondHand = useRef<THREE.Group>(null!)
-  useFrame(({ clock }) => {
+  const hourHand = useRef<THREE.Group>(null!)
+  const minuteHand = useRef<THREE.Group>(null!)
+  useFrame(({ clock }, dt) => {
+    const target = (angle: number, to: number) => motionPref.reduced ? to : damp(angle, to, 7, Math.min(dt, 0.1))
+    if (hourHand.current) hourHand.current.rotation.z = target(hourHand.current.rotation.z, octoberTime ? -Math.PI / 4 : Math.PI * (12 - 10 - 8 / 60) / 6)
+    if (minuteHand.current) minuteHand.current.rotation.z = target(minuteHand.current.rotation.z, octoberTime ? -Math.PI : -8 * Math.PI / 30)
     if (secondHand.current && !motionPref.reduced) {
       // 5 stepped beats per second, one full revolution per minute
       const beats = Math.floor(clock.elapsedTime * 5)
@@ -349,19 +355,19 @@ export function PocketWatch() {
         <cylinderGeometry args={[0.008, 0.013, 0.055, 8]} />
       </mesh>
       <group position={[0, 0.098, 0.005]} rotation={[-0.44, 0, 0]}>
-        <mesh material={brass} castShadow>
+        <mesh rotation-x={Math.PI / 2} material={brass} castShadow>
           <cylinderGeometry args={[0.033, 0.033, 0.01, 20]} />
         </mesh>
-        <mesh position={[0, 0, 0.006]} material={dial}>
+        <mesh position={[0, 0, 0.006]} rotation-x={Math.PI / 2} material={dial}>
           <cylinderGeometry args={[0.027, 0.027, 0.002, 20]} />
         </mesh>
         {/* hands at 10:08, matching the wall clock */}
-        <group rotation={[0, 0, -2.4]}>
-          <mesh position={[0.009, 0, 0.0075]} material={blued}>
-            <boxGeometry args={[0.019, 0.0032, 0.001]} />
+        <group ref={hourHand}>
+          <mesh position={[0, 0.009, 0.0075]} material={blued}>
+            <boxGeometry args={[0.0032, 0.019, 0.001]} />
           </mesh>
         </group>
-        <group rotation={[0, 0, -1.25]}>
+        <group ref={minuteHand}>
           <mesh position={[0, 0.011, 0.0075]} material={blued}>
             <boxGeometry args={[0.0028, 0.023, 0.001]} />
           </mesh>

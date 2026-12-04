@@ -15,6 +15,7 @@ export const SOURCES = {
   vacuum: ['Rutgers · The Platinum-Filament Lamp', '1878–1879 pump experiments', 'https://edison.rutgers.edu/life-of-edison/biographical-essays/lighting/the-platinum-filament-lamp'],
   october: ['Rutgers · The Carbon-Filament Lamp', '22 October 1879 notebook', 'https://edison.rutgers.edu/life-of-edison/biographical-essays/lighting/the-carbon-filament-lamp'],
   december: ['Smithsonian · Demonstration Incandescent Lamp', 'December 1879 artifact', 'https://americanhistory.si.edu/collections/object/nmah_705033'],
+  dynamo: ['Rutgers · Electric Generator', '1878–1879 design work', 'https://edison.rutgers.edu/life-of-edison/inventions?catid=91%3Ainventions&id=530%3Aelectric-generator&view=article'],
 } as const
 type Claim = [type: string, confidence: 'Documented' | 'Approximate' | 'Interpretive', claim: string, ...sources: (keyof typeof SOURCES)[]]
 
@@ -34,13 +35,14 @@ export const EVIDENCE: Record<MenloRoom, Claim[]> = {
   ],
   trials: [
     ['Use', 'Documented', 'The former machine-shop space became additional experimental space.', 'expansion'],
-    ['Partition, dimensions and bench placement', 'Interpretive', 'The spare room, trial lamp and stove are placed for optional practice. The six candidates and bake, endurance and brightness figures form an accelerated teaching simulation.', 'expansion', 'october'],
+    ['Partition, dimensions and bench placement', 'Interpretive', 'The spare room, trial lamp and stove are placed for practice. Bake, endurance and brightness figures form an accelerated teaching simulation.', 'expansion', 'october'],
   ],
   shop: [
     ['Existence and use', 'Documented', 'The separate brick machine shop was under construction in 1878. Equipment began moving in that December.', 'chronology', 'expansion'],
     ['Relative position', 'Approximate', 'The shop sits behind the laboratory, toward Middlesex Avenue.', 'map', 'photo', 'sketch'],
     ['Footprint and exact positions', 'Interpretive', 'The rendered footprint, entrance, tool bench and generator location inside the shop are reconstructed.', 'map', 'demo'],
     ['Demonstration generator', 'Documented', 'The Machine Shop housed the generator supplying the December demonstration.', 'demo'],
+    ['Bipolar dynamo and circuit', 'Interpretive', 'The model evokes the tall field coils of the Mary Ann design. The exact placement and the displayed circuit figures are reconstructed.', 'dynamo', 'demo'],
   ],
   glass: [
     ['Existence and use', 'Documented', 'The small wooden Glass House, dated 1878 by The Henry Ford, was used by glassblower Ludwig Boehm.', 'glass', 'expansion'],
@@ -74,3 +76,24 @@ export const EVIDENCE: Record<MenloRoom, Claim[]> = {
     ['Dimensions and exact positions', 'Interpretive', 'The yard paths, street lamps and conductor routes are reconstructed. The generator is shown within its documented building.', 'map', 'demo'],
   ],
 }
+
+export const FAILURE_NOTES = [
+  ['“just as the junction of the carbon and platina”', 'The carbon kept breaking where it met the platinum lead.', 'rutgers-batchelor-1830'],
+  ['“then cracked glass & busted”', 'The October cotton-thread lamp cracked after the battery input was raised.', 'rutgers-batchelor-1831'],
+  ['“Busted by Bohm”', 'The notebook marks two twisted-thread lamps this way on 28 October.', 'rutgers-reel-33'],
+  ['“Busted in putting in”', 'The December notebook records a cardboard lamp breaking during fitting.', 'rutgers-reel-33'],
+] as const
+
+export const PROP_NOTES = {
+  galvanometer: { label: 'Galvanometer', confidence: 'Approximate', note: 'Francis Upton measured electrical behavior and calculated lamps per horsepower. In the 21 October notebook he measured a 43° deflection on a carbon specimen with nine Condit & Hanson cells. This reconstructed dial displays model current.', sources: ['rutgers-batchelor-1830', 'rutgers-batchelor-1831'] },
+  battery: { label: 'Cell box', confidence: 'Interpretive', note: 'Charles Batchelor recorded the use of 18 carbon cells during the October thread experiment. This box stands in for the battery bank; the bench voltage is simulated.', sources: ['rutgers-batchelor-1831'] },
+  batteryRack: { label: 'Upstairs battery rack', confidence: 'Approximate', note: 'An early description of the laboratory placed a rack of batteries upstairs. Batchelor’s October 1879 record gives the trial’s cell count. This rack’s position and appearance are reconstructed.', sources: ['rutgers-batchelor-1831'] },
+  spent: { label: 'Failed lamps', confidence: 'Documented', note: 'Batchelor recorded the breakages that set back the team’s work.', sources: [] },
+  watch: { label: 'Pocket watch', confidence: 'Interpretive', note: 'The October test began at 1:30 a.m. and ran on 18 cells until 3 p.m. Batchelor recorded the time. This watch illustrates the test.', sources: ['rutgers-batchelor-1831'] },
+  match: { label: 'Light references', confidence: 'Interpretive', note: 'Batchelor described the cotton-thread test at roughly ½ candle and its higher setting at three gas jets. A separate cardboard lamp was compared with one gas jet. The display illustrates those relative benchmarks.', sources: ['rutgers-batchelor-1831'] },
+  soot: { label: 'Soot collection jars', confidence: 'Interpretive', note: 'Menlo Park collected lampblack from kerosene lamp chimneys for telephone transmitters. Edison and Charles Batchelor’s experiments drew on that material. The jars and their placement are reconstructed.', sources: ['rutgers-carbon-filament', 'rutgers-menlo-park-expansion'] },
+  glass: { label: 'The glassblower’s bench', confidence: 'Documented', note: 'Ludwig Böhm was Menlo Park’s master glassblower. In December the team asked him to blow thinner glass for the lamps. The position and appearance of these tools are reconstructed.', sources: ['rutgers-reel-33', 'rutgers-menlo-park-expansion'] },
+  basket: { label: 'Mackenzie’s beard hair', confidence: 'Documented recollection', note: 'In a recollection published in 1930, Edison said he tried a hair from Mackenzie’s red beard. The account gives no date or measured burn time.', sources: ['cosmopolitan-beard-recollection'] },
+} as const
+
+export type MenloProp = keyof typeof PROP_NOTES

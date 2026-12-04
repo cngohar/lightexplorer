@@ -44,7 +44,7 @@ Likely code locations: `src/components/light-explorer/scene/edison/campus-layout
 ### 4. Audit trial materials and every historical benchmark
 
 - [x] Add a per-candidate source for each claimed material, date, and historical outcome, or label the claim as an in-game approximation when no dated record supports it.
-- [x] Label cedar as a gameplay stand-in and cardboard/beard-hair lifetimes as simulated because the cited records do not establish those runtimes.
+- [x] Keep cedar, cardboard and beard-hair lifetimes labeled as simulated. Batchelor’s 27 October notebook lists red cedar shavings.
 - [x] Recheck the Bristol-board “quick to fail” description and eight-hour benchmark. Rutgers describes a November 16 cardboard lamp as the first lamp that answered the team's purpose; Smithsonian documents 115 cardboard-filament lamps on the *Columbia* voyage. The voyage is not a continuous burn-time measurement, so do not convert it into an exact lifetime.
 - [x] Rename the “Carbonized Horsehair” entry if it refers to the later anecdote about a human beard. Keep that anecdote clearly distinguished from a dated laboratory notebook entry; its date has not been established here.
 - [x] Change “historical 110 V” to a simulation setting unless a dated source establishes that voltage for the specific trial. The October 22 account records 18 carbon cells.
@@ -73,7 +73,7 @@ Likely code locations: `src/data/history.ts`, `src/data/edison-tour.ts`, and `sr
 ### Rutgers, Thomas A. Edison Papers
 
 - [The Carbon-Filament Lamp](https://edison.rutgers.edu/life-of-edison/biographical-essays/lighting/the-carbon-filament-lamp) — October 22 notebook transcription and measurements; November 16 cardboard lamp; October 27 list of trial materials.
-- [October 22, 1879 notebook document](https://edison.rutgers.edu/images/innovations/TAEBdocs/Doc1831_EL_10-22-79_linked.pdf) — primary notebook scan referenced by the Rutgers account.
+- [October 22, 1879 notebook document](https://edison.rutgers.edu/images/archive/innovations/TAEBdocs/Doc1831_EL_10-22-79_linked.pdf) — primary notebook record referenced by the Rutgers account.
 - [1879 chronology](https://edison.rutgers.edu/edit-chronology/chronology-details/1871---1880/1879) — first successful carbon-filament test and December public demonstration dates.
 - [1880 chronology](https://edison.rutgers.edu/edit-chronology/chronology-details/1871---1880/1880) — *Columbia* installation, first bamboo lamp tests, and lamp production dates.
 - [Expanding the Laboratory](https://edison.rutgers.edu/life-of-edison/biographical-essays/factory/expanding-the-laboratory) — campus facilities, staff growth, and the expanded laboratory's workspaces.

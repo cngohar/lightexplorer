@@ -9,13 +9,14 @@ import type { CampusJob } from './useCampusJob'
 export const STATUS_BUTTON = 'inline-flex min-h-10 items-center gap-2 rounded-md border border-[#d1b58c]/45 bg-[#292219]/90 px-3 text-xs font-semibold text-[#fff0d2] transition hover:bg-[#503a28] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd48d]'
 const WORK_BUTTON = 'inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#ffd08a] px-4 text-sm font-bold text-[#2f2015] shadow-md transition hover:bg-[#ffdfa9] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#ffd08a] aria-disabled:cursor-wait aria-disabled:opacity-65 sm:w-auto'
 
-export function CampusHeader({ scenario, title, titleRef, position, children, map }: {
+export function CampusHeader({ scenario, title, titleRef, position, children, map, compact = false }: {
   scenario: CampusScenario
   title: string
   titleRef: RefObject<HTMLHeadingElement | null>
   position: string
   children: ReactNode
   map?: ReactNode
+  compact?: boolean
 }) {
   return (
     <>
@@ -24,7 +25,9 @@ export function CampusHeader({ scenario, title, titleRef, position, children, ma
         <div className="min-w-0">
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#ffd394] sm:text-xs">{scenario.place} · {scenario.date}</p>
           <h1 tabIndex={-1} ref={titleRef} className="mt-0.5 font-serif text-[clamp(1.4rem,4.1vw,2.8rem)] leading-none tracking-tight focus:outline-none">{title}</h1>
-          <div className="pointer-events-auto mt-2 flex flex-wrap gap-1.5 sm:mt-3 sm:gap-2">
+          <div className={`pointer-events-auto mt-2 flex flex-wrap gap-1.5 sm:mt-3 sm:gap-2 ${compact
+            ? 'max-sm:gap-1 max-sm:[&>button]:min-h-9 max-sm:[&>button]:px-2 max-sm:[&>details>summary]:min-h-9 max-sm:[&>details>summary]:px-2'
+            : ''}`}>
             {children}
           </div>
         </div>

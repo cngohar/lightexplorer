@@ -1,10 +1,11 @@
 'use client'
 
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, type RefObject } from 'react'
 import * as THREE from 'three'
 import { MathUtils } from 'three'
 import { useFrame } from '@react-three/fiber'
-import { useExplorer } from '@/lib/explorer-store'
+import { liveSim, useExplorer } from '@/lib/explorer-store'
+import { currentAt, NOMINAL_VOLTAGE } from '@/lib/explorer-physics'
 import { motionPref } from '@/lib/motion-preference'
 import { setSceneCursor } from '@/lib/safe-canvas-events'
 import { makeBatteryLabelTexture, makeRadialGlowTexture } from '@/lib/scene-textures'
@@ -163,8 +164,9 @@ export function KnifeSwitch({ jobSwitch }: { jobSwitch?: React.RefObject<number>
     }
   })
 
-  const onClick = (e: { stopPropagation: () => void }) => {
+  const onClick = (e: { delta: number; stopPropagation: () => void }) => {
     e.stopPropagation()
+    if (e.delta > 2) return
     const st = useExplorer.getState()
     if (st.buildActive || st.menloFocus !== 'test' || st.panel || st.photoMode || st.achievementsOpen || st.tourStep >= 0) return
     snapAt.current = performance.now()
@@ -174,7 +176,7 @@ export function KnifeSwitch({ jobSwitch }: { jobSwitch?: React.RefObject<number>
   }
 
   return (
-    <group position={[0.62, 1.0, 0.26]} rotation={[0, -0.42, 0]} onPointerDown={onClick} onPointerOver={(e) => { hovered.current = true; setSceneCursor(e, 'pointer') }} onPointerOut={(e) => { hovered.current = false; setSceneCursor(e, 'grab') }}>
+    <group position={[0.62, 1.0, 0.26]} rotation={[0, -0.42, 0]} onClick={onClick} onPointerOver={(e) => { hovered.current = true; setSceneCursor(e, 'pointer') }} onPointerOut={(e) => { hovered.current = false; setSceneCursor(e, 'grab') }}>
       <mesh position={[0, 0.014, 0]} castShadow material={wood}>
         <boxGeometry args={[0.19, 0.028, 0.11]} />
       </mesh>
@@ -271,7 +273,7 @@ export function BatteryBox() {
 
 // ── Galvanometer (live needle follows the current) ──────────
 
-export function Galvanometer() {
+export function Galvanometer({ platinumTest }: { platinumTest?: RefObject<number> } = {}) {
   const wood = useBenchMaterial('#4f3520', 0, 0.75)
   const brass = useBenchMaterial('#b08d57', 0.85, 0.35)
   const dial = useMemo(() => {
@@ -318,7 +320,10 @@ export function Galvanometer() {
     // deflect with simulated current; tiny jitter for life (calmed for
     // reduced-motion visitors — the deflection itself stays, it is the
     // instrument's actual reading)
-    const defl = st.broken ? 0 : st.powered ? Math.min(1, st.voltage / 150) : 0
+    const t = platinumTest?.current
+    const current = t === undefined ? currentAt(st.powered && !st.broken ? st.voltage : 0, liveSim.heat)
+      : (NOMINAL_VOLTAGE / (24 + 6 * t)) * MathUtils.smoothstep(t, 0.43, 0.54) * (1 - MathUtils.smoothstep(t, 0.78, 0.98))
+    const defl = Math.min(1, current / 4.6)
     const jitter =
       defl > 0.02 && !motionPref.reduced ? Math.sin(performance.now() * 0.021) * 0.015 : 0
     const target = 0.9 - defl * 1.8 + jitter

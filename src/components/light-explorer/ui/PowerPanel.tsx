@@ -9,6 +9,7 @@
 
 import { AlertTriangle, RotateCcw, Zap } from 'lucide-react'
 import { motion } from 'framer-motion'
+import { useState } from 'react'
 import { useExplorer } from '@/lib/explorer-store'
 import {
   NOMINAL_VOLTAGE,
@@ -17,6 +18,8 @@ import {
   resistanceAt,
   currentAt,
   powerAt,
+  menloNeedsVacuum,
+  filamentHeatPercent,
 } from '@/lib/explorer-physics'
 import {
   FILAMENT_MATERIALS,
@@ -26,7 +29,10 @@ import {
 import { SIMULATION } from '@/data/history'
 import { getSources } from '@/data/sources'
 import { useToast } from '@/hooks/use-toast'
+import { menloMaterialLock } from '@/lib/menlo-progress'
 import SpectrumStrip from './SpectrumStrip'
+import SpecimenComparison, { type Comparison } from './SpecimenComparison'
+import OctoberCellBank from './OctoberCellBank'
 
 function Flag({ kind }: { kind: 'historical' | 'simulated' }) {
   return (
@@ -42,22 +48,26 @@ function Flag({ kind }: { kind: 'historical' | 'simulated' }) {
   )
 }
 
-export default function PowerPanel() {
+export default function PowerPanel({ onVacuum }: { onVacuum: () => void }) {
   const activeTool = useExplorer((s) => s.activeTool)
   const powered = useExplorer((s) => s.powered)
   const setPowered = useExplorer((s) => s.setPowered)
   const voltage = useExplorer((s) => s.voltage)
   const setVoltage = useExplorer((s) => s.setVoltage)
   const broken = useExplorer((s) => s.broken)
+  const cracked = useExplorer((s) => s.octoberRun === 'cracked')
   const resetFilament = useExplorer((s) => s.resetFilament)
   const uiHeat = useExplorer((s) => s.uiHeat)
   const uiStress = useExplorer((s) => s.uiStress)
+  const needsVacuum = useExplorer((s) => menloNeedsVacuum(s.sealed, s.vacuumLevel))
   const station = useExplorer((s) => s.menloFocus)
   const specimen = useExplorer((s) => s.menloSpecimen)
+  const progress = useExplorer((s) => s.menloProgress)
   const cleanUI = useExplorer((s) => s.cleanUI)
   const filamentMaterial = useExplorer((s) => s.filamentMaterial)
   const setFilamentMaterial = useExplorer((s) => s.setFilamentMaterial)
   const { toast } = useToast()
+  const [comparison, setComparison] = useState<Comparison | null>(null)
 
   const mat = filamentDef(filamentMaterial)
 
@@ -76,6 +86,7 @@ export default function PowerPanel() {
   const i = broken ? 0 : currentAt(powered ? voltage : 0, uiHeat)
   const p = broken ? 0 : powerAt(powered ? voltage : 0, uiHeat)
   const r = resistanceAt(uiHeat)
+  const heatPercent = filamentHeatPercent(uiHeat)
 
   return (
     <motion.section
@@ -93,6 +104,18 @@ export default function PowerPanel() {
       </div>
 
       <p className="mt-2 text-xs text-[#725b41]">{specimen === 'experiment' ? 'Filament experiment · simulated comparison' : specimen === 'october' ? '22 October · straight cotton thread' : '31 December · Bristol-board arch'}</p>
+      {station === 'test' && needsVacuum && (
+        <div className="mt-3 rounded-lg border border-[#e0c8a0] bg-[#faf0da] p-2.5 text-[#7a5a20]">
+          <p className="flex items-start gap-1.5 text-[11px] leading-snug">
+            <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>Air can burn out a hot filament. Evacuate and seal the globe for a steady burn.</span>
+          </p>
+          <button type="button" onClick={onVacuum} className="mt-1 min-h-8 rounded-md px-2 text-[11px] font-semibold underline underline-offset-2 hover:bg-[#f3e6ca] focus-visible:outline-2 focus-visible:outline-[#3f6e8c]">
+            Walk to Vacuum Bench
+          </button>
+        </div>
+      )}
+      {station === 'test' && specimen === 'october' && <OctoberCellBank needsVacuum={needsVacuum} />}
       {/* ── Materials Lab — fits a different filament to the lamp ── */}
       <div className="mt-3 rounded-xl border border-[#eadcbc] bg-[#faf6ea] p-2.5">
         <div className="flex items-center justify-between gap-2">
@@ -104,14 +127,16 @@ export default function PowerPanel() {
         <div className="mt-1.5 grid grid-cols-2 gap-1.5">
           {FILAMENT_MATERIALS.map((m) => {
             const active = m.id === mat.id
+            const lock = menloMaterialLock(progress, m.id)
             return (
               <button
                 key={m.id}
                 type="button"
+                disabled={Boolean(lock)}
                 aria-pressed={active}
                 onClick={() => swapMaterial(m)}
-                title={`${m.name} (${m.year})`}
-                className={`rounded-lg border px-2 py-1.5 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#3f6e8c] ${
+                title={lock || `${m.name} (${m.year})`}
+                className={`rounded-lg border px-2 py-1.5 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#3f6e8c] disabled:opacity-60 ${
                   active
                     ? 'bg-[#fffdf6] shadow-inner'
                     : 'border-[#d8c9a8] bg-transparent hover:bg-[#fffdf6]/70'
@@ -126,7 +151,7 @@ export default function PowerPanel() {
                   {m.short}
                 </span>
                 <span className="block text-[8.5px] font-semibold uppercase tracking-wider text-[#a89878]">
-                  {m.year}
+                  {lock || m.year}
                 </span>
               </button>
             )
@@ -151,12 +176,10 @@ export default function PowerPanel() {
       {station === 'filament' ? <p className="mt-3 text-xs text-[#725b41]">Run the fitted material at the upstairs Test Bench.</p> : broken ? (
         <div className="mt-3 rounded-xl border border-[#d8a8a0] bg-[#f8e5e0] p-3">
           <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[#8a3a2c]">
-            <AlertTriangle className="h-4 w-4" /> Filament failed
+            <AlertTriangle className="h-4 w-4" /> {cracked ? 'Glass cracked' : 'Filament failed'}
           </p>
           <p className="mt-1 text-[11px] leading-relaxed text-[#6a4035]">
-            The fitted {mat.short.toLowerCase()} burned through. This burnout is a{' '}
-            <strong>simulation</strong> — not a reconstruction of a specific
-            historical event.
+            {cracked ? 'Reset to fit a fresh globe for the next test.' : `The fitted ${mat.short.toLowerCase()} burned through in the simulation.`}
           </p>
           <button
             type="button"
@@ -292,21 +315,19 @@ export default function PowerPanel() {
             <div>
               <div className="flex justify-between text-[9px] font-semibold uppercase tracking-wider text-[#8a7a62]">
                 <span>Filament heat</span>
-                {/* same normalization as the bar below — the old ×69 magic
-                    number disagreed with the bar above ~96% heat */}
-                <span>{Math.round(Math.min(100, (uiHeat / 1.45) * 100))}%</span>
+                <span>{Math.round(heatPercent)}%</span>
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-[#e5d9bd]">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-[#8a3a2c] via-[#e0742c] to-[#ffdf9e] transition-all"
-                  style={{ width: `${Math.min(100, (uiHeat / 1.45) * 100)}%` }}
+                  style={{ width: `${heatPercent}%` }}
                 />
               </div>
             </div>
             {uiStress > 0.01 && (
               <div>
                 <div className="flex justify-between text-[9px] font-semibold uppercase tracking-wider text-[#8a3a2c]">
-                  <span>Thermal stress</span>
+                  <span>Filament stress</span>
                   <span>{Math.round(uiStress * 100)}%</span>
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-[#f0d5cd]">
@@ -322,6 +343,7 @@ export default function PowerPanel() {
 
         </>
       )}
+      {station === 'test' && <SpecimenComparison comparison={comparison} onChange={setComparison} material={filamentMaterial} voltage={voltage} />}
 
       <p className="mt-3 border-t border-[#eadcbc] pt-2 text-[10px] leading-relaxed text-[#8a7a62]">
         {mat.kind === 'historical' ? (

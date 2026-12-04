@@ -34,7 +34,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     id: 'first-light',
     era: '1879',
     title: 'Let there be light',
-    detail: 'You threw the brass knife switch and the carbon thread held its glow.',
+    detail: 'You threw the brass knife switch and lit the filament.',
     hint: 'The switch on the bench is waiting.',
   },
   {
@@ -50,6 +50,13 @@ export const ACHIEVEMENTS: Achievement[] = [
     title: 'The vacuum holds',
     detail: 'Pumped the bulb, sealed the tip, and the lamp burned steady.',
     hint: 'Run the reconstructed pump to full evacuation first.',
+  },
+  {
+    id: 'shift-1879',
+    era: '1879',
+    title: 'First light at Menlo Park',
+    detail: 'You built, evacuated, sealed, and lit the December demonstration lamp.',
+    hint: 'Finish the 1879 guided lamp job.',
   },
   {
     id: 'trials-record',

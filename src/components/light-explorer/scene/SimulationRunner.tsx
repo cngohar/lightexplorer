@@ -16,11 +16,14 @@ import { useRef } from 'react'
 import { MathUtils } from 'three'
 import { useFrame, type RootState } from '@react-three/fiber'
 import { liveSim, useExplorer } from '@/lib/explorer-store'
+import { unlockAchievement } from '@/lib/achievements'
 import { liveBuild } from '@/lib/store/live'
+import type { OctoberRun } from '@/lib/menlo-progress'
 import {
   HEAT_TIME_CONSTANT,
   equilibriumHeat,
   stressRateAt,
+  menloOxidationRate,
   brightnessAt,
   getActiveFilament,
 } from '@/lib/explorer-physics'
@@ -47,6 +50,8 @@ export default function SimulationRunner() {
   const uiAcc = useRef(0)
   const vac = useRef(0)
   const vacAcc = useRef(0)
+  const vacIdle = useRef(0)
+  const october = useRef<{ phase: OctoberRun; seconds: number }>({ phase: 'idle', seconds: 0 })
   const lastStep = useRef(-1)
   const stepEnter = useRef(0)
   const acc = useRef(0)
@@ -87,6 +92,11 @@ export default function SimulationRunner() {
     let heat = liveSim.heat
     let brightness = liveSim.brightness
     let stress = liveSim.stress
+    if (october.current.phase !== st.octoberRun) october.current = { phase: st.octoberRun, seconds: 0 }
+    if (st.view === 'lab' && st.powered && (st.octoberRun === 'baseline' || st.octoberRun === 'boost')) {
+      october.current.seconds += dt
+      if (october.current.seconds >= (st.octoberRun === 'baseline' ? 5 : 2.5)) st.advanceOctoberRun()
+    }
 
     if (st.buildActive && st.view === 'lab') {
       if (st.buildStep !== lastStep.current) {
@@ -160,27 +170,17 @@ export default function SimulationRunner() {
       }
       brightness *= 0.86 + 0.14 * liveSim.life
 
-      // Thermal stress: overload — or, in the 1904 lab ONLY, running
-      // without a vacuum (air burns the metal fast). REGRESSION FIX:
-      // the gate used to be `!eraLangmuir`, which silently kept the
-      // penalty on the 1879 lab after the 1913 era split the worlds —
-      // powering the Menlo Park lamp at its 110 V model reference then
-      // burned the carbon thread in ~1.6 s, against the app's own mission
-      // copy ("Use the 110 V model reference and let it heat"). The 1879 lamp's
-      // stress story is the ELECTRICAL overload experiment; the 1913
-      // bulb is never filled with air.
-      let rate = stressRateAt(heat)
-      if (
-        st.view === 'tungsten' &&
-        !st.broken &&
-        !swapHold &&
-        st.powered &&
-        st.vacuumLevel < 0.6
-      ) {
-        rate += 1 / 1.6
+      const overloadRate = stressRateAt(heat)
+      let rate = st.octoberRun === 'boost' ? 0 : overloadRate
+      if (!dead) {
+        if (st.view === 'lab') rate += menloOxidationRate(heat, st.sealed, st.vacuumLevel)
+        else if (st.view === 'tungsten' && st.vacuumLevel < 0.6) rate += 1 / 1.6
       }
       stress = rate > 0 ? stress + rate * dt : Math.max(0, stress - dt * 0.6)
-      if (stress >= 1 && !st.broken) st.breakFilament()
+      if (stress >= 1 && !st.broken) {
+        st.breakFilament()
+        if (st.view === 'lab' && overloadRate > 0) unlockAchievement('overload')
+      }
 
       // 1913: the glass remembers. Evaporated tungsten settles on the
       // envelope while the lamp burns hot — at a rate the fill controls.
@@ -199,15 +199,26 @@ export default function SimulationRunner() {
     // Vacuum pump progression (user-driven experiment, 1879/1904)
     if ((!st.buildActive || st.view === 'lab') && !gasLab) {
       if (st.vacuumRunning && !st.sealed) {
-        vac.current = Math.min(1, vac.current + dt / 3.5)
+        vacIdle.current = 0
+        const exhausting = st.view === 'lab' && !st.warmingVacuum
+        const ceiling = exhausting ? Math.max(0.9, st.vacuumLevel) : 1
+        vac.current = Math.min(ceiling, vac.current + dt / (st.warmingVacuum ? 15 : 3.5))
         vacAcc.current += dt
         if (vacAcc.current > 0.12) {
           vacAcc.current = 0
           st.setVacuumLevel(vac.current)
-          if (vac.current >= 1) st.stopVacuum()
+          if (vac.current >= ceiling) st.stopVacuum()
         }
       } else {
-        vac.current = st.vacuumLevel
+        vacIdle.current += dt
+        if (st.view === 'lab' && st.menloProgress.unforgiving && !st.sealed && st.vacuumLevel > 0 && vacIdle.current > 5) {
+          vac.current = Math.max(0, vac.current - dt * 0.055)
+          vacAcc.current += dt
+          if (vacAcc.current > 0.12 || vac.current === 0) {
+            vacAcc.current = 0
+            st.setVacuumLevel(vac.current)
+          }
+        } else vac.current = st.vacuumLevel
       }
     } else if (!gasLab) {
       vac.current = st.buildStep >= 6 ? 1 : 0

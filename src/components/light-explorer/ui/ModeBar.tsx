@@ -20,6 +20,7 @@ import { motion } from 'framer-motion'
 import { LAMP_COMPONENTS } from '@/data/lamp-components'
 import type { LampComponentId } from '@/data/types'
 import { useExplorer, type ExploreMode, type ToolId } from '@/lib/explorer-store'
+import { menloMaterialLock } from '@/lib/menlo-progress'
 
 const MODES: { id: ExploreMode; label: string; icon: ReactNode }[] = [
   { id: 'assembly', label: 'Assembly', icon: <Box className="h-3.5 w-3.5" /> },
@@ -86,6 +87,7 @@ export default function ModeBar({ onWalk, fittedJob }: { onWalk: () => void; fit
   const buildActive = useExplorer((s) => s.buildActive)
   const cleanUI = useExplorer((s) => s.cleanUI)
   const specimen = useExplorer((s) => s.menloSpecimen)
+  const decemberLock = useExplorer((s) => menloMaterialLock(s.menloProgress, 'bristol-board'))
   const loadSpecimen = useExplorer((s) => s.loadMenloSpecimen)
   const selected = useExplorer((s) => s.selectedId)
 
@@ -100,7 +102,7 @@ export default function ModeBar({ onWalk, fittedJob }: { onWalk: () => void; fit
         if (id === 'october' || id === 'december') loadSpecimen(id)
       }}>
         <option value="october">October · Cotton thread</option>
-        <option value="december">December · {fittedJob ? 'Your lamp' : 'Reference lamp'}</option>
+        <option value="december" disabled={Boolean(decemberLock)}>December · {decemberLock ? 'Unlocks after Oct. 22 test' : fittedJob ? 'Your lamp' : 'Reference lamp'}</option>
         <option value="experiment" disabled>Filament experiment</option>
       </select>
       <label className="sr-only" htmlFor="menlo-component">Inspect a lamp component</label>

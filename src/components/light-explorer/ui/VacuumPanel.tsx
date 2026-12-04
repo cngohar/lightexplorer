@@ -8,11 +8,15 @@
 import { Play, Square, Flame, RotateCcw, Wind, Check } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { useExplorer } from '@/lib/explorer-store'
+import { MENLO_DEGAS_AT } from '@/lib/menlo-progress'
 
-export default function VacuumPanel() {
+export default function VacuumPanel({ onTestLamp }: { onTestLamp: () => void }) {
   const activeTool = useExplorer((s) => s.activeTool)
   const vacuumRunning = useExplorer((s) => s.vacuumRunning)
   const vacuumLevel = useExplorer((s) => s.vacuumLevel)
+  const warming = useExplorer((s) => s.warmingVacuum)
+  const warmVacuum = useExplorer((s) => s.warmVacuum)
+  const unforgiving = useExplorer((s) => s.menloProgress.unforgiving)
   const sealed = useExplorer((s) => s.sealed)
   const startVacuum = useExplorer((s) => s.startVacuum)
   const stopVacuum = useExplorer((s) => s.stopVacuum)
@@ -22,6 +26,7 @@ export default function VacuumPanel() {
 
   if (activeTool !== 'vacuum' || cleanUI) return null
   const canSeal = vacuumLevel >= 0.999 && !sealed
+  const canWarm = vacuumLevel >= MENLO_DEGAS_AT && !vacuumRunning
 
   return (
     <motion.section
@@ -48,7 +53,7 @@ export default function VacuumPanel() {
 
       <div className="mt-3">
         <div className="flex justify-between text-[10px] font-semibold uppercase tracking-wider text-[#8a7a62]">
-          <span>Air removed</span>
+          <span>Simulated vacuum</span>
           <span className="tabular-nums">{Math.round(vacuumLevel * 100)}%</span>
         </div>
         <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#e5d9bd]">
@@ -61,9 +66,14 @@ export default function VacuumPanel() {
 
       <div className="mt-3 flex gap-2">
         {sealed ? (
-          <div className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#3f6e8c] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-white">
-            <Check className="h-3.5 w-3.5" /> Sealed
-          </div>
+          <>
+            <div className="flex items-center justify-center gap-1.5 px-1 text-[11px] font-semibold text-[#3f6e8c]" role="status">
+              <Check className="h-3.5 w-3.5" aria-hidden="true" /> Sealed
+            </div>
+            <button type="button" onClick={onTestLamp} className="min-h-10 flex-1 rounded-xl bg-[#3f6e8c] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-white hover:bg-[#335a74] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3f6e8c]">
+              Test lamp
+            </button>
+          </>
         ) : canSeal ? (
           <motion.button
             type="button"
@@ -75,13 +85,17 @@ export default function VacuumPanel() {
           >
             <Flame className="h-3.5 w-3.5" /> Seal the tip
           </motion.button>
+        ) : canWarm ? (
+          <button type="button" onClick={warmVacuum} className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#895125] px-3 py-2 text-xs font-bold text-white hover:bg-[#6b3b1a]">
+            <Flame className="size-4" aria-hidden="true" /> Warm &amp; degas
+          </button>
         ) : vacuumRunning ? (
           <button
             type="button"
             onClick={stopVacuum}
             className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#3b3226] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#f6efe0]"
           >
-            <Square className="h-3.5 w-3.5" /> Stop pump
+            <Square className="h-3.5 w-3.5" /> {warming ? 'Stop degassing' : 'Stop pump'}
           </button>
         ) : (
           <button
@@ -104,10 +118,10 @@ export default function VacuumPanel() {
         </button>
       </div>
 
-      <p className="mt-3 border-t border-[#eadcbc] pt-2 text-[10px] leading-relaxed text-[#8a7a62]">
-        Watch the pump arm work and the gauge needle climb. When the air is
-        gone, the torch fuses the tip shut — exactly how the real globe was
-        closed, only faster.
+      <p className="mt-3 border-t border-[#eadcbc] pt-2 text-[11px] leading-relaxed text-[#6a5a42]">
+        {warming ? 'Warming the filament releases trapped gases. The pump carries them away before the tip is sealed.'
+          : 'Pump out the air, then warm the filament to release residual gases. The apparatus is a reconstruction of the process.'}
+        {unforgiving && !sealed && ' In Unforgiving Bench mode the simulated early pump loses vacuum after five seconds at rest.'}
       </p>
     </motion.section>
   )

@@ -4,7 +4,7 @@
  * simulation state at call time; deterministic, no side effects.
  */
 
-import { currentAt, powerAt, resistanceAt, kelvinAt, NOMINAL_VOLTAGE } from '@/lib/explorer-physics'
+import { currentAt, powerAt, resistanceAt, kelvinAt, filamentHeatPercent, NOMINAL_VOLTAGE } from '@/lib/explorer-physics'
 import { filamentDef } from '@/data/filament-materials'
 import { liveSim, useExplorer } from '@/lib/explorer-store'
 
@@ -16,7 +16,7 @@ export function buildExperimentReport(): string {
   const p = st.broken ? 0 : powerAt(v, liveSim.heat)
   const r = resistanceAt(liveSim.heat)
   const kelvin = kelvinAt(st.broken ? 0 : liveSim.heat)
-  const heatPct = Math.round(Math.min(liveSim.heat, 1.45) * 69)
+  const heatPct = Math.round(filamentHeatPercent(liveSim.heat))
   const stressPct = Math.round(liveSim.stress * 100)
   const coldStart = NOMINAL_VOLTAGE / mat.spec.rCold
 
@@ -41,7 +41,7 @@ export function buildExperimentReport(): string {
     '',
     'LIVE READINGS (SIMULATED)',
     `  Current: ${i.toFixed(3)} A · Power: ${p.toFixed(1)} W · Resistance: ${r.toFixed(0)} Ω`,
-    `  Filament heat: ${heatPct}% · Thermal stress: ${stressPct}%`,
+    `  Filament heat: ${heatPct}% · Filament stress: ${stressPct}%`,
     `  Light color: ≈${Math.round(kelvin / 10) * 10} K (blackbody approximation)`,
     '',
     'NOTES',

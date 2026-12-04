@@ -11,6 +11,7 @@ import { COMPONENT_MAP } from '@/data/lamp-components'
 import type { LampComponentId } from '@/data/types'
 import { getSources } from '@/data/sources'
 import { useExplorer } from '@/lib/explorer-store'
+import LampBaseComparison from './LampBaseComparison'
 
 export default function Inspector() {
   const selectedId = useExplorer((s) => s.selectedId)
@@ -106,6 +107,7 @@ export default function Inspector() {
           {sources.length} historical source{sources.length > 1 ? 's' : ''} →
         </button>
       )}
+      {contact && <LampBaseComparison />}
     </motion.aside>
   )
 }

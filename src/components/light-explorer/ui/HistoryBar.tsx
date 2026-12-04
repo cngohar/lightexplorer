@@ -10,6 +10,8 @@ import { motion } from 'framer-motion'
 import { HISTORY_EVENTS } from '@/data/history'
 import { getSources } from '@/data/sources'
 import { useExplorer } from '@/lib/explorer-store'
+import { menloMaterialLock } from '@/lib/menlo-progress'
+import LampBaseComparison from './LampBaseComparison'
 
 export default function HistoryBar() {
   const activeTool = useExplorer((s) => s.activeTool)
@@ -18,6 +20,7 @@ export default function HistoryBar() {
   const setActiveTool = useExplorer((s) => s.setActiveTool)
   const station = useExplorer((s) => s.menloFocus)
   const loadSpecimen = useExplorer((s) => s.loadMenloSpecimen)
+  const decemberLock = useExplorer((s) => menloMaterialLock(s.menloProgress, 'bristol-board'))
   const cleanUI = useExplorer((s) => s.cleanUI)
 
   if (activeTool !== 'history' || cleanUI) return null
@@ -98,7 +101,10 @@ export default function HistoryBar() {
               </a>
             )}
           </footer>
-          {specimen && station === 'test' && <button type="button" className="mt-2 min-h-8 rounded border border-[#d6bf94] px-2 text-xs font-semibold text-[#624322]" onClick={() => loadSpecimen(specimen)}>Load this specimen</button>}
+          {specimen && station === 'test' && (specimen === 'december' && decemberLock
+            ? <p className="mt-2 text-xs font-semibold text-[#624322]">{decemberLock}</p>
+            : <button type="button" className="mt-2 min-h-8 rounded border border-[#d6bf94] px-2 text-xs font-semibold text-[#624322]" onClick={() => loadSpecimen(specimen)}>Load this specimen</button>)}
+          {ev.id === 'y1881' && <LampBaseComparison />}
         </article>
       )}
 

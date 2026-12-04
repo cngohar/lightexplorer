@@ -69,7 +69,7 @@ export const HISTORY_EVENTS: HistoricalEvent[] = [
     detail:
       'The screw-base style lamp appears around 1881 as part of the continuing evolution of incandescent lamps. The 1879 demonstration lamp reconstructed here has no screw base: it is contacted by flat plates around its neck.',
     flag: 'historical',
-    sourceRefs: ['si-nmah-995925'],
+    sourceRefs: ['si-screw-1881', 'si-nmah-995925'],
     relatedComponents: ['contact-plate-a', 'contact-plate-b', 'holder-interface'],
   },
   {

@@ -1,4 +1,5 @@
 import type { MenloFocus } from '@/components/light-explorer/scene/menlo/menlo-layout'
+import type { MenloProgress, OctoberRun } from '@/lib/menlo-progress'
 import type { LampComponentId } from '@/data/types'
 import type { TungstenComponentId } from '@/data/tungsten-era'
 import type { LangmuirComponentId, LangmuirFilamentStyle } from '@/data/langmuir-era'
@@ -94,6 +95,12 @@ export interface ExperimentSlice {
   filamentMaterial: FilamentMaterialId
   menloSpecimen: 'october' | 'december' | 'experiment'
   loadMenloSpecimen: (specimen: 'october' | 'december') => void
+  completeMenloLamp: () => void
+  menloProgress: MenloProgress
+  updateMenloProgress: (patch: Partial<MenloProgress>) => void
+  octoberRun: OctoberRun
+  startOctoberRun: (step: 'baseline' | 'boost') => void
+  advanceOctoberRun: () => void
   broken: boolean
   /** True once the filament has failed this session (mission tracker). */
   burnoutSeen: boolean
@@ -105,6 +112,8 @@ export interface ExperimentSlice {
   // Vacuum experiment
   vacuumRunning: boolean
   vacuumLevel: number
+  warmingVacuum: boolean
+  warmVacuum: () => void
   sealed: boolean
 
   // How It Was Built

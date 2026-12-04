@@ -1,9 +1,12 @@
 'use client'
 
-import { useMemo, type ReactNode } from 'react'
-import { Shape } from 'three'
+import { useMemo, useRef, type ReactNode } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { Shape, type Group } from 'three'
+import { motionPref } from '@/lib/motion-preference'
 import { Block } from '../WorkshopAvatar'
 import { FactorySign } from '../edison/FactoryProps'
+import type { MenloProp } from './menlo-evidence'
 import type { CampusPoint } from '../edison/campus-layout'
 import { BUILDING_KEYS, CHRISTIE_X, EXPERIMENT_BENCHES, GENERATOR, INSPECT_NAMES, POLES, PRACTICE_WALL, SITE, STAIRS, STAIR_HALF, UPPER, WOODBRIDGE_Z, doorPoint, type MenloFocus, type MenloRoom, type SiteBuilding } from './menlo-layout'
 
@@ -22,7 +25,7 @@ export { FloorTable }
 function Ground({ x, z, w, d, y = -0.035, color, walk }: { x: number; z: number; w: number; d: number; y?: number; color: string; walk: (p: CampusPoint) => void }) {
   return <mesh position={[x, y, z]} rotation-x={-Math.PI / 2} receiveShadow onClick={(e) => {
     e.stopPropagation()
-    walk({ x: e.point.x, z: e.point.z, level: y > 2 ? 1 : 0 })
+    if (e.delta <= 2) walk({ x: e.point.x, z: e.point.z, level: y > 2 ? 1 : 0 })
   }}><planeGeometry args={[w, d]} /><meshStandardMaterial color={color} roughness={0.92} /></mesh>
 }
 
@@ -67,7 +70,7 @@ function Facade({ id, active, night, demo, visit }: { id: SiteBuilding; active: 
       </group>))}
       {id === 'glass' && <Block at={[2.7, 3.65, -1.6]} size={[0.55, 1.65, 0.56]} color="#815143" />}
     </>}
-    <group onClick={(e) => { e.stopPropagation(); visit() }}>
+    <group onClick={(e) => { e.stopPropagation(); if (e.delta <= 2) visit() }}>
       <FactorySign name={active ? 'To the yard' : b.name} at={[0, 2.68, b.d / 2 + 0.15]} size={[id === 'office' ? 2.8 : 2.4, 0.44]} color="#f0ce95" />
       {[-1, 1].map((side) => <Block key={side} at={[side * 1.02, 1.19, b.d / 2]} size={[0.16, 2.38, 0.32]} color={TRIM} />)}
       <Block at={[0, 2.35, b.d / 2]} size={[2.18, 0.16, 0.32]} color={TRIM} />
@@ -84,15 +87,27 @@ function Cable({ a, b, color = '#393129' }: { a: Point3; b: Point3; color?: stri
   </group>
 }
 
-function Generator() {
+function Generator({ running }: { running: boolean }) {
+  const armature = useRef<Group>(null)
+  useFrame((_, delta) => {
+    if (running && armature.current && !motionPref.reduced) armature.current.rotation.z += Math.min(delta, 0.1) * 5
+  })
   return <group position={[GENERATOR.x, 0, GENERATOR.z]}>
     <Block at={[0, 0.24, 0]} size={[2.8, 0.48, 1.45]} color="#594535" />
-    <Block at={[0, 0.86, 0]} size={[1.38, 0.88, 0.84]} color="#42493c" />
-    {[-0.87, 0.87].map((x) => <group key={x} position={[x, 0.93, 0]} rotation-z={Math.PI / 2}>
-      <mesh><cylinderGeometry args={[0.64, 0.64, 0.28, 22]} /><meshStandardMaterial color="#4d5245" metalness={0.34} /></mesh>
-      <mesh position-y={0.19}><cylinderGeometry args={[0.27, 0.27, 0.13, 16]} /><meshStandardMaterial color="#a17546" /></mesh>
+    <Block at={[0, 2.34, 0]} size={[1.8, 0.19, 0.65]} color="#42493c" />
+    <Block at={[0, 0.61, 0]} size={[1.93, 0.29, 0.83]} color="#42493c" />
+    {[-0.62, 0.62].map((x) => <group key={x} position-x={x}>
+      <mesh position-y={1.52}><cylinderGeometry args={[0.21, 0.21, 1.57, 20]} /><meshStandardMaterial color="#454940" metalness={0.45} /></mesh>
+      <mesh position-y={1.55}><cylinderGeometry args={[0.31, 0.31, 1.15, 20]} /><meshStandardMaterial color="#9b5133" metalness={0.45} /></mesh>
+      {Array.from({ length: 11 }, (_, i) => <mesh key={i} position-y={1.04 + i * 0.102} rotation-x={Math.PI / 2}>
+        <torusGeometry args={[0.312, 0.017, 5, 20]} /><meshStandardMaterial color="#ac663d" metalness={0.55} />
+      </mesh>)}
     </group>)}
-    <FactorySign name="Generator" at={[0, 1.78, 0]} size={[1.65, 0.34]} color="#e8bd79" />
+    <group ref={armature} position={[0, 0.91, 0.34]}>
+      <mesh rotation-x={Math.PI / 2}><cylinderGeometry args={[0.36, 0.36, 0.59, 16]} /><meshStandardMaterial color="#6b503a" metalness={0.5} /></mesh>
+      <Block at={[0, 0, 0.305]} size={[0.6, 0.065, 0.075]} color="#bb8d56" />
+    </group>
+    <FactorySign name="Demonstration Dynamo" at={[0, 2.57, 0.06]} size={[2.12, 0.32]} color="#e8bd79" />
   </group>
 }
 
@@ -124,15 +139,15 @@ function Tools({ room }: { room: 'carbon' | 'carpenter' | 'smith' }) {
   </group>
 }
 
-export default function MenloScene({ room, night, demo, walk, focus, children }: {
+export default function MenloScene({ room, night, demo, walk, focus, onGenerator, onProp, children }: {
   room: MenloRoom; night: boolean; demo: boolean; walk: (p: CampusPoint) => void
-  focus: (id: MenloFocus) => void; children: ReactNode
+  focus: (id: MenloFocus) => void; onGenerator: () => void; onProp: (id: MenloProp) => void; children: ReactNode
 }) {
   const active: SiteBuilding | null = room === 'yard' ? null : room === 'upperLab' || room === 'trials' ? 'lab' : room === 'library' ? 'office' : room
   const upper = room === 'upperLab' || room === 'library'
   const y = upper ? UPPER : 0
   const b = active ? SITE[active] : null
-  const sky = demo ? '#424456' : night ? '#263246' : '#b7ae9b'
+  const sky = night ? '#263246' : '#b7ae9b'
   const desk = room === 'library' ? EXPERIMENT_BENCHES.libraryDesk : EXPERIMENT_BENCHES.officeDesk
   return <>
     <color attach="background" args={[sky]} />
@@ -192,20 +207,34 @@ export default function MenloScene({ room, night, demo, walk, focus, children }:
             const step = (s.bottom - s.top) / 16
             const h = UPPER * (i + 1) / 16
             const z = s.bottom - step * (i + 0.5)
-            return <group key={i} onClick={(e) => { e.stopPropagation(); walk({ x: s.x, z: upper ? s.bottom + 0.17 : s.top - 0.17, level: upper ? 0 : 1 }) }}>
+            return <group key={i} onClick={(e) => { e.stopPropagation(); if (e.delta <= 2) walk({ x: s.x, z: upper ? s.bottom + 0.17 : s.top - 0.17, level: upper ? 0 : 1 }) }}>
               <Block at={[s.x, h / 2, z]} size={[STAIR_HALF * 2, h, step + 0.016]} color={i % 2 ? '#8b6f54' : '#806349'} />
               {[-1, 1].map((side) => <Block key={side} at={[s.x + side * STAIR_HALF, h + 0.42, z]} size={[0.06, 0.84, 0.057]} color="#735338" />)}
             </group>
           })}
         </>
       })()}
-      {upper && active === 'lab' && <group position-y={UPPER}><Shelves x={0} z={-14.8} books={false} /><FloorTable {...EXPERIMENT_BENCHES.batteryRack} /></group>}
+      {upper && active === 'lab' && <group position-y={UPPER}>
+        <Shelves x={0} z={-14.8} books={false} />
+        <group onClick={(e) => { e.stopPropagation(); if (e.delta <= 2) onProp('batteryRack') }}>
+          <FloorTable {...EXPERIMENT_BENCHES.batteryRack} />
+          {Array.from({ length: 6 }, (_, i) => <mesh key={i} position={[EXPERIMENT_BENCHES.batteryRack.x + (i % 3 - 1) * 0.34, 1.23, EXPERIMENT_BENCHES.batteryRack.z + (i < 3 ? -0.18 : 0.18)]}>
+            <cylinderGeometry args={[0.11, 0.11, 0.32, 12]} /><meshStandardMaterial color="#7c6e4e" />
+          </mesh>)}
+        </group>
+      </group>}
       {(room === 'office' || room === 'library') && <group position-y={y} onClick={(e) => { e.stopPropagation(); focus(room) }}>
         <FloorTable {...desk} /><Shelves x={28.9} z={34.57} books={upper} />
         <FactorySign name={INSPECT_NAMES[room]} at={[28.6, 1.48, 36.5]} size={[2, 0.32]} color="#e8bd79" />
       </group>}
-      {room === 'shop' && <group onClick={(e) => { e.stopPropagation(); focus('generator') }}><Generator /></group>}
-      {(room === 'carbon' || room === 'carpenter' || room === 'smith') && <group onClick={(e) => { e.stopPropagation(); focus(room) }}><Tools room={room} /></group>}
+      {room === 'shop' && <group onClick={(e) => { e.stopPropagation(); if (e.delta <= 2) onGenerator() }}><Generator running={demo} /></group>}
+      {(room === 'carbon' || room === 'carpenter' || room === 'smith') && <group onClick={(e) => {
+        e.stopPropagation()
+        if (e.delta <= 2) {
+          if (room === 'carbon') onProp('soot')
+          else focus(room)
+        }
+      }}><Tools room={room} /></group>}
     </>}
     {children}
     {room === 'trials' && <group onClick={(e) => { e.stopPropagation(); focus('trials') }}>

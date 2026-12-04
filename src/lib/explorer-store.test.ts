@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { getActiveFilament, NOMINAL_VOLTAGE, powerAt } from './explorer-physics'
 import { liveSim, useExplorer } from './explorer-store'
+import { filamentDef } from '@/data/filament-materials'
 import { INCANDESCENT_COIL_SPEC } from '@/data/incandescent-era'
 import { LANGMUIR_COILED_SPEC, LANGMUIR_STRAIGHT_SPEC } from '@/data/langmuir-era'
 import { gasEquilibriumHeat, relativeEfficacy } from './langmuir-physics'
@@ -114,6 +115,7 @@ test('Menlo Park presets load explicitly and walking preserves the fitted experi
   const actions = useExplorer.getState()
   const read = () => useExplorer.getState()
   actions.setView('gateway')
+  actions.updateMenloProgress({ sandbox: true })
   actions.enterEra('edison-1879')
   assert.equal(read().filamentMaterial, 'bristol-board')
   actions.setHistoryIndex(1)
@@ -139,6 +141,114 @@ test('Menlo Park presets load explicitly and walking preserves the fitted experi
   actions.focusMenlo('test')
   actions.loadMenloSpecimen('december')
   assert.deepEqual([read().menloSpecimen, read().filamentMaterial, read().voltage], ['december', 'bristol-board', NOMINAL_VOLTAGE])
+  actions.setView('gateway')
+  actions.updateMenloProgress({ sandbox: false })
+})
+
+test('Menlo Park restores the last Materials Lab pick after visiting an October specimen', () => {
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window')
+  const actions = useExplorer.getState()
+  actions.updateMenloProgress({ sandbox: true })
+  let saved = 'carbon-bamboo'
+  const storage = {
+    getItem: () => saved,
+    setItem: (_key: string, value: string) => { saved = value },
+  }
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { localStorage: storage } })
+  const read = () => useExplorer.getState()
+  try {
+    actions.setView('gateway')
+    actions.enterEra('edison-1879')
+    assert.deepEqual([read().menloSpecimen, read().filamentMaterial], ['experiment', 'carbon-bamboo'])
+    assert.equal(getActiveFilament(), filamentDef('carbon-bamboo').spec)
+
+    actions.focusMenlo('filament')
+    actions.setFilamentMaterial('bristol-board')
+    assert.equal(saved, 'bristol-board')
+    actions.focusMenlo('test')
+    actions.loadMenloSpecimen('october')
+    assert.equal(read().filamentMaterial, 'carbon-thread')
+    actions.enterEra('edison-1879')
+    assert.deepEqual([read().menloSpecimen, read().filamentMaterial], ['december', 'bristol-board'])
+    assert.equal(getActiveFilament(), filamentDef('bristol-board').spec)
+  } finally {
+    actions.setView('gateway')
+    if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow)
+    else Reflect.deleteProperty(globalThis, 'window')
+    actions.updateMenloProgress({ sandbox: false })
+  }
+})
+
+test('Menlo chronology guards specimen installs and sandbox respects the Materials Lab preference', () => {
+  const actions = useExplorer.getState()
+  const read = () => useExplorer.getState()
+  actions.setView('gateway')
+  actions.updateMenloProgress({ completed: [], sandbox: false })
+  actions.enterEra('edison-1879')
+  actions.focusMenlo('test')
+  assert.deepEqual([read().menloSpecimen, read().filamentMaterial], ['october', 'carbon-thread'])
+  actions.loadMenloSpecimen('december')
+  actions.setFilamentMaterial('carbon-bamboo')
+  assert.equal(read().menloSpecimen, 'october')
+  actions.updateMenloProgress({ sandbox: true })
+  actions.loadMenloSpecimen('december')
+  assert.equal(read().menloSpecimen, 'december')
+  actions.setPowered(true)
+  actions.updateMenloProgress({ sandbox: false })
+  assert.deepEqual([read().powered, read().menloSpecimen], [false, 'october'])
+  actions.setView('gateway')
+})
+
+test('October cell bank needs a sealed globe and completes in sequence', () => {
+  const actions = useExplorer.getState()
+  const read = () => useExplorer.getState()
+  actions.setView('gateway')
+  actions.enterEra('edison-1879')
+  actions.focusMenlo('test')
+  actions.loadMenloSpecimen('october')
+  actions.startOctoberRun('baseline')
+  assert.equal(read().octoberRun, 'idle')
+  actions.sealTip()
+  actions.startOctoberRun('boost')
+  assert.equal(read().octoberRun, 'idle')
+  actions.startOctoberRun('baseline')
+  assert.equal(read().powered, true)
+  assert.equal(read().octoberRun, 'baseline')
+  actions.advanceOctoberRun()
+  assert.equal(read().octoberRun, 'ready')
+  actions.startOctoberRun('boost')
+  actions.advanceOctoberRun()
+  assert.deepEqual([read().octoberRun, read().broken, read().powered], ['cracked', true, false])
+  actions.resetFilament()
+  assert.deepEqual([read().octoberRun, read().broken], ['idle', false])
+  actions.setView('gateway')
+})
+
+test('completing the Menlo lamp job fits a fresh, sealed and powered December lamp', () => {
+  const actions = useExplorer.getState()
+  actions.setView('gateway')
+  actions.enterEra('edison-1879')
+  actions.focusMenlo('test')
+  actions.loadMenloSpecimen('october')
+  actions.focusMenlo(null)
+  actions.startVacuum()
+  actions.setVacuumLevel(0.4)
+  actions.setVoltage(150)
+  actions.breakFilament()
+  liveSim.stress = 1
+
+  actions.startTransition('gateway')
+  actions.completeMenloLamp()
+  assert.equal(useExplorer.getState().powered, false)
+  actions.completeTransition()
+
+  actions.completeMenloLamp()
+  const { menloSpecimen, filamentMaterial, sealed, vacuumLevel, vacuumRunning, powered, broken, voltage } = useExplorer.getState()
+  assert.deepEqual([menloSpecimen, filamentMaterial], ['december', 'bristol-board'])
+  assert.deepEqual([sealed, vacuumLevel, vacuumRunning], [true, 1, false])
+  assert.deepEqual([powered, broken, voltage], [true, false, NOMINAL_VOLTAGE])
+  assert.equal(liveSim.stress, 0)
+  assert.equal(getActiveFilament(), filamentDef('bristol-board').spec)
   actions.setView('gateway')
 })
 

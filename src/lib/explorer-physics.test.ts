@@ -2,16 +2,20 @@ import assert from 'node:assert/strict'
 import { afterEach, describe, test } from 'node:test'
 import {
   CARBON_THREAD_SPEC,
+  HEAT_TIME_CONSTANT,
   NOMINAL_VOLTAGE,
   R_COLD,
   R_HOT,
   currentAt,
   equilibriumHeat,
+  filamentHeatPercent,
+  menloOxidationRate,
   powerAt,
   resistanceAt,
   setActiveFilament,
   stressRateAt,
 } from './explorer-physics'
+import { BRISTOL_BOARD } from '@/data/filament-materials'
 import {
   blackeningRate,
   gasEquilibriumHeat,
@@ -74,6 +78,32 @@ describe('filament & gas physics', () => {
     assert.ok(stressRateAt(CARBON_THREAD_SPEC.stressThreshold + 0.2) > 0)
   })
 
+  test('1879 reference specimens reach a glow before air exposure burns them out', () => {
+    assert.equal(menloOxidationRate(0.55, false, 0), 0)
+    assert.ok(menloOxidationRate(1, false, 1) > 0)
+    assert.ok(menloOxidationRate(1, true, 0.89) > 0)
+    assert.equal(menloOxidationRate(1, true, 0.9), 0)
+
+    for (const spec of [CARBON_THREAD_SPEC, BRISTOL_BOARD.spec]) {
+      setActiveFilament(spec)
+      const target = equilibriumHeat(NOMINAL_VOLTAGE)
+      let airStress = 0
+      for (let step = 1; step <= 16 * 60; step++) {
+        const heat = target * (1 - Math.exp(-step / (60 * HEAT_TIME_CONSTANT)))
+        assert.equal(stressRateAt(heat) + menloOxidationRate(heat, true, 1), 0)
+        airStress += menloOxidationRate(heat, false, 0) / 60
+        if (step === 5 * 60) assert.ok(heat > 0.92 && airStress > 0 && airStress < 1)
+      }
+      assert.ok(airStress >= 1)
+    }
+  })
+
+  test('filament heat uses the meter scale through full scale', () => {
+    assert.equal(Math.round(filamentHeatPercent(1.399)), 96)
+    assert.equal(filamentHeatPercent(1.45), 100)
+    assert.equal(filamentHeatPercent(2), 100)
+  })
+
   test('Langmuir gas fill cools straight rods and suppresses evaporation', () => {
     const straightVac = gasEquilibriumHeat(NOMINAL_VOLTAGE, 0, LANGMUIR_STRAIGHT_SPEC)
     const straightN2 = gasEquilibriumHeat(NOMINAL_VOLTAGE, 1, LANGMUIR_STRAIGHT_SPEC)
@@ -95,7 +125,7 @@ describe('persisted mini-game records', () => {
 
     assert.deepEqual(loadSinterRecord(), { bestSeconds: null, rodsFired: 0 })
     assert.deepEqual(loadWindingRecord(), { bestSeconds: null, coilsWound: 0 })
-    assert.deepEqual(loadTrialsRecord(), { bestHours: null, bestMaterial: null, testsRun: 2, burnouts: 2 })
+    assert.deepEqual(loadTrialsRecord(), { bestHours: null, bestMaterial: null, testsRun: 2, burnouts: 2, byMaterial: {} })
 
     assert.equal(recordSinterWin(18.4).isBest, true)
     assert.equal(recordSinterWin(21).isBest, false)
@@ -105,12 +135,28 @@ describe('persisted mini-game records', () => {
     assert.equal(recordWindingWin(12.5).isBest, true)
     assert.equal(loadWindingRecord().coilsWound, 1)
 
-    const run1 = recordTrialsRun({ hours: 14.2, materialId: 'cotton', burnedOut: false })
+    const run1 = recordTrialsRun({ hours: 14.2, materialId: 'cotton', burnedOut: false, voltage: 110, grade: 'Cherry red', atReferenceVoltage: true })
     assert.equal(run1.isBest, true)
-    const run2 = recordTrialsRun({ hours: 8.1, materialId: 'bamboo', burnedOut: true })
+    const run2 = recordTrialsRun({ hours: 8.1, materialId: 'bamboo', burnedOut: true, voltage: 125, grade: 'Pale' })
     assert.equal(run2.isBest, false)
     assert.equal(run2.record.burnouts, 3)
+    assert.equal(loadTrialsRecord().byMaterial.cotton.referenceHours, 14.2)
+    assert.equal(loadTrialsRecord().byMaterial.bamboo.failureReason, 'Filament burned out')
     assert.equal(formatBurnHours(125.4), '125 h')
+  })
+
+  test('an old trials record carries forward its known best and a failed bake preserves it', () => {
+    restoreWindow = installMockStorage({
+      'le-filament-trials-record': JSON.stringify({ bestHours: 12, bestMaterial: 'cotton-thread', testsRun: 3, burnouts: 1 }),
+    })
+    assert.deepEqual(loadTrialsRecord().byMaterial['cotton-thread'], {
+      hours: 12, voltage: null, grade: null, burnedOut: null, failureReason: null, referenceHours: 0,
+    })
+    recordTrialsRun({ hours: 0, materialId: 'cotton-thread', voltage: null, grade: 'Failed', burnedOut: false, failureReason: 'Broken in carbonizing' })
+    const record = loadTrialsRecord()
+    assert.equal(record.testsRun, 3)
+    assert.equal(record.byMaterial['cotton-thread'].hours, 12)
+    assert.equal(record.byMaterial['cotton-thread'].failureReason, 'Broken in carbonizing')
   })
 })
 

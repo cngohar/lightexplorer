@@ -19,6 +19,7 @@ import {
   Camera,
   CircleHelp,
   BookOpen,
+  FileText,
   EyeOff,
   Eye,
   ImageDown,
@@ -185,7 +186,7 @@ export function useAutoHideHint(hintVisible: boolean, hideHint: () => void) {
   }, [hintVisible, hideHint])
 }
 
-export default function Hud({ onMap, busy = false }: { onMap: () => void; busy?: boolean }) {
+export default function Hud({ onMap, onReadHistory, busy = false }: { onMap: () => void; onReadHistory: () => void; busy?: boolean }) {
   const cleanUI = useExplorer((s) => s.cleanUI)
   const toggleCleanUI = useExplorer((s) => s.toggleCleanUI)
   const setPanel = useExplorer((s) => s.setPanel)
@@ -346,6 +347,9 @@ export default function Hud({ onMap, busy = false }: { onMap: () => void; busy?:
         </IconButton>
         <IconButton label="Sources" onClick={() => setPanel('sources')}>
           <BookOpen className="h-4 w-4" />
+        </IconButton>
+        <IconButton label="Read history / Text guide" onClick={onReadHistory}>
+          <FileText className="h-4 w-4" />
         </IconButton>
         <IconButton label="Help" onClick={() => setPanel('help')}>
           <CircleHelp className="h-4 w-4" />

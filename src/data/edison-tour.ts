@@ -1,3 +1,5 @@
+import type { LampComponentId } from './types'
+
 /**
  * Guided tour — "Edison's demonstration walk" (1879 era).
  *
@@ -21,6 +23,8 @@ export interface TourStop {
   /** Camera pose [px, py, pz, tx, ty, tz] for this stop. */
   pose: [number, number, number, number, number, number]
   sourceRefs: string[]
+  highlightPart?: LampComponentId
+  focusPart?: LampComponentId
 }
 
 export const EDISON_TOUR_STOPS: TourStop[] = [
@@ -36,13 +40,16 @@ export const EDISON_TOUR_STOPS: TourStop[] = [
     tag: 'Materials bench',
     text: 'The first successful 22 October specimen was a straight carbonized cotton thread. After 13½ hours the team increased the battery cells; the bulb cracked about an hour later. By November, a cardboard strip bent into an arch gave the team a more promising lamp. That later Bristol-board form belongs to the December demonstration.',
     pose: [0.35, 1.66, 1.4, 0, 1.47, 0],
+    highlightPart: 'carbon-filament',
+    focusPart: 'carbon-filament',
     sourceRefs: ['rutgers-carbon-filament'],
   },
   {
     title: 'Why vacuum matters',
     tag: 'Vacuum pump',
-    text: 'Air would consume a hot carbon filament. Menlo Park first used mechanical hand pumps, then developed arrangements combining Geissler and Sprengel mercury pumps. The apparatus shown here is a reconstruction of the vacuum process; the exact pump used for this lamp is not established.',
+    text: 'Air would consume a hot carbon filament. Menlo Park first used mechanical hand pumps, then developed arrangements combining Geissler and Sprengel mercury pumps. The glass tip connects the lamp to the pump. The apparatus is a reconstruction of the process.',
     pose: [-0.25, 1.5, 1.25, -0.85, 1.18, -0.15],
+    highlightPart: 'glass-tip',
     sourceRefs: ['rutgers-platinum-filament'],
   },
   {
@@ -50,13 +57,15 @@ export const EDISON_TOUR_STOPS: TourStop[] = [
     tag: 'The sealed burner',
     text: 'The demonstration lamp’s single-arch Bristol-board filament glows in a sealed, evacuated glass envelope, held by platinum connections. Its shape is distinct from the straight cotton thread tested in October. The lamp works as part of a lighting system, not on its own.',
     pose: [0.42, 1.8, 1.3, 0, 1.6, 0],
+    highlightPart: 'platinum-clamps',
+    focusPart: 'platinum-clamps',
     sourceRefs: ['si-nmah-705033', 'si-nmah-995925'],
   },
   {
     title: 'From bench to grid',
     tag: 'Machine Shop · Generator',
-    text: 'A generator in the Machine Shop supplied the December demonstration. Conductors carried current to the laboratory, office and street lamps. The equipment’s position inside the shop is reconstructed. The work later informed Pearl Street Station, which began operating in September 1882.',
+    text: 'A generator in the Machine Shop supplied the December demonstration. Charles Batchelor and Francis Upton helped Edison develop the tall bipolar dynamo. Conductors carried current to the laboratory, office and street lamps. The equipment’s placement is reconstructed. The work later informed Pearl Street Station in 1882.',
     pose: [1.9, 2.05, 2.5, 0.3, 1.15, 0.05],
-    sourceRefs: ['rutgers-demo', 'doe-history'],
+    sourceRefs: ['rutgers-demo', 'rutgers-dynamo', 'doe-history'],
   },
 ]

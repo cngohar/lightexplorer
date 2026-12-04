@@ -30,7 +30,7 @@ export function getWorkState(scenario: CampusScenario, { shift, animation, actio
   const active = animation ?? action
   const station = active ? SLOTS[active.slot].station : done ? 'test' : null
   const afterEffect = (effect: Action['effect']) =>
-    orders.some((order, index) => index < shift.index && order.kind === 'work' && order.effect === effect)
+    orders.some((order, index) => (shift.completed ? shift.completed.includes(index) : index < shift.index) && order.kind === 'work' && order.effect === effect)
   const lit = done || (animation?.index !== -1 && animation?.effect === 'light')
   const sealed = afterEffect('seal')
   const held: Portable | null = shift.held ?? (tongs === 'hand' ? 'tongs' : null)
@@ -136,7 +136,7 @@ export function StationWork({ station, job, work, visuals, walker, origin, spotF
   hidePart: (part: string, slot: SlotId) => boolean
   sample?: PieceProps & { point: [number, number, number]; upsideDown?: boolean }
 }) {
-  const { shift, action, animation, tongs, request } = job
+  const { shift, action, animation, tongs, request, available, queue, showHints } = job
   const { lit, sealed, afterEffect } = work
   const { bound, renderPiece } = visuals
   const { fraction, grip } = walker
@@ -152,7 +152,8 @@ export function StationWork({ station, job, work, visuals, walker, origin, spotF
       return (
         <group key={part} position={SLOTS[slot].point} rotation-z={slot === 'testHanging' ? Math.PI : 0} onClick={(event) => {
           event.stopPropagation()
-          if (action?.verb === 'take' && action.part === part) request()
+          const take = available.find((candidate) => candidate.verb === 'take' && candidate.part === part)
+          if (take) queue(take)
           else onBench(station)
         }}>
           {renderPiece({
@@ -174,7 +175,7 @@ export function StationWork({ station, job, work, visuals, walker, origin, spotF
       const { point, upsideDown, ...piece } = sample
       return <group position={point} rotation-z={upsideDown ? Math.PI : 0}>{renderPiece(piece)}</group>
     })()}
-    {action && !animation && SLOTS[action.slot].station === station &&
+    {showHints && action && !animation && SLOTS[action.slot].station === station &&
       <WorkMarker action={action} approach={spotFor(action)} origin={origin} fluorescent={visuals.fluorescent} onClick={request} />}
     {animation && SLOTS[animation.slot].station === station && (
       <WorkAnimation key={`${animation.index}:${animation.verb}:${animation.label}`} action={animation} grip={grip} fraction={fraction}

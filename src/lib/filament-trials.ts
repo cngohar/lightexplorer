@@ -23,17 +23,43 @@ export interface TrialsRecord {
   testsRun: number
   /** How many of those ended in a burnout. */
   burnouts: number
+  byMaterial: Record<string, TrialEntry>
+}
+
+export type TrialEntry = {
+  hours: number
+  voltage: number | null
+  grade: string | null
+  burnedOut: boolean | null
+  failureReason: string | null
+  referenceHours: number
 }
 
 const KEY = 'le-filament-trials-record'
 
-const EMPTY: TrialsRecord = { bestHours: null, bestMaterial: null, testsRun: 0, burnouts: 0 }
+const EMPTY: TrialsRecord = { bestHours: null, bestMaterial: null, testsRun: 0, burnouts: 0, byMaterial: {} }
+let unsavedRecord: TrialsRecord | null = null
+
+function parseEntry(raw: unknown): TrialEntry | null {
+  if (!raw || typeof raw !== 'object') return null
+  const { hours, voltage, grade, burnedOut, failureReason, referenceHours } = raw as Partial<TrialEntry>
+  if (typeof hours !== 'number' || !Number.isFinite(hours) || hours < 0) return null
+  return {
+    hours,
+    voltage: voltage === 100 || voltage === 110 || voltage === 125 ? voltage : null,
+    grade: typeof grade === 'string' ? grade : null,
+    burnedOut: typeof burnedOut === 'boolean' ? burnedOut : null,
+    failureReason: typeof failureReason === 'string' ? failureReason : null,
+    referenceHours: typeof referenceHours === 'number' && Number.isFinite(referenceHours) ? Math.min(hours, Math.max(0, referenceHours)) : 0,
+  }
+}
 
 export function loadTrialsRecord(): TrialsRecord {
+  if (unsavedRecord) return { ...unsavedRecord, byMaterial: { ...unsavedRecord.byMaterial } }
   try {
     const raw = window.localStorage.getItem(KEY)
-    if (!raw) return { ...EMPTY }
-    const p = JSON.parse(raw) as Partial<TrialsRecord>
+    if (!raw) return { ...EMPTY, byMaterial: {} }
+    const p = (JSON.parse(raw) ?? {}) as Partial<TrialsRecord>
     const testsRun =
       typeof p.testsRun === 'number' && Number.isFinite(p.testsRun)
         ? Math.max(0, Math.floor(p.testsRun))
@@ -46,18 +72,28 @@ export function loadTrialsRecord(): TrialsRecord {
       typeof p.bestHours === 'number' && Number.isFinite(p.bestHours) && p.bestHours > 0
         ? p.bestHours
         : null
-    const bestMaterial = typeof p.bestMaterial === 'string' ? p.bestMaterial : null
-    return { bestHours, bestMaterial: bestHours != null ? bestMaterial : null, testsRun, burnouts }
+    const validId = (id: string) => /^[a-z][a-z0-9-]*$/.test(id) && !Object.hasOwn(Object.prototype, id)
+    const bestMaterial = bestHours !== null && typeof p.bestMaterial === 'string' && validId(p.bestMaterial) ? p.bestMaterial : null
+    const byMaterial: TrialsRecord['byMaterial'] = {}
+    if (p.byMaterial && typeof p.byMaterial === 'object' && !Array.isArray(p.byMaterial)) {
+      for (const [id, data] of Object.entries(p.byMaterial)) {
+        const entry = validId(id) ? parseEntry(data) : null
+        if (entry) byMaterial[id] = entry
+      }
+    }
+    if (bestMaterial && bestHours !== null && !byMaterial[bestMaterial]) byMaterial[bestMaterial] = parseEntry({ hours: bestHours })!
+    return { bestHours, bestMaterial, testsRun, burnouts, byMaterial }
   } catch {
-    return { ...EMPTY }
+    return { ...EMPTY, byMaterial: {} }
   }
 }
 
 export function saveTrialsRecord(r: TrialsRecord): void {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(r))
+    unsavedRecord = null
   } catch {
-    /* storage unavailable — the record simply lives for this visit */
+    unsavedRecord = r
   }
 }
 
@@ -72,19 +108,44 @@ export function recordTrialsRun(opts: {
   hours: number
   materialId: string
   burnedOut: boolean
+  voltage: number | null
+  grade: string
+  failureReason?: string
+  atReferenceVoltage?: boolean
 }): TrialsRunResult {
   const r = loadTrialsRecord()
   const hours = Number.isFinite(opts.hours) && opts.hours > 0 ? opts.hours : 0
-  const isBest = r.bestHours === null || hours > r.bestHours
+  const isBest = hours > 0 && (r.bestHours === null || hours > r.bestHours)
+  const previous = Object.hasOwn(r.byMaterial, opts.materialId) ? r.byMaterial[opts.materialId] : undefined
+  const failureReason = opts.failureReason ?? (opts.burnedOut ? 'Filament burned out' : null)
+  const voltage = failureReason && hours === 0 ? null : opts.voltage
+  const entry = !previous || hours > previous.hours
+    ? { hours, voltage, grade: opts.grade, burnedOut: opts.burnedOut, failureReason, referenceHours: 0 }
+    : previous
+  r.byMaterial = { ...r.byMaterial, [opts.materialId]: {
+    ...entry,
+    failureReason: failureReason ?? entry.failureReason,
+    referenceHours: Math.max(previous?.referenceHours ?? 0, opts.atReferenceVoltage ? hours : 0),
+  } }
   if (isBest) {
     r.bestHours = hours
     r.bestMaterial = opts.materialId
   }
-  r.testsRun += 1
-  if (opts.burnedOut) r.burnouts += 1
+  if (voltage !== null) {
+    r.testsRun += 1
+    if (opts.burnedOut) r.burnouts += 1
+  }
   saveTrialsRecord(r)
   return { record: r, isBest }
 }
+
+export const STAGED_BAKE = [
+  { fahrenheit: 165, target: 0.25, hold: '1 hour' },
+  { fahrenheit: 220, target: 0.48, hold: '½ hour' },
+  { fahrenheit: 320, target: 0.7, hold: '1 hour' },
+] as const
+
+export const STAGED_TOLERANCE = 0.065
 
 /** "13.5 h" under a hundred, "1,204 h" above — compact and friendly. */
 export function formatBurnHours(hours: number): string {

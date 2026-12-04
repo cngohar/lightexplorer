@@ -25,7 +25,7 @@ interface StepDef {
 }
 
 const STEPS: StepDef[] = [
-  { id: 'vacuum', title: 'Evacuate the globe', hint: 'Pump the globe at the upstairs Vacuum Bench' },
+  { id: 'vacuum', title: 'Evacuate the globe', hint: 'Pump, then warm and degas at the upstairs Vacuum Bench' },
   { id: 'seal', title: 'Seal the tip', hint: 'Use Seal tip at the Vacuum Bench' },
   { id: 'switch', title: 'Throw the switch', hint: 'At the upstairs Test Bench, use Space or Power' },
   { id: 'glow', title: 'Reach incandescence', hint: 'Use the 110 V model reference and let it heat' },

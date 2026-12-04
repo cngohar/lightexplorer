@@ -51,6 +51,7 @@ const ERA_ORDER: AchievementEra[] = ['1879', '1904', '1913', '1936', '1938', '19
  *  while locked (the row keeps its title, never its how-to). */
 const ACH_ICON: Record<string, typeof Lightbulb> = {
   'first-light': Lightbulb,
+  'shift-1879': Lightbulb,
   overload: Flame,
   sealed: Wind,
   'trials-record': Hourglass,
@@ -297,10 +298,9 @@ export function AchievementDirector() {
         unlockAchievement('traveled-light')
       }
 
-      // 1879: first light, overload failure, the sealed bulb.
+      // 1879: first light and the sealed bulb.
       if (st.view === 'lab') {
         if (!prev.powered && st.powered) unlockAchievement('first-light')
-        if (!prev.broken && st.broken) unlockAchievement('overload')
         if (!prev.sealed && st.sealed) unlockAchievement('sealed')
       }
 

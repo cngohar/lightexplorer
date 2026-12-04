@@ -1,9 +1,10 @@
 'use client'
 
 import type { StateCreator } from 'zustand'
-import { MAX_VOLTAGE, NOMINAL_VOLTAGE, setActiveFilament } from '@/lib/explorer-physics'
+import { MAX_VOLTAGE, MODEL_OVERLOAD_THRESHOLD, NOMINAL_VOLTAGE, menloNeedsVacuum, setActiveFilament } from '@/lib/explorer-physics'
+import { MENLO_DEGAS_AT, OCTOBER_BASELINE, OCTOBER_BOOST, loadMenloProgress, menloMaterialLock, saveMenloProgress } from '@/lib/menlo-progress'
 import { setActiveLangmuirFilament } from '@/lib/langmuir-physics'
-import { filamentDef } from '@/data/filament-materials'
+import { filamentDef, type FilamentMaterialId } from '@/data/filament-materials'
 import { LANGMUIR_FILAMENT_DEFS } from '@/data/langmuir-era'
 import { INCANDESCENT_COIL_SPEC } from '@/data/incandescent-era'
 import { FLUORESCENT_STAGES } from '@/data/fluorescent-era'
@@ -12,6 +13,14 @@ import { BOOT } from '../boot'
 import type { ExplorerState, ExperimentSlice } from '../types'
 
 type ExperimentCreator = StateCreator<ExplorerState, [], [], ExperimentSlice>
+
+const SEALED_VACUUM = { sealed: true, vacuumRunning: false, vacuumLevel: 1, warmingVacuum: false }
+
+function fitMenloSpecimen(menloSpecimen: 'october' | 'december') {
+  const filamentMaterial: FilamentMaterialId = menloSpecimen === 'october' ? 'carbon-thread' : 'bristol-board'
+  setActiveFilament(filamentDef(filamentMaterial).spec)
+  return { menloSpecimen, filamentMaterial, voltage: NOMINAL_VOLTAGE, octoberRun: 'idle' as const, broken: false, ...resetFilamentSimulation() }
+}
 
 export const createExperimentSlice: ExperimentCreator = (set, get) => ({
   powered: false,
@@ -40,12 +49,36 @@ export const createExperimentSlice: ExperimentCreator = (set, get) => ({
   loadMenloSpecimen: (menloSpecimen) => {
     const s = get()
     if (s.view !== 'lab' || s.menloFocus !== 'test' || s.menloSpecimen === menloSpecimen) return
-    const filamentMaterial = menloSpecimen === 'october' ? 'carbon-thread' : 'bristol-board'
-    setActiveFilament(filamentDef(filamentMaterial).spec)
-    set({
-      menloSpecimen, filamentMaterial, voltage: NOMINAL_VOLTAGE,
-      powered: false, broken: false, ...resetFilamentSimulation(),
-    })
+    if (menloSpecimen === 'december' && menloMaterialLock(s.menloProgress, 'bristol-board')) return
+    set({ ...fitMenloSpecimen(menloSpecimen), ...(menloSpecimen === 'december' && s.menloProgress.completed.includes(6) ? SEALED_VACUUM : {}), powered: false })
+  },
+  completeMenloLamp: () => {
+    const { view, transitioning } = get()
+    if (view !== 'lab' || transitioning) return
+    set({ ...fitMenloSpecimen('december'), ...SEALED_VACUUM, powered: true })
+  },
+  menloProgress: loadMenloProgress(),
+  updateMenloProgress: (patch) => {
+    const state = get()
+    const menloProgress = { ...state.menloProgress, ...patch }
+    const restricted = state.view === 'lab' && menloMaterialLock(menloProgress, state.filamentMaterial)
+    set(restricted ? { menloProgress, ...fitMenloSpecimen('october'), powered: false } : { menloProgress })
+    saveMenloProgress(menloProgress)
+  },
+  octoberRun: 'idle',
+  startOctoberRun: (step) => {
+    const state = get()
+    if (state.view !== 'lab' || state.menloFocus !== 'test' || state.menloSpecimen !== 'october' || state.transitioning ||
+      menloNeedsVacuum(state.sealed, state.vacuumLevel) || (step === 'boost' && state.octoberRun !== 'ready')) return
+    set(step === 'baseline'
+      ? { ...resetFilamentSimulation(), broken: false, voltage: OCTOBER_BASELINE, octoberRun: step, powered: true }
+      : { voltage: OCTOBER_BOOST, octoberRun: step, powered: true })
+  },
+  advanceOctoberRun: () => {
+    const { octoberRun, powered, broken } = get()
+    if (!powered || broken) return
+    if (octoberRun === 'baseline') set({ octoberRun: 'ready' })
+    if (octoberRun === 'boost') set({ octoberRun: 'cracked', broken: true, powered: false, burnoutSeen: true })
   },
   broken: false,
   burnoutSeen: false,
@@ -55,6 +88,13 @@ export const createExperimentSlice: ExperimentCreator = (set, get) => ({
 
   vacuumRunning: false,
   vacuumLevel: 0,
+  warmingVacuum: false,
+  warmVacuum: () => {
+    const { view, menloFocus, sealed, vacuumLevel } = get()
+    if (view === 'lab' && menloFocus === 'vacuum' && !sealed && vacuumLevel >= MENLO_DEGAS_AT && vacuumLevel < 0.999) {
+      set({ powered: false, vacuumRunning: true, warmingVacuum: true })
+    }
+  },
   sealed: false,
 
   buildActive: false,
@@ -80,20 +120,21 @@ export const createExperimentSlice: ExperimentCreator = (set, get) => ({
     }
     const processingGas = gasValve === 'filling' || (view === 'incandescent-era' && gasValve === 'evacuating')
     if (v && (broken || filamentSwap !== 'none' || processingGas)) return
-    set({ powered: v })
+    set(v || get().octoberRun === 'cracked' ? { powered: v } : { powered: false, octoberRun: 'idle' })
   },
-  setVoltage: (v) => set({ voltage: Math.max(0, Math.min(MAX_VOLTAGE, v)) }),
+  setVoltage: (v) => set((s) => ({ voltage: Math.max(0, Math.min(MAX_VOLTAGE, v)), octoberRun: s.octoberRun === 'cracked' ? 'cracked' : 'idle' })),
   // Installing a different filament: open the switch first, clear any
   // burnout (a fresh filament goes in) and zero the accumulated stress.
   // Heat cools naturally through the sim — the old filament visibly dims.
   setFilamentMaterial: (id) => {
     const state = get()
     if (state.view === 'lab' && state.menloFocus !== 'test' && state.menloFocus !== 'filament') return
+    if (state.view === 'lab' && menloMaterialLock(state.menloProgress, id)) return
     if (id === state.filamentMaterial && (state.view !== 'lab' || state.menloSpecimen === 'experiment')) return
     setActiveFilament(filamentDef(id).spec)
     set({
       filamentMaterial: id,
-      ...(state.view === 'lab' ? { menloSpecimen: 'experiment' } : {}),
+      ...(state.view === 'lab' ? { menloSpecimen: 'experiment', octoberRun: 'idle' } : {}),
       powered: false,
       broken: false,
       uiStress: 0,
@@ -105,8 +146,11 @@ export const createExperimentSlice: ExperimentCreator = (set, get) => ({
       /* storage unavailable — session-only material */
     }
   },
-  breakFilament: () => set({ broken: true, powered: false, burnoutSeen: true }),
-  resetFilament: () => set({ broken: false, powered: false, ...resetFilamentSimulation() }),
+  breakFilament: () => set(({ view, menloProgress, menloSpecimen, voltage }) => ({
+    broken: true, powered: false, burnoutSeen: true,
+    octoberRun: view === 'lab' && menloProgress.unforgiving && menloSpecimen === 'october' && voltage > MODEL_OVERLOAD_THRESHOLD ? 'cracked' : 'idle',
+  })),
+  resetFilament: () => set({ broken: false, powered: false, octoberRun: 'idle', ...resetFilamentSimulation() }),
 
   snapBrittleSample: () => set({ brittleSnapped: true }),
   resetBrittleSample: () => set({ brittleSnapped: false }),
@@ -165,10 +209,10 @@ export const createExperimentSlice: ExperimentCreator = (set, get) => ({
     ),
 
   startVacuum: () => set({ vacuumRunning: true }),
-  stopVacuum: () => set({ vacuumRunning: false }),
+  stopVacuum: () => set({ vacuumRunning: false, warmingVacuum: false }),
   setVacuumLevel: (v) => set({ vacuumLevel: v }),
-  sealTip: () => set({ sealed: true, vacuumRunning: false, vacuumLevel: 1 }),
-  resetVacuum: () => set({ sealed: false, vacuumRunning: false, vacuumLevel: 0 }),
+  sealTip: () => set(SEALED_VACUUM),
+  resetVacuum: () => set({ sealed: false, vacuumRunning: false, vacuumLevel: 0, warmingVacuum: false, octoberRun: 'idle' }),
 
   // 1913 era — the gas experiment. Opening the valve locks the previous
   // one out (a bulb cannot fill and evacuate at once); a fill releases

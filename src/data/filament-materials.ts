@@ -1,15 +1,16 @@
 /**
  * Filament materials — the Materials Lab.
  *
- * Four filaments can be fitted to the 1879 lamp, each with its own
- * physics (FilamentSpec) and its own historical story. The default,
- * carbonized cotton thread, is the documented 22 Oct 1879 lamp: its
+ * Five filaments can be fitted to the 1879 lamp, each with its own
+ * physics (FilamentSpec) and its own historical story. Carbonized cotton
+ * thread is the documented 22 Oct 1879 lamp: its
  * resistance anchors (113 Ω → ≈140 Ω) are HISTORICAL measurements from
- * Edison's notebook. The other three carry SIMULATED properties chosen
+ * Edison's notebook. The other four carry SIMULATED properties chosen
  * to demonstrate WHY history picked carbon, then bamboo, then tungsten:
  *
  *  - cotton thread (Oct 1879): straight filament; 13½ hours before the
  *    battery was increased and the bulb cracked about an hour later.
+ *  - Bristol board (Dec 1879): the demonstration lamp and default specimen.
  *  - bamboo (1880): later material preview; the live properties are simulated.
  *  - platinum (1878): Edison's metal-filament attempt — LOW resistance
  *    drew ruinous current; it burns even at the 1879 nominal voltage.
@@ -42,6 +43,24 @@ export interface FilamentMaterialDef {
   spec: FilamentSpec
 }
 
+export const BRISTOL_BOARD: FilamentMaterialDef = {
+  id: 'bristol-board',
+  name: 'Carbonized Bristol Board',
+  short: 'Bristol board',
+  year: 'Dec 1879',
+  kind: 'simulated',
+  sourceRefs: ['si-nmah-705033'],
+  blurb: 'The December demonstration specimen uses a carbonized Bristol-board arch with platinum connections. The live electrical readings are simulated.',
+  swapNote: 'December Bristol-board specimen fitted.',
+  accent: '#895a2d',
+  body: { color: '#2c2018', metalness: 0.07, roughness: 0.76 },
+  spec: {
+    rCold: 132, rHot: 161, operatingPower: (110 * 110) / 161,
+    stressThreshold: 1.12, stressCap: 1.5, stressSeconds: 5.4, stressScale: 0.9,
+    glowBias: 0, brightnessScale: 1, kelvinNominal: 2300, kelvinHot: 6500,
+  },
+}
+
 export const FILAMENT_MATERIALS: FilamentMaterialDef[] = [
   {
     id: 'carbon-thread',
@@ -69,6 +88,7 @@ export const FILAMENT_MATERIALS: FilamentMaterialDef[] = [
       kelvinHot: 6500,
     },
   },
+  BRISTOL_BOARD,
   {
     id: 'carbon-bamboo',
     name: 'Carbonized Bamboo',
@@ -151,25 +171,7 @@ export const FILAMENT_MATERIALS: FilamentMaterialDef[] = [
   },
 ]
 
-export const BRISTOL_BOARD: FilamentMaterialDef = {
-  id: 'bristol-board',
-  name: 'Carbonized Bristol Board',
-  short: 'Bristol board',
-  year: 'Dec 1879',
-  kind: 'simulated',
-  sourceRefs: ['si-nmah-705033'],
-  blurb: 'The December demonstration specimen uses a carbonized Bristol-board arch with platinum connections. The live electrical readings are simulated.',
-  swapNote: 'December Bristol-board specimen fitted.',
-  accent: '#895a2d',
-  body: { color: '#2c2018', metalness: 0.07, roughness: 0.76 },
-  spec: {
-    rCold: 132, rHot: 161, operatingPower: (110 * 110) / 161,
-    stressThreshold: 1.12, stressCap: 1.5, stressSeconds: 5.4, stressScale: 0.9,
-    glowBias: 0, brightnessScale: 1, kelvinNominal: 2300, kelvinHot: 6500,
-  },
-}
-
-export const DEFAULT_FILAMENT: FilamentMaterialId = 'carbon-thread'
+export const DEFAULT_FILAMENT: FilamentMaterialId = 'bristol-board'
 
 export function isFilamentMaterialId(v: string | null): v is FilamentMaterialId {
   return FILAMENT_MATERIALS.some((m) => m.id === v)
@@ -177,5 +179,5 @@ export function isFilamentMaterialId(v: string | null): v is FilamentMaterialId 
 
 /** Resolve a material id with a safe fallback to the documented 1879 lamp. */
 export function filamentDef(id: FilamentMaterialId | string | null): FilamentMaterialDef {
-  return id === 'bristol-board' ? BRISTOL_BOARD : FILAMENT_MATERIALS.find((m) => m.id === id) ?? FILAMENT_MATERIALS[0]
+  return FILAMENT_MATERIALS.find((m) => m.id === id) ?? FILAMENT_MATERIALS[0]
 }

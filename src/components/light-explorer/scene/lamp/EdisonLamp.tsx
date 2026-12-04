@@ -15,6 +15,7 @@ import { useMemo, useEffect, useRef, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { MathUtils } from 'three'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
+import { Html } from '@react-three/drei'
 import { useExplorer, liveSim } from '@/lib/explorer-store'
 import { liveBuild } from '@/lib/store/live'
 import { useQualityRank, useQualityAtLeast } from '@/lib/explorer-quality'
@@ -24,6 +25,8 @@ import { motionPref } from '@/lib/motion-preference'
 import { makeRadialGlowTexture, makeSoftDiscTexture } from '@/lib/scene-textures'
 import { setSceneCursor } from '@/lib/safe-canvas-events'
 import type { LampComponentId } from '@/data/types'
+import { COMPONENT_MAP } from '@/data/lamp-components'
+import { EDISON_TOUR_STOPS } from '@/data/edison-tour'
 
 const { damp, lerp } = MathUtils
 
@@ -137,7 +140,15 @@ interface PartProps {
  * LampPart — explode animation, dim/highlight, build-sequence presence,
  * pointer selection and per-frame material updates for one component.
  */
-function LampPart({ id, children }: PartProps) {
+const PIN_OFFSET: Partial<Record<LampComponentId, [number, number, number]>> = {
+  'glass-tip': [0.14, 0.04, 0],
+  'carbon-filament': [-0.17, 0.12, 0],
+  'platinum-clamps': [0.17, 0.025, 0],
+  'contact-plate-b': [0.11, 0.02, 0],
+  'holder-interface': [-0.15, 0, 0],
+}
+
+function LampPart({ id, children, pins = false }: PartProps & { pins?: boolean }) {
   const group = useRef<THREE.Group>(null!)
   const meshes = useRef<THREE.Mesh[]>([])
   const explode = useRef(0)
@@ -146,12 +157,18 @@ function LampPart({ id, children }: PartProps) {
   const highlight = useRef(0)
 
   // Primitive selectors only (zustand v5 snapshot safety).
-  const mode = useExplorer((s) => s.mode)
+  const mode = useExplorer((s) => s.tourStep >= 0 ? 'assembly' : s.mode)
   const selectedId = useExplorer((s) => s.selectedId)
   const isolatedId = useExplorer((s) => s.isolatedId)
   const hoverId = useExplorer((s) => s.hoverId)
   const buildActive = useExplorer((s) => s.buildActive)
   const buildStep = useExplorer((s) => s.buildStep)
+  const tour = useExplorer((s) => s.tourStep)
+  const tourHighlight = EDISON_TOUR_STOPS[tour]?.highlightPart
+  const offset = PIN_OFFSET[id]
+  const pin = (tour !== 2 && tourHighlight === id) || (pins && offset && (!isolatedId || isolatedId === id))
+  const [x, y, z] = LAMP_LOCAL_CENTERS[id]
+  const [dx, dy, dz] = offset ?? [0.15, 0.07, 0]
 
   const collect = (g: THREE.Object3D | null) => {
     if (!g || meshes.current.length) return
@@ -179,12 +196,12 @@ function LampPart({ id, children }: PartProps) {
     g.scale.setScalar(lerp(0.001, 1, presence.current))
 
     // Dim / highlight
-    const dimTarget =
+    const dimTarget = tourHighlight && tourHighlight !== id ? 0.38 :
       (selectedId !== null && selectedId !== id) || (isolatedId !== null && isolatedId !== id)
         ? 1
         : 0
     dim.current = damp(dim.current, dimTarget, 8, dt)
-    const hlTarget = (selectedId === id ? 1 : 0) + (hoverId === id ? 0.45 : 0)
+    const hlTarget = (selectedId === id || tourHighlight === id ? 1 : 0) + (hoverId === id ? 0.45 : 0)
     highlight.current = damp(highlight.current, hlTarget, 10, dt)
 
     const hidden = presence.current < 0.02
@@ -201,8 +218,9 @@ function LampPart({ id, children }: PartProps) {
     lampPose.explode = explode.current
   })
 
-  const onDown = (e: ThreeEvent<PointerEvent>) => {
+  const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
+    if (e.delta > 2) return
     const st = useExplorer.getState()
     if (st.buildActive || st.menloFocus !== 'test' || st.panel || st.photoMode || st.achievementsOpen || st.tourStep >= 0) return
     st.hideHint()
@@ -236,8 +254,19 @@ function LampPart({ id, children }: PartProps) {
   }
 
   return (
-    <group ref={group} userData={{ componentId: id }} onPointerDown={onDown} onPointerOver={onOver} onPointerOut={onOut} onDoubleClick={onDoubleClick}>
+    <group ref={group} userData={{ componentId: id }} onClick={onClick} onPointerOver={onOver} onPointerOut={onOut} onDoubleClick={onDoubleClick}>
       {children}
+      {pin && <Html center position={[x + dx, y + dy, z + dz]} zIndexRange={[28, 8]} style={{ pointerEvents: tour >= 0 ? 'none' : 'auto' }}>
+        {tour >= 0
+          ? <span className="whitespace-nowrap rounded border border-[#d8c9a8] bg-[#fffaf0] px-1.5 py-0.5 text-[10px] font-semibold text-[#503821]">{COMPONENT_MAP[id].name}</span>
+          : <button type="button" className="grid size-7 place-items-center rounded-full border border-[#d8c9a8] bg-[#fffaf0] text-xs font-bold text-[#503821] shadow hover:bg-[#ffe1af] focus-visible:outline-2 focus-visible:outline-[#3f6e8c]"
+            aria-label={`Inspect ${COMPONENT_MAP[id].name}`} title={COMPONENT_MAP[id].name} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => {
+              event.stopPropagation()
+              const state = useExplorer.getState()
+              state.setActiveTool('none')
+              state.selectComponent(id)
+            }}>+</button>}
+      </Html>}
     </group>
   )
 }
@@ -339,7 +368,8 @@ function WireBetween({
 function GlassEnvelope({ benchZ }: { benchZ: number }) {
   const clipPlanes = useMemo(() => [new THREE.Plane(new THREE.Vector3(0, 0, -1), benchZ + 0.012)], [benchZ])
   const mat = useGlassMaterial()
-  const mode = useExplorer((s) => s.mode)
+  const mode = useExplorer((s) => s.tourStep >= 0 ? 'assembly' : s.mode)
+  const cracked = useExplorer((s) => s.octoberRun === 'cracked' && !s.buildActive && s.tourStep < 0)
   const soot = useRef(0)
   const baseColor = useMemo(() => new THREE.Color('#ffffff'), [])
   const smokeColor = useMemo(() => new THREE.Color('#8a8478'), [])
@@ -364,6 +394,13 @@ function GlassEnvelope({ benchZ }: { benchZ: number }) {
     ]
     return new THREE.LatheGeometry(pts, 48)
   }, [])
+  const crack = useMemo(() => {
+    const points = [[0.08, 0.62, 0.193], [0.025, 0.55, 0.26], [0.06, 0.482, 0.284], [-0.015, 0.434, 0.292], [-0.039, 0.375, 0.272], [-0.091, 0.31, 0.228]]
+      .map(([x, y, z]) => new THREE.Vector3(x, y, z))
+    const path = new THREE.CurvePath<THREE.Vector3>()
+    for (let i = 1; i < points.length; i++) path.add(new THREE.LineCurve3(points[i - 1], points[i]))
+    return new THREE.TubeGeometry(path, 24, 0.0025, 5, false)
+  }, [])
 
   useFrame((_, rawDt) => {
     const cutaway = mode === 'cutaway'
@@ -372,11 +409,14 @@ function GlassEnvelope({ benchZ }: { benchZ: number }) {
     mat.side = cutaway ? THREE.DoubleSide : THREE.FrontSide
     // burnout leaves a faint soot haze on the glass
     const st = useExplorer.getState()
-    soot.current = damp(soot.current, st.broken && !st.buildActive ? 1 : 0, 0.9, Math.min(rawDt, 0.1))
+    soot.current = damp(soot.current, st.broken && !st.buildActive && st.tourStep < 0 ? 1 : 0, 0.9, Math.min(rawDt, 0.1))
     mat.color.lerpColors(baseColor, smokeColor, soot.current * 0.6)
   })
 
-  return <mesh geometry={geo} material={mat} />
+  return <>
+    <mesh geometry={geo} material={mat} />
+    {cracked && <mesh geometry={crack}><meshStandardMaterial color="#f4e3cd" emissive="#8c7356" emissiveIntensity={0.25} /></mesh>}
+  </>
 }
 
 /** Small pump tip fused at the top. */
@@ -416,9 +456,11 @@ function GlassStem() {
  * both glow with heat and break on overload. */
 function CarbonFilament() {
   const materialId = useExplorer((s) => s.filamentMaterial)
-  const straightThread = useExplorer((s) => !s.buildActive && (s.menloSpecimen === 'october' || (s.menloSpecimen === 'experiment' && s.filamentMaterial !== 'bristol-board')))
+  const tour = useExplorer((s) => s.tourStep)
+  const threadSpecimen = useExplorer((s) => !s.buildActive && (s.menloSpecimen === 'october' || (s.menloSpecimen === 'experiment' && s.filamentMaterial !== 'bristol-board')))
   const buildActive = useExplorer((s) => s.buildActive)
-  const def = filamentDef(buildActive ? 'bristol-board' : materialId)
+  const straightThread = tour === 1 || (tour !== 3 && threadSpecimen)
+  const def = filamentDef(buildActive || tour === 3 ? 'bristol-board' : tour === 1 ? 'carbon-thread' : materialId)
   const mat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
@@ -459,18 +501,18 @@ function CarbonFilament() {
 
   useFrame(({ clock }) => {
     const st = useExplorer.getState()
-    const broken = st.broken && !st.buildActive
+    const broken = st.broken && !st.buildActive && st.tourStep < 0
     if (broken && !wasBroken.current) breakAt.current = clock.elapsedTime
     wasBroken.current = broken
     isBroken.current = broken
-    const heat = isBroken.current ? 0 : st.buildActive ? liveBuild.heat : liveSim.heat
+    const heat = st.tourStep >= 0 ? (st.tourStep === 3 ? 1 : 0) : isBroken.current ? 0 : st.buildActive ? liveBuild.heat : liveSim.heat
     const [r, g, b] = glowColorAt(heat)
     mat.emissive.setRGB(r, g, b)
 
     // Overload distress: as thermal stress climbs toward failure the hot
     // carbon softens — it droops, wavers and flickers harder. A physical
     // warning the visitor can read seconds before the burnout.
-    const stress = isBroken.current ? 0 : liveSim.stress
+    const stress = isBroken.current || st.tourStep >= 0 ? 0 : liveSim.stress
     const distress = MathUtils.clamp(
       Math.max((stress - 0.18) / 0.82, (heat - 1.0) / 0.4),
       0,
@@ -494,7 +536,7 @@ function CarbonFilament() {
             Math.sin(clock.elapsedTime * (13 + distress * 9)) * (0.05 + distress * 0.09) +
             Math.sin(clock.elapsedTime * 7.3) * (0.04 + distress * 0.05)
           : 1
-      const glowB = st.buildActive ? brightnessAt(heat) : liveSim.brightness
+      const glowB = st.buildActive || st.tourStep >= 0 ? brightnessAt(heat) : liveSim.brightness
       mat.emissiveIntensity = heat <= 0.03 ? 0 : (0.25 + glowB * 3.4) * flicker
     }
 
@@ -931,10 +973,10 @@ export function LampGlowLight() {
 
 // ── Root ─────────────────────────────────────────────────────
 
-export default function EdisonLamp({ benchZ = 0 }: { benchZ?: number }) {
-  const october = useExplorer((s) => !s.buildActive && s.menloSpecimen === 'october')
+export default function EdisonLamp({ benchZ = 0, pins = false }: { benchZ?: number; pins?: boolean }) {
+  const october = useExplorer((s) => s.tourStep === 1 || (!s.buildActive && s.tourStep !== 3 && s.menloSpecimen === 'october'))
   const root = useRef<THREE.Group>(null!)
-  const mode = useExplorer((s) => s.mode)
+  const mode = useExplorer((s) => s.tourStep >= 0 ? 'assembly' : s.mode)
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.1)
@@ -945,7 +987,7 @@ export default function EdisonLamp({ benchZ = 0 }: { benchZ?: number }) {
 
   return (
     <group ref={root} position={[0, LAMP_BASE_Y, 0]}>
-      <LampPart id="holder-interface">
+      <LampPart id="holder-interface" pins={pins}>
         <HolderInterface />
       </LampPart>
       <LampPart id="copper-wires">
@@ -954,7 +996,7 @@ export default function EdisonLamp({ benchZ = 0 }: { benchZ?: number }) {
       <LampPart id="contact-plate-a">
         <ContactPlate side="a" wire={october} />
       </LampPart>
-      <LampPart id="contact-plate-b">
+      <LampPart id="contact-plate-b" pins={pins}>
         <ContactPlate side="b" wire={october} />
       </LampPart>
       <LampPart id="platinum-wires">
@@ -963,16 +1005,16 @@ export default function EdisonLamp({ benchZ = 0 }: { benchZ?: number }) {
       <LampPart id="glass-stem">
         <GlassStem />
       </LampPart>
-      <LampPart id="carbon-filament">
+      <LampPart id="carbon-filament" pins={pins}>
         <CarbonFilament />
       </LampPart>
-      <LampPart id="platinum-clamps">
+      <LampPart id="platinum-clamps" pins={pins}>
         <PlatinumClamps />
       </LampPart>
       <LampPart id="glass-envelope">
         <GlassEnvelope benchZ={benchZ} />
       </LampPart>
-      <LampPart id="glass-tip">
+      <LampPart id="glass-tip" pins={pins}>
         <GlassTip />
       </LampPart>
       <FilamentBloom />

@@ -33,12 +33,15 @@ import { FlaskConical, RotateCcw, Trophy, Wind, Zap } from 'lucide-react'
 import { liveTrials, useExplorer } from '@/lib/explorer-store'
 import { unlockAchievement } from '@/lib/achievements'
 import { leAudio } from '@/lib/explorer-audio'
-import { TRIAL_CANDIDATES, type TrialCandidate } from '@/data/trial-candidates'
+import { TRIAL_CANDIDATES, TRIAL_CATEGORIES, type TrialCandidate } from '@/data/trial-candidates'
+import { menloMaterialLock } from '@/lib/menlo-progress'
 import { getSources } from '@/data/sources'
 import {
   formatBurnHours,
   loadTrialsRecord,
   recordTrialsRun,
+  STAGED_BAKE,
+  STAGED_TOLERANCE,
   type TrialsRecord,
 } from '@/lib/filament-trials'
 import {
@@ -52,6 +55,7 @@ import {
   NoteTitle,
   CardFootnote,
 } from './card-kit'
+import TrialLogbook from './TrialLogbook'
 
 // ── Tuning ───────────────────────────────────────────────────
 
@@ -136,9 +140,11 @@ export default function FilamentTrialsCard() {
   const trialsGameOn = useExplorer((s) => s.trialsGameOn)
   const cleanUI = useExplorer((s) => s.cleanUI)
   const setTrialsGameOn = useExplorer((s) => s.setTrialsGameOn)
+  const progress = useExplorer((s) => s.menloProgress)
 
   const [phase, setPhase] = useState<Phase>('pick')
   const [candidate, setCandidate] = useState<TrialCandidate | null>(null)
+  const [category, setCategory] = useState<(typeof TRIAL_CATEGORIES)[number]>(TRIAL_CATEGORIES[0])
   const [bake, setBake] = useState<BakeMirror>({ temp: 0, holding: false })
   const [voltage, setVoltage] = useState<TestVoltage>(110)
   const [test, setTest] = useState<TestMirror>({ hours: 0, condition: 1, eventT: 0, ended: false })
@@ -150,14 +156,16 @@ export default function FilamentTrialsCard() {
   const [tapHint, setTapHint] = useState(false)
   /** The hold pad pulses until the visitor holds it once per material. */
   const [heldOnce, setHeldOnce] = useState(false)
+  const [bakeStage, setBakeStage] = useState(0)
 
   // Latest-value refs for the rAF loops (never re-subscribe on mirror updates).
   const holding = useRef(false)
   const bakeTemp = useRef(0)
+  const stageRef = useRef(0)
   const voltageRef = useRef<TestVoltage>(110)
   const qualityRef = useRef(1)
   const gradeRef = useRef('Perfect cherry-red')
-  const testRef = useRef({ hours: 0, condition: 1, eventT: 0, nextEvent: 0, ended: false, burnedOut: false, recorded: false })
+  const testRef = useRef({ hours: 0, condition: 1, eventT: 0, nextEvent: 0, ended: false, burnedOut: false, recorded: false, atReferenceVoltage: true })
 
   // Fresh record read on each opening; a fresh card also resets the run.
   useEffect(() => {
@@ -184,6 +192,8 @@ export default function FilamentTrialsCard() {
   useEffect(() => {
     if (!trialsGameOn || phase !== 'bake' || !candidate) return
     bakeTemp.current = 0
+    stageRef.current = 0
+    setBakeStage(0)
     holding.current = false
     let raf = 0
     let last = performance.now()
@@ -197,21 +207,25 @@ export default function FilamentTrialsCard() {
       last = now
       if (holding.current) {
         bakeTemp.current = Math.min(1, bakeTemp.current + candidate.bakeSpeed * dt)
-        if (bakeTemp.current >= CRUMBLE_AT) {
-          // Overran the window — the charge crumbles before it can be pulled.
+        const limit = candidate.staged ? STAGED_BAKE[stageRef.current].target + STAGED_TOLERANCE : CRUMBLE_AT
+        if (bakeTemp.current >= limit) {
+          const failureReason = candidate.staged ? 'Yellow oil and white smoke. The carbon snapped at the platinum junction.' : 'The charge ran past the cherry-red window and crumbled.'
+          const grade = candidate.staged ? 'Rapid heating broke the carbon' : 'Crumbled to powder'
+          const { record } = recordTrialsRun({ hours: 0, materialId: candidate.id, voltage: null, grade, burnedOut: false, failureReason })
           holding.current = false
           leAudio.burnout()
           liveTrials.furnace = 0
-          setBake({ temp: CRUMBLE_AT, holding: false })
+          setBake({ temp: limit, holding: false })
           setPhase('result')
+          setRecord(record)
           setResult({
             hours: 0,
             burnedOut: false,
             isBest: false,
-            record: loadTrialsRecord(),
+            record,
             candidate,
             quality: 0,
-            grade: 'Crumbled to powder',
+            grade,
             voltage: voltageRef.current,
           })
           return
@@ -239,6 +253,34 @@ export default function FilamentTrialsCard() {
   const resolveBake = (down: boolean) => {
     holding.current = down
     if (down || phase !== 'bake' || !candidate) return
+    if (candidate.staged) {
+      if (bakeTemp.current < STAGED_BAKE[stageRef.current].target - STAGED_TOLERANCE) {
+        setTapHint(true)
+        return
+      }
+      if (stageRef.current < STAGED_BAKE.length - 1) {
+        // The temperature holds here until the visitor advances the furnace feed.
+        bakeTemp.current = STAGED_BAKE[stageRef.current].target
+        setTapHint(false)
+        setBakeStage(++stageRef.current)
+        setBake({ temp: bakeTemp.current, holding: false })
+        return
+      }
+      if (candidate.id === 'boiling-tar-cotton' && progress.unforgiving) {
+        const grade = 'Tarred cotton broke during carbonizing'
+        const { record } = recordTrialsRun({ hours: 0, materialId: candidate.id, voltage: null, grade, burnedOut: false, failureReason: 'The October notebook records that every sample broke.' })
+        leAudio.burnout()
+        setRecord(record)
+        setResult({ hours: 0, burnedOut: false, isBest: false, record, candidate, quality: 0, grade, voltage: voltageRef.current })
+        setPhase('result')
+        return
+      }
+      qualityRef.current = 1
+      gradeRef.current = 'Staged bake'
+      setGrade(gradeRef.current)
+      setPhase('mount')
+      return
+    }
     if (bakeTemp.current < MISFIRE_TEMP) {
       // A tap is not a bake — coach the hold, keep the run alive.
       bakeTemp.current = 0
@@ -287,6 +329,7 @@ export default function FilamentTrialsCard() {
     gs.ended = false
     gs.burnedOut = false
     gs.recorded = false
+    gs.atReferenceVoltage = true
 
     liveTrials.active = true
     liveTrials.glow = 0
@@ -309,6 +352,9 @@ export default function FilamentTrialsCard() {
         hours: gs.hours,
         materialId: candidate.id,
         burnedOut: gs.burnedOut,
+        grade: gradeRef.current,
+        voltage: voltageRef.current,
+        atReferenceVoltage: gs.atReferenceVoltage,
       })
       setRecord(res.record)
       if (res.isBest) unlockAchievement('trials-record')
@@ -334,6 +380,7 @@ export default function FilamentTrialsCard() {
       const v = voltageRef.current
 
       if (!gs.ended) {
+        if (v !== 110) gs.atReferenceVoltage = false
         gs.hours += HOUR_RATE[v] * dt
         // Wear: simulated perfect-bake life at 110 V is enduranceHours/HOUR_RATE.110
         // seconds; quality scales it, voltage multiplies it.
@@ -463,8 +510,8 @@ export default function FilamentTrialsCard() {
         title={
           phase === 'pick'
             ? 'Find the filament'
-            : phase === 'result' && result?.grade === 'Crumbled to powder'
-              ? 'It crumbled'
+            : phase === 'result' && result?.quality === 0
+              ? 'Carbonization failed'
               : candidate
                 ? candidate.short
                 : 'The trials'
@@ -477,31 +524,47 @@ export default function FilamentTrialsCard() {
       {phase === 'pick' && (
         <>
           <CardProse size="sm">
-            Choose a documented material or a marked gameplay stand-in. Bake yours, mount it,
-            and compare it in this accelerated simulation. Voltage and burn life are not historical
-            measurements; the 22 October notebook records 18 carbon cells.
+            Bake, mount and compare notebook specimens and later previews. This accelerated rig uses simulated voltage and burn life.
           </CardProse>
+          <label className="mt-2 block text-xs font-semibold">Material group
+            <select className="ml-2 max-w-full rounded border border-[#d8c9a8] bg-[#fffdf6] p-1.5"
+              value={category} onChange={(event) => {
+                setCategory(TRIAL_CATEGORIES.find((group) => group === event.target.value) ?? TRIAL_CATEGORIES[0])
+                setCandidate(null)
+              }}>
+              {TRIAL_CATEGORIES.map((group) => <option key={group}>{group}</option>)}
+            </select>
+          </label>
           <div className="mt-3 grid grid-cols-2 gap-1.5" role="group" aria-label="Trial candidates">
-            {TRIAL_CANDIDATES.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                aria-pressed={candidate?.id === c.id}
-                onClick={() => pickCandidate(c)}
-                className={`rounded-xl border px-2.5 py-2 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#3f6e8c] ${
-                  candidate?.id === c.id
-                    ? 'border-[#b08d57] bg-[#faf4e2] shadow-sm'
-                    : 'border-[#e0d3b4] hover:bg-[#faf4e2]/60'
-                }`}
-              >
-                <span className="block text-[11px] font-semibold leading-tight text-[#3b3226]">
-                  {c.short}
-                </span>
-                <span className="mt-0.5 block text-[9px] font-semibold uppercase tracking-[0.12em] text-[#8a7a62]">
-                  {c.year}
-                </span>
-              </button>
-            ))}
+            {TRIAL_CANDIDATES.filter((c) => c.category === category).map((c) => {
+              const entry = record?.byMaterial[c.id]
+              const lock = c.id === 'bamboo-splint' ? menloMaterialLock(progress, 'bamboo-splint')
+                : c.id === 'cardboard' ? menloMaterialLock(progress, 'bristol-cardboard') : ''
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  disabled={Boolean(lock)}
+                  aria-pressed={candidate?.id === c.id}
+                  onClick={() => pickCandidate(c)}
+                  className={`rounded-xl border px-2.5 py-2 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#3f6e8c] disabled:opacity-60 ${
+                    candidate?.id === c.id
+                      ? 'border-[#b08d57] bg-[#faf4e2] shadow-sm'
+                      : 'border-[#e0d3b4] hover:bg-[#faf4e2]/60'
+                  }`}
+                >
+                  <span className="block text-[11px] font-semibold leading-tight text-[#3b3226]">
+                    {c.short}
+                  </span>
+                  <span className="mt-0.5 block text-[9px] font-semibold uppercase tracking-[0.12em] text-[#8a7a62]">
+                    {lock || c.year}
+                  </span>
+                  {entry && <span className="mt-1 inline-block rounded bg-[#e5ead8] px-1.5 py-0.5 text-[10px] text-[#425438]">
+                    {entry.hours > 0 ? `✓ ${formatBurnHours(entry.hours)}` : '✓ Screened'}
+                  </span>}
+                </button>
+              )
+            })}
           </div>
           {candidate && (
             <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
@@ -542,13 +605,19 @@ export default function FilamentTrialsCard() {
       {phase === 'bake' && candidate && (
         <>
           <CardProse size="sm">
-            Hold the feed and watch the stove flare — the charge heats with it. Pull it out in the
-            cherry-red window: too pale and it is brittle, white and it crumbles.
+            {candidate.staged ? 'Release the feed inside each marked window to complete its soak. Holding past the window traps volatiles and breaks the carbon.'
+              : 'Hold the feed to heat the charge. Pull it out in the cherry-red window. Too pale and it stays brittle. White heat crumbles it.'}
           </CardProse>
+          {candidate.staged && <NoteBox className="mt-2 text-[11px]">
+            {STAGED_BAKE.map((stage, i) => <span key={stage.fahrenheit} className={i === bakeStage ? 'font-bold' : undefined}>
+              {i ? ' → ' : ''}{stage.fahrenheit}°F · {stage.hold}
+            </span>)}. Stage {bakeStage + 1} of 3 · simulated timing.
+            {candidate.id === 'boiling-tar-cotton' && ' The notebook reports that these samples broke during carbonizing.'}
+          </NoteBox>}
           <div className="mt-3">
             <MeterRow
               label="Furnace charge"
-              value={bakeStatus(bake.temp, candidate).word}
+              value={candidate.staged ? `${Math.round(bake.temp * 100)}% charge` : bakeStatus(bake.temp, candidate).word}
               valueClassName={bakeStatus(bake.temp, candidate).cls}
             />
             <div className="relative mt-1.5 h-6 overflow-hidden rounded-full border border-[#e0d3b4] bg-[linear-gradient(to_right,#241c16_0%,#4a2418_28%,#a83a1a_55%,#d87830_78%,#f0e0c0_100%)]">
@@ -556,8 +625,8 @@ export default function FilamentTrialsCard() {
               <div
                 className="absolute inset-y-0 border-x border-[#ffd98a]/80 bg-[#ffd98a]/35"
                 style={{
-                  left: `${(candidate.bakeCenter - candidate.bakeHalf) * 100}%`,
-                  width: `${candidate.bakeHalf * 2 * 100}%`,
+                  left: `${((candidate.staged ? STAGED_BAKE[bakeStage].target - STAGED_TOLERANCE : candidate.bakeCenter - candidate.bakeHalf)) * 100}%`,
+                  width: `${(candidate.staged ? STAGED_TOLERANCE : candidate.bakeHalf) * 200}%`,
                 }}
               />
               {/* charge marker — glows while the feed is held */}
@@ -584,14 +653,13 @@ export default function FilamentTrialsCard() {
           {tapHint && (
             <div role="status">
               <NoteBox className="mt-2 text-[10.5px]">
-                A tap only warms the tongs — <b>press and hold</b> the pad below until the charge
-                reaches the window, then let go.
+                Hold the feed until the charge reaches the marked window, then let go.
               </NoteBox>
             </div>
           )}
           <CardButton
             variant="hold"
-            aria-label="Hold to heat the charge in the furnace — release inside the cherry-red window"
+            aria-label="Hold to heat the charge in the furnace and release inside the marked window"
             onPointerDown={(e) => {
               // Capture the pointer: a 1-px drift off the pad no longer
               // resolves the bake (the old pointer-leave trap).
@@ -630,8 +698,8 @@ export default function FilamentTrialsCard() {
             {(() => {
               const inWindow =
                 bake.holding &&
-                Math.abs(bake.temp - candidate.bakeCenter) <= candidate.bakeHalf
-              if (inWindow) return 'Release now — cherry-red!'
+                Math.abs(bake.temp - (candidate.staged ? STAGED_BAKE[bakeStage].target : candidate.bakeCenter)) <= (candidate.staged ? STAGED_TOLERANCE : candidate.bakeHalf)
+              if (inWindow) return candidate.staged ? 'Release now to soak' : 'Release now — cherry-red!'
               if (bake.temp >= 0.8) return 'White-hot — let go!'
               return 'Press & hold — heat the charge'
             })()}
@@ -767,7 +835,7 @@ export default function FilamentTrialsCard() {
       {/* ── Result ── */}
       {phase === 'result' && result && (
         <>
-          {result.grade === 'Crumbled to powder' ? (
+          {result.quality === 0 ? (
             <motion.div
               initial={{ x: 0 }}
               animate={{ x: [0, -8, 7, -5, 3, 0] }}
@@ -778,9 +846,7 @@ export default function FilamentTrialsCard() {
                   <span className="text-[#8a3a1a]">{result.grade}</span>
                 </NoteTitle>
                 <p className="mt-1 text-[11.5px] leading-relaxed">
-                  The charge ran past the cherry-red window and came out of the furnace as powder —
-                  the notebook records plenty of these. Back to the bench, and release a beat
-                  earlier next time.
+                  {result.record.byMaterial[result.candidate.id]?.failureReason}
                 </p>
               </NoteBox>
             </motion.div>
@@ -821,7 +887,7 @@ export default function FilamentTrialsCard() {
             <CardButton variant="ghost" onClick={newMaterial} className="flex-1 justify-center">
               New material
             </CardButton>
-            {result.grade !== 'Crumbled to powder' && (
+            {result.candidate.id !== 'boiling-tar-cotton' && (
               <CardButton variant="dark" onClick={runAnother} className="flex flex-1 items-center justify-center gap-1.5">
                 <RotateCcw className="h-3 w-3" /> Another trial
               </CardButton>
@@ -829,6 +895,7 @@ export default function FilamentTrialsCard() {
           </div>
         </>
       )}
+      {(phase === 'pick' || phase === 'result') && <TrialLogbook record={record} />}
 
       {/* career record — tiny, factual, purely encouraging */}
       {record && record.testsRun > 0 && (

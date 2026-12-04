@@ -10,8 +10,10 @@ import { FLUORESCENT_TOUR } from '@/data/fluorescent-era'
 import { HALOGEN_TOUR } from '@/data/halogen-era'
 import { filamentDef } from '@/data/filament-materials'
 import { NOMINAL_VOLTAGE, setActiveFilament } from '@/lib/explorer-physics'
+import { menloMaterialLock } from '@/lib/menlo-progress'
+import { readFilamentPreference } from '../boot'
 import { liveSim, resetFilamentSimulation, liveSinter, liveTrials, liveGasGame, liveWinding, clearSwapTimers } from '../live'
-import type { EraId, ExplorerState, ShellSlice } from '../types'
+import type { ExplorerState, ShellSlice } from '../types'
 
 type ShellCreator = StateCreator<ExplorerState, [], [], ShellSlice>
 
@@ -115,7 +117,10 @@ export const createShellSlice: ShellCreator = (set, get) => ({
       }, 700)
       return
     }
-    const filamentMaterial = era === 'edison-1879' ? 'bristol-board' : get().filamentMaterial
+    const preferred = era === 'edison-1879' ? readFilamentPreference() : get().filamentMaterial
+    const locked = era === 'edison-1879' && menloMaterialLock(get().menloProgress, preferred)
+    const filamentMaterial = locked ? 'carbon-thread' : preferred
+    const savedLamp = era === 'edison-1879' && filamentMaterial === 'bristol-board' && get().menloProgress.completed.includes(6)
     setActiveFilament(
       era === 'tungsten'
         ? TUNGSTEN_1904_SPEC
@@ -130,7 +135,7 @@ export const createShellSlice: ShellCreator = (set, get) => ({
       entered: era === 'edison-1879',
       intro: era !== 'edison-1879',
       menloFocus: null,
-      menloSpecimen: 'december',
+      menloSpecimen: locked ? 'october' : era === 'edison-1879' && filamentMaterial !== 'bristol-board' ? 'experiment' : 'december',
       ...(era === 'edison-1879' ? { filamentMaterial } : {}),
       transitioning: false,
       transitionTarget: null,
@@ -150,12 +155,14 @@ export const createShellSlice: ShellCreator = (set, get) => ({
       fluorescentSample: 'white',
       halogenMode: 'iodine',
       voltage: NOMINAL_VOLTAGE,
+      octoberRun: 'idle',
       broken: false,
       burnoutSeen: false,
       ...resetFilamentSimulation(),
       vacuumRunning: false,
-      vacuumLevel: 0,
-      sealed: false,
+      vacuumLevel: savedLamp ? 1 : 0,
+      warmingVacuum: false,
+      sealed: savedLamp,
       buildActive: false,
       buildStep: -1,
       brittleSnapped: false,

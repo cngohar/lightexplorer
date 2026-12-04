@@ -8,6 +8,16 @@ import {
 import { setActiveFilament } from '@/lib/explorer-physics'
 import type { EffectiveQuality, QualitySetting } from './types'
 
+export function readFilamentPreference(): FilamentMaterialId {
+  try {
+    const saved = window.localStorage.getItem('le-filament')
+    if (isFilamentMaterialId(saved)) return saved
+  } catch {
+    /* storage unavailable — use the demonstration specimen */
+  }
+  return DEFAULT_FILAMENT
+}
+
 /**
  * Boot quality + filament: an explicit persisted preference wins;
  * otherwise the device tier decides. Runs once at store creation
@@ -22,15 +32,7 @@ export const BOOT: {
 } = (() => {
   const tier = detectDeviceTier()
   const pref = readQualityPref()
-  // Boot filament: a persisted Materials Lab choice wins; otherwise the
-  // documented 1879 carbon thread stays fitted.
-  let filament: FilamentMaterialId = DEFAULT_FILAMENT
-  try {
-    const saved = window.localStorage.getItem('le-filament')
-    if (isFilamentMaterialId(saved)) filament = saved
-  } catch {
-    /* storage unavailable — default filament */
-  }
+  const filament = readFilamentPreference()
   setActiveFilament(filamentDef(filament).spec)
   return {
     tier,

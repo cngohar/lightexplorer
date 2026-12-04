@@ -6,6 +6,51 @@ import type { Source } from './types'
  */
 export const SOURCES: Source[] = [
   {
+    id: 'rutgers-batchelor-1830', organization: 'Rutgers Edison Papers',
+    title: 'Carbon Spirals, 21 October 1879',
+    url: 'https://edison.rutgers.edu/images/archive/innovations/TAEBdocs/Doc1830_CarbonSpirals_10-21-79_linked.pdf',
+    notes: 'Batchelor records breakage at platinum junctions, oil and smoke, and experiments with staged heating.',
+  },
+  {
+    id: 'rutgers-batchelor-1831', organization: 'Rutgers Edison Papers',
+    title: 'Electric Light, 22 October 1879',
+    url: 'https://edison.rutgers.edu/images/archive/innovations/TAEBdocs/Doc1831_EL_10-22-79_linked.pdf',
+    notes: 'Batchelor’s eleven-candidate list and the record of the 18-cell cotton-thread test.',
+  },
+  {
+    id: 'rutgers-reel-33', organization: 'Rutgers Edison Papers',
+    title: 'Menlo Park notebook N-79-07-31, TAEM 33',
+    url: 'https://edisondigital.rutgers.edu/document/N052117',
+    notes: 'Page 117 lists twenty materials carbonized on 27 October 1879. Pages 119–123, 135 and 207–211 document subsequent lamp work.',
+  },
+  {
+    id: 'rutgers-dynamo', organization: 'Rutgers Edison Papers',
+    title: 'Electric Generator',
+    url: 'https://edison.rutgers.edu/life-of-edison/biographical-essays/lighting/designing-the-generator',
+    notes: 'Edison, Batchelor and Upton investigated generator design. The large bipolar magnets gave the dynamo its nickname.',
+  },
+  {
+    id: 'si-mary-ann', organization: 'Smithsonian Institution',
+    title: 'Edison type Z direct-current dynamo',
+    url: 'https://www.si.edu/object/nmah_1287625',
+    notes: 'The catalogue records both Long-legged and Long-waisted Mary Ann nicknames.',
+  },
+  {
+    id: 'si-screw-1881', organization: 'Smithsonian Institution',
+    title: 'Display of incandescent lamp sockets',
+    url: 'https://www.americanhistory.si.edu/es/collections/object/nmah_712271',
+    notes: 'The display includes an Edison screw lamp socket dated 1881.',
+  },
+  ...([
+    ['214636', 'Improvement in electric lights', 'Thermally operated regulator for incandescent conductors.'],
+    ['219628', 'Improvement in electric lights', 'A refractory incandescent burner with platinum or iridium and metallic oxides.'],
+    ['227229', 'Electric light', 'Later patent for treating a platinum conductor to drive out occluded gases.'],
+    ['223898', 'Electric lamp', 'A high-resistance carbon filament enclosed in an exhausted glass bulb.'],
+  ] as const).map(([number, title, notes]) => ({
+    id: `us-${number}`, organization: 'United States Patent Office', title: `U.S. Patent ${number} · ${title}`,
+    url: `https://patents.google.com/patent/US${number}A/en`, notes,
+  })),
+  {
     id: 'si-nmah-995925',
     organization: 'Smithsonian Institution',
     title: 'Edison "New Year\'s Eve" Lamp',
@@ -74,7 +119,7 @@ export const SOURCES: Source[] = [
     title: '1871–1880 Chronology',
     url: 'https://edison.rutgers.edu/life-of-edison/chronology/1871-1880',
     notes:
-      'Dates the first bamboo-filament lamp tests to 19 July 1880 and the S.S. Columbia installation to late April 1880; also records Francis Upton’s hiring as a mathematical and experimental assistant in December 1879.',
+      'Dates the first bamboo-filament lamp tests to 19 July 1880 and the S.S. Columbia installation to late April 1880. Francis Upton joined as a mathematical and experimental assistant in December 1878.',
   },
   {
     id: 'rutgers-platinum-filament',

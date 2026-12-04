@@ -53,7 +53,7 @@ export const FAILURE_STRESS_SECONDS = 4.5
 /**
  * Physics parameters of a filament material. All numeric behavior of the
  * lamp derives from this one record — see data/filament-materials.ts for
- * the four fitted materials with their historical labels.
+ * the fitted materials with their historical labels.
  */
 export interface FilamentSpec {
   /** Model resistance endpoints (Ω): ambient → normal incandescence. */
@@ -117,20 +117,20 @@ export function getActiveFilament(): FilamentSpec {
  * incandescent operation). SIMULATED: linear interpolation between each
  * material's cold/hot anchors; resistance saturates at rHot beyond heat 1.
  */
-export function resistanceAt(heat: number): number {
+export function resistanceAt(heat: number, spec = active): number {
   const t = clamp(heat, 0, 1.45)
-  return active.rCold + (active.rHot - active.rCold) * Math.min(t, 1)
+  return spec.rCold + (spec.rHot - spec.rCold) * Math.min(t, 1)
 }
 
 /** I = V / R (deterministic). */
-export function currentAt(voltage: number, heat: number): number {
+export function currentAt(voltage: number, heat: number, spec = active): number {
   if (voltage <= 0) return 0
-  return voltage / resistanceAt(heat)
+  return voltage / resistanceAt(heat, spec)
 }
 
 /** P = V × I (deterministic). */
-export function powerAt(voltage: number, heat: number): number {
-  return voltage * currentAt(voltage, heat)
+export function powerAt(voltage: number, heat: number, spec = active): number {
+  return voltage * currentAt(voltage, heat, spec)
 }
 
 /**
@@ -146,14 +146,11 @@ export function powerAt(voltage: number, heat: number): number {
  */
 let eqCache: { v: number; spec: FilamentSpec; heat: number } | null = null
 
-export function equilibriumHeat(voltage: number): number {
+export function equilibriumHeat(voltage: number, spec = active): number {
   if (voltage <= 0) return 0
-  if (eqCache && eqCache.v === voltage && eqCache.spec === active) return eqCache.heat
-  const heatIn = (t: number) => {
-    const r = active.rCold + (active.rHot - active.rCold) * Math.min(t, 1)
-    return (voltage * voltage) / r
-  }
-  const heatOut = (t: number) => active.operatingPower * Math.pow(t, 1.7)
+  if (eqCache && eqCache.v === voltage && eqCache.spec === spec) return eqCache.heat
+  const heatIn = (t: number) => powerAt(voltage, t, spec)
+  const heatOut = (t: number) => spec.operatingPower * Math.pow(t, 1.7)
 
   let lo = 0
   let hi = 2.4
@@ -164,7 +161,7 @@ export function equilibriumHeat(voltage: number): number {
     else hi = mid
   }
   const heat = (lo + hi) / 2
-  eqCache = { v: voltage, spec: active, heat }
+  if (spec === active) eqCache = { v: voltage, spec, heat }
   return heat
 }
 
@@ -230,15 +227,15 @@ export function glowColorAt(heat: number): [number, number, number] {
  * ambient 300 K → material nominal at incandescence → hot blue-white as
  * the filament is overdriven. Educational approximation, labeled as such.
  */
-export function kelvinAt(heat: number): number {
+export function kelvinAt(heat: number, spec = active): number {
   if (heat <= 0.02) return 300
   if (heat < 1) {
     const t = clamp(heat, 0, 1)
-    return 310 + (active.kelvinNominal - 310) * Math.pow(t, 0.75)
+    return 310 + (spec.kelvinNominal - 310) * Math.pow(t, 0.75)
   }
   return (
-    active.kelvinNominal +
-    (active.kelvinHot - active.kelvinNominal) * clamp((heat - 1) / 0.9, 0, 1)
+    spec.kelvinNominal +
+    (spec.kelvinHot - spec.kelvinNominal) * clamp((heat - 1) / 0.9, 0, 1)
   )
 }
 
@@ -253,6 +250,19 @@ export function stressRateAt(heat: number): number {
   if (over <= 0) return 0
   const span = Math.max(0.05, active.stressCap - active.stressThreshold)
   return (Math.pow(over / span, 1.6) / active.stressSeconds) * active.stressScale
+}
+
+export function menloNeedsVacuum(sealed: boolean, vacuumLevel: number): boolean {
+  return !sealed || vacuumLevel < 0.9
+}
+
+/** SIMULATED — air stresses a hot filament over several seconds at the model reference. */
+export function menloOxidationRate(heat: number, sealed: boolean, vacuumLevel: number): number {
+  return menloNeedsVacuum(sealed, vacuumLevel) ? clamp((heat - 0.55) / 0.45, 0, 1) / 12 : 0
+}
+
+export function filamentHeatPercent(heat: number): number {
+  return clamp(heat / 1.45, 0, 1) * 100
 }
 
 /**

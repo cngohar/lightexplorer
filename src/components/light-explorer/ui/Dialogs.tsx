@@ -85,12 +85,12 @@ const BRIEFING_STEPS = [
   {
     icon: Wind,
     title: 'Pull the vacuum',
-    text: 'Walk upstairs in the Main Laboratory and open the Vacuum Bench. Pump the air out, then seal the glass tip.',
+    text: 'Walk upstairs in the Main Laboratory and open the Vacuum Bench. Pump out the air, warm the filament to release residual gas, then seal the glass tip.',
   },
   {
     icon: Zap,
     title: 'Throw the switch',
-    text: 'At the Test Bench upstairs, choose the October or December specimen. Open Power or press Space to close the switch.',
+    text: 'At the upstairs Test Bench, open Power or press Space to close the switch. Complete the October chapter to unlock the December specimen.',
   },
   {
     icon: FlaskConical,
@@ -149,9 +149,9 @@ function WelcomeDialog() {
             Welcome to Menlo Park
           </DialogTitle>
           <DialogDescription className="text-[12.5px] leading-relaxed text-[#6a5a42]">
-            Walk between the laboratories, shops and offices of Menlo Park. Follow the
-            lamp job to build the December Bristol-board lamp, or visit a workstation
-            for an experiment. The October notebook records a separate cotton-thread test.
+            Walk between the laboratories, shops and offices of Menlo Park. Open
+            Campaign to start with the platinum spiral and work toward the December
+            demonstration. Visit any bench for a separate experiment.
           </DialogDescription>
         </DialogHeader>
 
@@ -246,14 +246,15 @@ function HelpDialog() {
           <Row icon={<Move3d className="h-3.5 w-3.5" />} text="E at a work spot, or tap a bench or door" />
           <Row icon={<Crosshair className="h-3.5 w-3.5" />} text="Click a part to inspect it · Isolate to focus alone" />
           <Row icon={<ZoomIn className="h-3.5 w-3.5" />} text="Double-click a part to focus the camera" />
+          <Row icon={<Mouse className="h-3.5 w-3.5" />} text="Drag or swipe to orbit the lamp at the Test Bench" />
           <Row icon={<Moon className="h-3.5 w-3.5" />} text="Sun / moon button — swing the lab between daylight and a lamplit night" />
           <Row icon={<Map className="h-3.5 w-3.5" />} text="Guided tour — walk the 31 December 1879 demonstration in five stops" />
           <Row icon={<Camera className="h-3.5 w-3.5" />} text="Photo mode — hide the interface, orbit freely, capture a framed picture" />
           <Row icon={<RotateCcw className="h-3.5 w-3.5" />} text="R — reset camera" />
           <Row icon={<span className="text-[9px] font-bold">M</span>} text="M — mute / unmute sound effects" />
-          <Row icon={<Wind className="h-3.5 w-3.5" />} text="V at the upstairs Vacuum Bench — start or stop the pump" />
-          <Row icon={<Flame className="h-3.5 w-3.5" />} text="Filament Bench upstairs — fit cotton, bamboo, platinum or tungsten for a model comparison" />
-          <Row icon={<FlaskConical className="h-3.5 w-3.5" />} text="Spare experiment room downstairs — carbonize and burn-test six simulated Trials candidates" />
+          <Row icon={<Wind className="h-3.5 w-3.5" />} text="V at the upstairs Vacuum Bench — run the pump or start degassing" />
+          <Row icon={<Flame className="h-3.5 w-3.5" />} text="Filament Bench upstairs — fit Bristol board, cotton, bamboo, platinum or tungsten for a model comparison" />
+          <Row icon={<FlaskConical className="h-3.5 w-3.5" />} text="Spare experiment room downstairs — carbonize and burn-test filament candidates" />
           <Row icon={<span className="text-[9px] font-bold">ESC</span>} text="Esc — close panels / deselect / leave photo mode" />
           <Row icon={<span className="text-[9px] font-bold">SPC</span>} text="Space at the upstairs Test Bench — toggle the power switch" />
         </ul>

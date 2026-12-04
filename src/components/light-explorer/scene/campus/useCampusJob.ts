@@ -4,11 +4,11 @@ import { leAudio } from '@/lib/explorer-audio'
 import type { CampusScenario } from '../edison/campus-scenarios'
 import type { CampusArea } from '../edison/campus-layout'
 import { demoFor, practiceAt, tongsAction, type TongsLocation } from '../edison/campus-work'
-import { finishAction, matchesAction, nextAction, SLOTS, type Action, type StationId } from '../edison/factory-work'
+import { finishAction, matchesAction, nextAction, openActions, SLOTS, type Action, type Shift, type StationId } from '../edison/factory-work'
 import { nearWork, type CampusPoint } from './campus-position'
 import type { CampusControls, WalkTarget } from './useCampusControls'
 
-export function useCampusJob({ scenario, controls, walkTo, message, setMessage, spotFor, workplace, onCompleted, isAvailable }: {
+export function useCampusJob({ scenario, controls, walkTo, message, setMessage, spotFor, workplace, onCompleted, isAvailable, open = false, onActionCompleted }: {
   scenario: CampusScenario
   controls: RefObject<CampusControls>
   walkTo: (target: WalkTarget) => void
@@ -17,35 +17,46 @@ export function useCampusJob({ scenario, controls, walkTo, message, setMessage, 
   spotFor: (action: Action) => CampusPoint
   workplace: (point: CampusPoint) => string
   onCompleted: () => void
-  isAvailable?: () => boolean
+  isAvailable?: (action: Action) => boolean
+  open?: boolean
+  onActionCompleted?: (action: Action) => void
 }) {
   const { initial, names, orders, practices, stations, toolName, toolTrial } = scenario
   const [shift, setShift] = useState(initial)
   const liveShift = useRef(initial)
   const [guided, setGuided] = useState(false)
+  const [showHints, setShowHints] = useState(true)
   const [animation, setAnimation] = useState<Action | null>(null)
   const [sample, setSample] = useState<Action | null>(null)
   const [tongs, setTongs] = useState<TongsLocation>('shopTongs')
   const [selected, setSelected] = useState<StationId | null>(null)
   const transitioning = useExplorer((s) => s.transitioning)
   const disabled = Boolean(animation) || transitioning
-  const action = guided ? nextAction(shift, orders, names) : undefined
+  const availableFor = (state: Shift) => {
+    if (!guided) return []
+    if (open) return openActions(state, orders, names)
+    const next = nextAction(state, orders, names)
+    return next ? [next] : []
+  }
+  const available = availableFor(shift)
+  const action = available[0]
   const done = shift.index === orders.length
   const carried = shift.held ? names[shift.held] : tongs === 'hand' ? toolName : null
-  const currentAction = () => guided ? nextAction(liveShift.current, orders, names) : undefined
+  const nearbyAction = () => availableFor(liveShift.current).find((candidate) => nearWork(controls.current.position, spotFor(candidate), 0.87))
 
   const operate = (requested: Action) => {
     const input = controls.current
-    if (input.busy || useExplorer.getState().transitioning || isAvailable?.() === false) return
+    if (input.busy || useExplorer.getState().transitioning) return
     const spot = spotFor(requested)
     if (workplace(input.position) !== workplace(spot) || !nearWork(input.position, spot)) return
     if (requested.index >= 0) {
-      if (tongs === 'hand' || !matchesAction(currentAction(), requested)) return
+      if (tongs === 'hand' || !availableFor(liveShift.current).some((candidate) => matchesAction(candidate, requested))) return
     } else if (guided) return
     else if (requested.part === 'tongs') {
       if (requested.verb === 'take' && (requested.slot !== tongs || liveShift.current.held)) return
       if (requested.verb === 'place' && tongs !== 'hand') return
     } else if (!demoFor(requested, practices, toolTrial) || (requested === toolTrial.action && tongs !== 'hand')) return
+    if (isAvailable?.(requested) === false) return
     input.busy = true
     input.target = null
     setMessage('')
@@ -68,9 +79,9 @@ export function useCampusJob({ scenario, controls, walkTo, message, setMessage, 
   const workNearby = (area: CampusArea) => {
     const { position } = controls.current
     if (guided) {
-      const current = currentAction()
-      if (current && nearWork(position, spotFor(current), 0.87)) operate(current)
-      else if (current) setMessage(`Walk up to the marked spot at ${stations[SLOTS[current.slot].station].name}.`)
+      const current = nearbyAction()
+      if (current) operate(current)
+      else if (action) setMessage(open && !showHints ? 'Walk to a bench with an available task.' : `Walk up to the marked spot at ${stations[SLOTS[action.slot].station].name}.`)
       return
     }
     const candidates = practiceAt(area, practices, stations).map(({ action: practice }) => practice)
@@ -92,9 +103,10 @@ export function useCampusJob({ scenario, controls, walkTo, message, setMessage, 
         setMessage(demoFor(completed, practices, toolTrial)?.note ?? '')
       }
     } else {
-      const next = finishAction(liveShift.current, completed, orders)
+      const next = finishAction(liveShift.current, completed, orders, open)
       liveShift.current = next
       setShift(next)
+      onActionCompleted?.(completed)
       if (next.index === orders.length) onCompleted()
     }
     if (completed.effect === 'seal' || completed.effect === 'light') leAudio.sealTing()
@@ -117,18 +129,27 @@ export function useCampusJob({ scenario, controls, walkTo, message, setMessage, 
     setGuided(!guided)
   }
 
-  const playAgain = () => {
+  const resetMission = (next: Shift, start: boolean, hints: boolean) => {
+    if (controls.current.busy || disabled) return
     controls.current.target = null
-    liveShift.current = initial
-    setShift(initial)
+    controls.current.keys.clear()
+    liveShift.current = next
+    setShift(next)
+    setGuided(start)
+    setShowHints(hints)
+    setSample(null)
+    setSelected(null)
+    setTongs('shopTongs')
     setMessage('')
   }
+  const playAgain = () => resetMission(initial, guided, showHints)
 
   return {
     shift, animation, sample, tongs, message, guided, selected, setSelected, disabled, action, done, carried,
     station: action ? SLOTS[action.slot].station : null,
     intro: shift.index === 0 && !shift.held,
-    currentAction, operate, queue, request, handleTongs, workNearby, complete, clearSample, toggleJob, playAgain,
+    currentAction: () => availableFor(liveShift.current)[0], nearbyAction, available, showHints, setShowHints, resetMission,
+    operate, queue, request, handleTongs, workNearby, complete, clearSample, toggleJob, playAgain,
   }
 }
 

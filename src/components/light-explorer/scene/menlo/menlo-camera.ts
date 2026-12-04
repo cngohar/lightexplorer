@@ -25,10 +25,10 @@ export function menloFrame(focus: MenloFocus | null, tour: number, build: number
   if (tour >= 0) {
     return [
       [18, 12, 32, 3, 2.6, -1],
-      labFrame([WORKSTATIONS.filament.x, UPPER, WORKSTATIONS.filament.z], [0.55, 1.76, 2.12, 0, 1.17, 0]),
-      labFrame(VACUUM_BENCH, EDISON_TOUR_STOPS[2].pose),
+      labFrame(TEST_BENCH, EDISON_TOUR_STOPS[1].pose),
+      labFrame(VACUUM_BENCH, [-0.7, 1.96, 2.05, -0.45, 1.47, 0]),
       labFrame(TEST_BENCH, EDISON_TOUR_STOPS[3].pose),
-      [23.3, 2.42, -39.5, 24, 1.15, -43.2],
+      [22.7, 2.54, -39.1, 24, 1.47, -43.2],
     ][tour] as Frame
   }
   if (focus === 'test') return labFrame(TEST_BENCH, BUILD_FRAMES[build] ?? (exploded ? [-0.36, 2.54, 3.3, 0, 1.95, 0] : test))

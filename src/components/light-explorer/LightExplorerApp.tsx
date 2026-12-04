@@ -6,6 +6,7 @@
  */
 
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { MENLO_DEGAS_AT } from '@/lib/menlo-progress'
 import { motion, AnimatePresence } from 'framer-motion'
 import TimelineGateway from '@/components/light-explorer/gateway/TimelineGateway'
 import { hasWorkshop, WORKSHOPS } from '@/components/light-explorer/gateway/workshops'
@@ -74,7 +75,7 @@ function TransitionOverlay() {
   )
 }
 
-export default function LightExplorerApp({ onReadHistory }: { onReadHistory: () => void }) {
+export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { onReadHistory: () => void; onOpenTextGuide: () => void }) {
   const view = useExplorer((s) => s.view)
   const entered = useExplorer((s) => s.entered)
   const transitioning = useExplorer((s) => s.transitioning)
@@ -210,6 +211,7 @@ export default function LightExplorerApp({ onReadHistory }: { onReadHistory: () 
           e.preventDefault()
           st.setActiveTool('vacuum')
           if (st.vacuumRunning) st.stopVacuum()
+          else if (st.view === 'lab' && st.vacuumLevel >= MENLO_DEGAS_AT) st.warmVacuum()
           else st.startVacuum()
         }
       } else if (e.key === ' ') {
@@ -274,7 +276,7 @@ export default function LightExplorerApp({ onReadHistory }: { onReadHistory: () 
         ) : (
           <motion.div key={view} className="fixed inset-0" initial={{ opacity: 1 }}>
             <Suspense fallback={<LoadingScreen onReadHistory={onReadHistory} />}>
-              {view === 'lab' ? <MenloParkCampus onRendererError={onReadHistory} /> : <CampusGame era={view} onRendererError={onReadHistory} />}
+              {view === 'lab' ? <MenloParkCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} /> : <CampusGame era={view} onRendererError={onReadHistory} />}
             </Suspense>
           </motion.div>
         )}

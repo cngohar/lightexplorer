@@ -131,6 +131,13 @@ export const PARTS = {
   halogenMounts: 'Refractory lead-ins and coil supports',
   halogenQuartz: 'Compact T-3 fused-quartz tube',
   halogenCaps: 'Recessed single-contact end caps',
+  platinumSpiral: 'Platinum spiral',
+  platinumIridium: 'Platinum-iridium spiral',
+  regulator: 'Thermal shunt arm',
+  oxidePaste: 'Magnesium and zirconium oxide charge',
+  cottonThread: 'Straight Coats six-cord cotton thread',
+  tarLampblack: 'Tar and lampblack spiral',
+  prototype: 'Prototype burner',
 } as const
 
 export type PartId = keyof typeof PARTS
@@ -138,10 +145,11 @@ export type Portable = PartId | 'tongs'
 export type Inventory = Partial<Record<PartId, SlotId>>
 type Phase = string
 export type Effect = 'heat' | 'cut' | 'bake' | 'blow' | 'pump' | 'seal' | 'light' | 'fit' | 'solder' | 'mix' | 'press' | 'sinter' | 'wind' | 'rewind' | 'mount' | 'dry' | 'fill' | 'coat' | 'preheat' | 'mercury' | 'dose'
-type Move = { kind: 'move'; phase: Phase; part: PartId; destination: SlotId; placement: string }
+export type PrototypeEffect = 'melt' | 'regulator' | 'flake' | 'soot' | 'steady' | 'cotton'
+type Move = { kind: 'move'; phase: Phase; part: PartId; destination: SlotId; placement: string; after?: number[] }
 type Work = {
   kind: 'work'; phase: Phase; slot: SlotId; label: string; description: string; effect: Effect
-  remove?: PartId[]; output?: Inventory
+  remove?: PartId[]; output?: Inventory; after?: number[]
 }
 export type Order = Move | Work
 
@@ -157,7 +165,7 @@ export const ORDERS: Order[] = [
   { kind: 'move', phase: 'Carbon filament', part: 'paper', destination: 'paperJig', placement: 'Lay the Bristol board on the cutting jig' },
   { kind: 'work', phase: 'Carbon filament', slot: 'paperJig', label: 'Cut the horseshoe', description: 'Cut the thin horseshoe shape used for the December demonstration.', effect: 'cut', remove: ['paper'], output: { paperLoop: 'paperJig' } },
   { kind: 'move', phase: 'Carbon filament', part: 'paperLoop', destination: 'carbonOven', placement: 'Load the paper into the carbonizing oven' },
-  { kind: 'work', phase: 'Carbon filament', slot: 'carbonOven', label: 'Carbonize the filament', description: 'Heat the paper horseshoe with very little air so it chars into a thin carbon filament.', effect: 'bake', remove: ['paperLoop'], output: { carbon: 'carbonOven' } },
+  { kind: 'work', phase: 'Carbon filament', slot: 'carbonOven', label: 'Carbonize the filament', description: 'Carbonize the paper horseshoe between cards so the thin carbon holds its shape.', effect: 'bake', remove: ['paperLoop'], output: { carbon: 'carbonOven' } },
   { kind: 'move', phase: 'Assembly', part: 'stem', destination: 'assemblyMount', placement: 'Seat the glass stem in the assembly jig' },
   { kind: 'move', phase: 'Assembly', part: 'clampA', destination: 'assemblyClampA', placement: 'Fit the left clamp to its lead' },
   { kind: 'move', phase: 'Assembly', part: 'clampB', destination: 'assemblyClampB', placement: 'Fit the right clamp to its lead' },
@@ -178,7 +186,7 @@ export const ORDERS: Order[] = [
   { kind: 'work', phase: 'First light', slot: 'testSwitch', label: 'Throw the test switch', description: 'Close the circuit and watch your carbon filament reach incandescence.', effect: 'light' },
 ]
 
-export type Shift = { index: number; held: PartId | null; inventory: Inventory }
+export type Shift = { index: number; held: PartId | null; inventory: Inventory; completed?: number[] }
 
 export const NEW_SHIFT: Shift = {
   index: 0, held: null,
@@ -192,21 +200,41 @@ export const NEW_SHIFT: Shift = {
 export type Action = { index: number; verb: 'take' | 'place' | 'work'; slot: SlotId; label: string; part?: Portable; effect?: Effect }
 
 export function nextAction(shift: Shift, orders = ORDERS, partNames: Record<PartId, string> = PARTS): Action | undefined {
-  const order = orders[shift.index]
+  return actionAt(shift, orders, shift.index, partNames)
+}
+
+function actionAt(shift: Shift, orders: Order[], index: number, partNames: Record<PartId, string>): Action | undefined {
+  const order = orders[index]
   if (!order) return
-  const index = shift.index
   if (order.kind === 'work') return { index, verb: 'work', slot: order.slot, label: order.label, effect: order.effect }
   if (shift.held === order.part) return { index, verb: 'place', slot: order.destination, label: order.placement, part: order.part }
   const source = shift.inventory[order.part]
   if (source) return { index, verb: 'take', slot: source, label: `Pick up ${partNames[order.part].toLowerCase()}`, part: order.part }
 }
 
+export function openActions(shift: Shift, orders: Order[], partNames: Record<PartId, string> = PARTS): Action[] {
+  const completed = new Set(shift.completed)
+  const seen = new Set<PartId>()
+  return orders.flatMap((order, index) => {
+    if (completed.has(index)) return []
+    if (order.kind === 'move') {
+      if (seen.has(order.part)) return []
+      seen.add(order.part)
+    }
+    if (order.after?.some((prerequisite) => !completed.has(prerequisite))) return []
+    if (shift.held && (order.kind !== 'move' || order.part !== shift.held)) return []
+    const action = actionAt(shift, orders, index, partNames)
+    return action ? [action] : []
+  })
+}
+
 export function matchesAction(expected: Action | undefined, actual: Action) {
   return expected?.index === actual.index && expected.verb === actual.verb && expected.slot === actual.slot && expected.part === actual.part && expected.effect === actual.effect
 }
 
-export function finishAction(shift: Shift, action: Action, orders = ORDERS): Shift {
-  if (!matchesAction(nextAction(shift, orders), action)) return shift
+export function finishAction(shift: Shift, action: Action, orders = ORDERS, open = false): Shift {
+  const allowed = open ? openActions(shift, orders).some((candidate) => matchesAction(candidate, action)) : matchesAction(nextAction(shift, orders), action)
+  if (!allowed) return shift
   const inventory = { ...shift.inventory }
   const part = action.part === 'tongs' ? undefined : action.part
   if (action.verb === 'take' && part) {
@@ -214,11 +242,11 @@ export function finishAction(shift: Shift, action: Action, orders = ORDERS): Shi
     return { ...shift, held: part, inventory }
   }
   if (action.verb === 'place' && part) inventory[part] = action.slot
-  const order = orders[shift.index]
+  const order = orders[action.index]
   if (order.kind === 'work') {
     for (const part of order.remove ?? []) delete inventory[part]
     Object.assign(inventory, order.output)
   }
-  return { index: shift.index + 1, held: null, inventory }
+  return { index: shift.index + 1, held: null, inventory, ...(open ? { completed: [...(shift.completed ?? []), action.index] } : {}) }
 }
 

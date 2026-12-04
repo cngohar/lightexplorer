@@ -4,8 +4,10 @@ import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
 import { OrbitControls } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three'
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { useExplorer } from '@/lib/explorer-store'
 import type { LampComponentId } from '@/data/types'
+import { EDISON_TOUR_STOPS } from '@/data/edison-tour'
 import { CampusWorker, getWorkState, StationWork, type PieceProps } from '../campus/CampusWork'
 import type { CampusPoint } from '../campus/campus-position'
 import type { CampusControls, WalkTarget } from '../campus/useCampusControls'
@@ -13,15 +15,16 @@ import type { CampusJob } from '../campus/useCampusJob'
 import { useCampusWalker } from '../campus/useCampusWalker'
 import { FactoryBench, FactoryPiece, PumpLine } from '../edison/FactoryProps'
 import { sampleSlot } from '../edison/campus-work'
-import { SLOTS, type StationId } from '../edison/factory-work'
-import { LampBench, MaterialApparatus, TrialApparatus, VacuumApparatus } from '../Laboratory'
+import type { CampusScenario } from '../edison/campus-scenarios'
+import { SLOTS, type PrototypeEffect, type StationId } from '../edison/factory-work'
+import { BenchProp, LampBench, MaterialApparatus, TrialApparatus, VacuumApparatus } from '../Laboratory'
 import { getComponentWorldPos } from '../lamp/EdisonLamp'
 import MenloScene from './MenloScene'
 import { TEST_BENCH, VACUUM_BENCH, TOUR_ROOMS, menloFrame } from './menlo-camera'
 import { UPPER, WORKSTATIONS, floorHeight, menloWorkSpot, placeAt, routeMenlo, segmentWalk, stationOrigin, stationRoom, stepOnCampus, type MenloFocus, type MenloRoom } from './menlo-layout'
-import { MENLO_SCENARIO } from './menlo-scenario'
+import type { MenloProp } from './menlo-evidence'
 
-export type MenloTarget = WalkTarget & { focus?: MenloFocus }
+export type MenloTarget = WalkTarget & { focus?: MenloFocus; afterVisit?: () => void }
 
 function walkStep(from: CampusPoint, next: CampusPoint) {
   const seek = (point: CampusPoint) => {
@@ -31,10 +34,10 @@ function walkStep(from: CampusPoint, next: CampusPoint) {
   return seek(next) ?? seek({ x: next.x, z: from.z }) ?? seek({ x: from.x, z: next.z }) ?? from
 }
 
-const renderPiece = (props: PieceProps) => <FactoryPiece {...props} />
-
-export default function MenloFloor({ job, controls, reducedMotion, room, blocked, walk, onRoom, onVisit, onArrive, onBench, onTongs }: {
+export default function MenloFloor({ job, scenario, prototypeEffect, controls, reducedMotion, room, blocked, walk, onRoom, onVisit, onArrive, onBench, onTongs, dynamoOn, onGenerator, pins, onProp, watchSet, matchStrike }: {
   job: CampusJob
+  scenario: CampusScenario
+  prototypeEffect?: PrototypeEffect
   controls: RefObject<CampusControls<MenloTarget>>
   reducedMotion: boolean
   room: MenloRoom
@@ -45,20 +48,29 @@ export default function MenloFloor({ job, controls, reducedMotion, room, blocked
   onArrive: (focus: MenloFocus) => void
   onBench: (station: StationId) => void
   onTongs: () => void
+  dynamoOn: boolean
+  onGenerator: () => void
+  pins: boolean
+  onProp: (id: MenloProp) => void
+  watchSet: boolean
+  matchStrike: RefObject<number>
 }) {
-  const { stations } = MENLO_SCENARIO
-  const { shift, animation, sample, done } = job
-  const work = getWorkState(MENLO_SCENARIO, job)
+  const { stations } = scenario
+  const { shift, animation, done } = job
+  const work = getWorkState(scenario, job)
   const { station, sealed, demo, activeDemo, samplePart } = work
   const [cameraAim, desired, aim, component] = useMemo(() => [new Vector3(), new Vector3(), new Vector3(), new Vector3()], [])
+  const orbit = useRef<OrbitControlsImpl>(null)
+  const inspectionFrame = useRef('')
   const resetCamera = useRef(false)
   const followReady = useRef(false)
   const currentRoom = useRef<MenloRoom>('yard')
   const focus = useExplorer((s) => s.menloFocus)
   const tour = useExplorer((s) => s.tourStep)
   const photo = useExplorer((s) => s.photoMode)
-  const night = useExplorer((s) => s.nightMode || s.demonstration)
-  const demoLight = useExplorer((s) => s.demonstration || s.tourStep === 0 || s.tourStep === 4)
+  const build = useExplorer((s) => s.buildActive)
+  const night = useExplorer((s) => s.nightMode)
+  const demoLight = useExplorer((s) => (s.demonstration && s.activeTool === 'history') || s.tourStep === 0 || s.tourStep === 4)
   const visibleRoom = TOUR_ROOMS[tour] ?? room
   const walker = useCampusWalker({
     controls, animation, reducedMotion, speed: 7.5, floor: floorHeight, origin: stationOrigin,
@@ -72,7 +84,10 @@ export default function MenloFloor({ job, controls, reducedMotion, room, blocked
     },
     onArrive: (target) => {
       if (target.action) job.operate(target.action)
-      else if (target.focus) onArrive(target.focus)
+      else if (target.focus) {
+        onArrive(target.focus)
+        target.afterVisit?.()
+      }
     },
   })
   const { fraction } = walker
@@ -88,8 +103,17 @@ export default function MenloFloor({ job, controls, reducedMotion, room, blocked
     const st = useExplorer.getState()
     const frozen = Boolean(st.menloFocus || st.photoMode || st.tourStep >= 0 || blocked || st.panel || st.achievementsOpen)
     const position = walker.advance(dt, frozen)
-    if (!position || st.photoMode) return
+    if (!position || st.photoMode) {
+      inspectionFrame.current = ''
+      return
+    }
 
+    const inspectionOrbit = st.menloFocus === 'test' && st.tourStep < 0 && !st.buildActive ? orbit.current : null
+    const focusedPart = resetCamera.current ? null : st.focusId
+    const frameKey = inspectionOrbit ? `${st.mode}:${focusedPart}:${pins}:${size.width}:${size.height}` : ''
+    // Once framed, let the visitor's orbit own the camera until the view changes.
+    if (inspectionOrbit && inspectionFrame.current === frameKey && !resetCamera.current) return
+    inspectionFrame.current = frameKey
     const frame = menloFrame(st.menloFocus, st.tourStep, st.buildStep, st.mode === 'exploded')
     const outside = currentRoom.current === 'yard'
     const aspect = size.width / size.height
@@ -97,24 +121,31 @@ export default function MenloFloor({ job, controls, reducedMotion, room, blocked
     if (frame) {
       desired.set(frame[0], frame[1], frame[2])
       aim.set(frame[3], frame[4], frame[5])
-      if (st.menloFocus === 'test' && st.focusId && st.tourStep < 0 && !st.buildActive && !resetCamera.current) {
-        getComponentWorldPos(st.focusId as LampComponentId, component).add(aim.set(...TEST_BENCH))
+      const tourPart = EDISON_TOUR_STOPS[st.tourStep]?.focusPart
+      if (tourPart) aim.copy(getComponentWorldPos(tourPart, component)).add(component.set(...TEST_BENCH))
+      if (st.menloFocus === 'test' && focusedPart && st.tourStep < 0 && !st.buildActive) {
+        getComponentWorldPos(focusedPart as LampComponentId, component).add(aim.set(...TEST_BENCH))
         aim.copy(component)
         desired.set(component.x - 0.23, component.y + 0.18, component.z + 0.9)
       }
       desired.z += portrait * (st.tourStep === 0 ? 4 : st.menloFocus === 'trials' ? 6.1 : 0.85)
       if (st.tourStep < 0) {
-        aim.y -= portrait * (st.menloFocus === 'trials' ? 0.7 : 0.48)
+        const aimOffset = st.menloFocus === 'trials' ? -0.7 : st.menloFocus === 'test' && pins ? 0.18 : -0.48
+        aim.y += portrait * aimOffset
         if (st.menloFocus === 'trials') desired.x = MathUtils.lerp(desired.x, aim.x, portrait)
       }
     } else {
       desired.set(position.x + (outside ? 0.65 : 0), position.y + (outside ? 5.5 : 3.55), position.z + (outside ? 9.6 : 4.45) + portrait * 2.1)
       aim.set(position.x, position.y + (outside ? 0.9 : 0.63), position.z - (outside ? 2.9 : 0.69))
     }
-    const blend = !followReady.current || reducedMotion ? 1 : 1 - Math.exp(-dt * 7)
+    const blend = inspectionOrbit || !followReady.current || reducedMotion ? 1 : 1 - Math.exp(-dt * 7)
     camera.position.lerp(desired, blend)
     cameraAim.lerp(aim, blend)
     camera.lookAt(cameraAim)
+    if (inspectionOrbit) {
+      inspectionOrbit.target.copy(cameraAim)
+      inspectionOrbit.update()
+    }
     if (camera instanceof PerspectiveCamera) {
       const fov = MathUtils.lerp(camera.fov, frame ? 39 : outside ? 52 : 48, blend)
       if (Math.abs(camera.fov - fov) > 0.02) {
@@ -127,10 +158,10 @@ export default function MenloFloor({ job, controls, reducedMotion, room, blocked
     resetCamera.current = false
   }, -2)
 
-  const visuals = { bound: shift.inventory.cord === 'testCord', showProcess: true, renderPiece }
+  const visuals = { bound: shift.inventory.cord === 'testCord', showProcess: true, renderPiece: (props: PieceProps) => <FactoryPiece {...props} prototypeEffect={prototypeEffect} /> }
   const demoSlot = demo?.action.slot
   const demoHere = demoSlot && stationRoom(SLOTS[demoSlot].station) === visibleRoom
-  const atExhaust = shift.inventory.lamp === 'pumpCradle'
+  const atExhaust = shift.inventory.lamp === 'pumpCradle' || shift.inventory.prototype === 'pumpCradle'
   const jobVacuum = atExhaust || (animation && SLOTS[animation.slot].station === 'vacuum') || (demoHere && demoSlot === 'pumpCradle')
   const samplePiece = demo && demoHere && samplePart && !(focus === 'test' && demoSlot === 'testSwitch') && (() => {
     const [x, y, z] = SLOTS[sampleSlot(demo.action.slot)].point
@@ -143,12 +174,12 @@ export default function MenloFloor({ job, controls, reducedMotion, room, blocked
     }
   })()
   const lampSlot = shift.inventory.lamp
-  const showLamp = focus === 'test' || done || (lampSlot !== 'testHolder' && lampSlot !== 'contactRest' &&
+  const showLamp = focus === 'test' || tour >= 0 || (!prototypeEffect && done) || ((!job.guided || !prototypeEffect) && lampSlot !== 'testHolder' && lampSlot !== 'contactRest' &&
     !(animation?.part === 'lamp' && SLOTS[animation.slot].station === 'test') && !(demoHere && demoSlot === 'testSwitch'))
 
   return (
     <>
-      <MenloScene room={visibleRoom} night={night || demoLight} demo={demoLight} walk={walk} focus={onVisit}>
+      <MenloScene room={visibleRoom} night={night || demoLight} demo={demoLight || dynamoOn} walk={walk} focus={onVisit} onGenerator={onGenerator} onProp={onProp}>
         {(Object.keys(stations) as StationId[]).filter((id) => stationRoom(id) === visibleRoom).map((id) => (
           <group key={id} position={stationOrigin(id)}>
             {id !== 'test' && <FactoryBench station={id} layout={stations[id]} lit={done}
@@ -156,26 +187,38 @@ export default function MenloFloor({ job, controls, reducedMotion, room, blocked
               apparatus={id === 'vacuum' && !jobVacuum ? <></> : undefined} />}
             <StationWork station={id} job={job} work={work} visuals={visuals} walker={walker} origin={stationOrigin(id)} spotFor={menloWorkSpot}
               reducedMotion={reducedMotion} onBench={onBench} onTongs={onTongs}
-              hidePart={(part, slot) => part === 'lamp' && ((slot === 'contactRest' && focus === 'test') ||
-                (slot === 'testHolder' && (done || focus === 'test' || Boolean(demoHere && demoSlot === 'testSwitch' && samplePart))))}
+              hidePart={(part, slot) => (part === 'prototype' && slot === 'testHolder' && (focus === 'test' || tour >= 0)) ||
+                (part === 'lamp' && ((slot === 'contactRest' && focus === 'test') ||
+                (slot === 'testHolder' && (done || focus === 'test' || Boolean(demoHere && demoSlot === 'testSwitch' && samplePart)))))}
               sample={samplePiece && demoSlot && SLOTS[demoSlot].station === id ? samplePiece : undefined} />
             {id === 'vacuum' && ((atExhaust && !sealed) || activeDemo?.action.effect === 'pump') && <PumpLine />}
+            {id === 'glass' && <BenchProp inspect={() => onProp('glass')}>
+              <group position={[stations.glass.x + 0.49, 1.05, stations.glass.z + 0.53]} scale={0.37}>
+                <FactoryPiece part="globe" sealed={false} lit={false} />
+              </group>
+            </BenchProp>}
           </group>
         ))}
         {visibleRoom === 'upperLab' && <>
           <group position={TEST_BENCH}>
-            <LampBench benchZ={TEST_BENCH[2]} showLamp={showLamp} visit={() => onBench('test')} jobSwitch={animation?.effect === 'light' ? fraction : undefined} />
+            <LampBench benchZ={TEST_BENCH[2]} showLamp={showLamp} visit={() => onBench('test')} jobSwitch={animation?.effect === 'light' ? fraction : undefined}
+              platinumTest={animation?.effect === 'light' && prototypeEffect === 'melt' ? fraction : undefined}
+              pins={pins && focus === 'test' && !photo && !build && tour < 0} inspect={onProp} watchSet={watchSet} matchStrike={matchStrike} />
           </group>
           {(!jobVacuum || focus === 'vacuum' || tour === 2) &&
-            <group position={VACUUM_BENCH}><VacuumApparatus visit={() => onBench('vacuum')} /></group>}
+            <group position={VACUUM_BENCH}><VacuumApparatus visit={() => onBench('vacuum')} highlightTip={EDISON_TOUR_STOPS[tour]?.highlightPart === 'glass-tip'} /></group>}
           <group position={[WORKSTATIONS.filament.x, UPPER + 0.04, WORKSTATIONS.filament.z]} rotation-y={Math.PI / 2}>
             <MaterialApparatus />
           </group>
         </>}
-        {visibleRoom === 'trials' && <TrialApparatus />}
+        {visibleRoom === 'trials' && <TrialApparatus inspectBasket={() => onProp('basket')} />}
       </MenloScene>
-      {photo && <OrbitControls target={cameraAim.toArray()} enableDamping enablePan={false} minDistance={0.55} maxDistance={18} maxPolarAngle={1.54} />}
-      <CampusWorker scenario={MENLO_SCENARIO} job={job} work={work} visuals={visuals} walker={walker} reducedMotion={reducedMotion} visible={tour < 0 && !focus} />
+      {(photo || (focus === 'test' && !build && tour < 0)) && (
+        <OrbitControls ref={orbit} target={photo ? cameraAim.toArray() : undefined} enableDamping={photo} enablePan={false}
+          minDistance={0.55} maxDistance={photo ? 18 : 3.65} maxPolarAngle={1.54}
+          minAzimuthAngle={photo ? -Infinity : -2.9} maxAzimuthAngle={photo ? Infinity : 0.48} />
+      )}
+      <CampusWorker scenario={scenario} job={job} work={work} visuals={visuals} walker={walker} reducedMotion={reducedMotion} visible={tour < 0 && !focus} />
     </>
   )
 }
