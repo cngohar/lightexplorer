@@ -85,7 +85,7 @@ export const FAILURE_NOTES = [
 ] as const
 
 export const PROP_NOTES = {
-  galvanometer: { label: 'Galvanometer', confidence: 'Approximate', note: 'Francis Upton measured electrical behavior and calculated lamps per horsepower. In the 21 October notebook he measured a 43° deflection on a carbon specimen with nine Condit & Hanson cells. This reconstructed dial displays model current.', sources: ['rutgers-batchelor-1830', 'rutgers-batchelor-1831'] },
+  galvanometer: { label: 'Galvanometer', confidence: 'Approximate', note: 'Francis Upton measured electrical behavior and calculated lamps per horsepower. The Chapter 4 replay shows the recorded 43° deflection of a carbon specimen tested on nine Condit & Hanson cells. The dial shows model current during free experiments.', sources: ['rutgers-batchelor-1830', 'rutgers-batchelor-1831'] },
   battery: { label: 'Cell box', confidence: 'Interpretive', note: 'Charles Batchelor recorded the use of 18 carbon cells during the October thread experiment. This box stands in for the battery bank; the bench voltage is simulated.', sources: ['rutgers-batchelor-1831'] },
   batteryRack: { label: 'Upstairs battery rack', confidence: 'Approximate', note: 'An early description of the laboratory placed a rack of batteries upstairs. Batchelor’s October 1879 record gives the trial’s cell count. This rack’s position and appearance are reconstructed.', sources: ['rutgers-batchelor-1831'] },
   spent: { label: 'Failed lamps', confidence: 'Documented', note: 'Batchelor recorded the breakages that set back the team’s work.', sources: [] },

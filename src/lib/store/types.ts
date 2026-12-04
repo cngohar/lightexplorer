@@ -98,12 +98,13 @@ export interface ExperimentSlice {
   completeMenloLamp: () => void
   menloProgress: MenloProgress
   updateMenloProgress: (patch: Partial<MenloProgress>) => void
+  octoberPending: boolean
+  prepareOctoberTest: () => void
+  abandonOctoberTest: () => void
   octoberRun: OctoberRun
   startOctoberRun: (step: 'baseline' | 'boost') => void
   advanceOctoberRun: () => void
   broken: boolean
-  /** True once the filament has failed this session (mission tracker). */
-  burnoutSeen: boolean
   /** Throttled mirrors of liveSim for UI readouts. */
   uiHeat: number
   uiBrightness: number

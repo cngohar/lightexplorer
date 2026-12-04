@@ -5,7 +5,7 @@ import { useFrame } from '@react-three/fiber'
 import { CanvasTexture, CatmullRomCurve3, Group, LatheGeometry, MathUtils, Mesh, MeshStandardMaterial, PointLight, SRGBColorSpace, TubeGeometry, Vector2, Vector3 } from 'three'
 import { makePlankGrainTexture, makeRadialGlowTexture, makeSoftDiscTexture } from '@/lib/scene-textures'
 import { Block } from '../WorkshopAvatar'
-import { SLOTS, STATIONS, type Effect, type Portable, type PrototypeEffect, type SlotId, type StationId } from './factory-work'
+import { SLOTS, type Effect, type Portable, type PrototypeEffect, type SlotId, type StationId } from './factory-work'
 
 const GLASS = new LatheGeometry([
   [0, 0], [0.1, 0], [0.105, 0.09], [0.13, 0.2], [0.24, 0.32], [0.345, 0.46],
@@ -129,7 +129,8 @@ function PrototypeBurner({ effect, sealed, lit, placed, ramp }: {
     <Stem />
     <group position-y={0.48}>
       {[-0.125, 0.125].map((x) => <group key={x} position-x={x}><Clamp /></group>)}
-      <mesh ref={wire} geometry={effect === 'cotton' ? STRAIGHT_THREAD : SPIRAL}>
+      <mesh ref={wire} geometry={effect === 'cotton' ? STRAIGHT_THREAD : SPIRAL} position-y={effect === 'soot' ? -0.042 : 0}
+        rotation-z={effect === 'soot' ? 0.34 : 0} scale-x={effect === 'soot' ? 0.82 : 1}>
         <meshStandardMaterial ref={material} color={carbon ? '#433229' : effect === 'flake' ? '#deceb2' : '#b8b9ba'}
           emissive="#ff9d47" emissiveIntensity={0} metalness={carbon ? 0.04 : 0.62} />
       </mesh>

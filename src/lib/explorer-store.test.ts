@@ -224,6 +224,50 @@ test('October cell bank needs a sealed globe and completes in sequence', () => {
   actions.setView('gateway')
 })
 
+test('Chapter 5 earns completion through a fresh cell-bank run after the workshop handoff', () => {
+  const actions = useExplorer.getState()
+  const read = () => useExplorer.getState()
+  const originalProgress = read().menloProgress
+  actions.setView('gateway')
+  actions.updateMenloProgress({ completed: [1, 2, 3, 4], sandbox: false, unforgiving: true })
+  actions.enterEra('edison-1879')
+  try {
+    actions.focusMenlo('test')
+    actions.sealTip()
+    actions.startOctoberRun('baseline')
+    actions.advanceOctoberRun()
+    actions.startOctoberRun('boost')
+    actions.advanceOctoberRun()
+    assert.equal(read().octoberRun, 'cracked')
+    assert.equal(read().menloProgress.completed.includes(5), false)
+
+    actions.focusMenlo(null)
+    actions.prepareOctoberTest()
+    const { menloSpecimen, sealed, powered, broken, octoberPending, octoberRun } = read()
+    assert.deepEqual([menloSpecimen, sealed, powered, broken, octoberPending, octoberRun], ['october', true, false, false, true, 'idle'])
+
+    actions.focusMenlo('test')
+    actions.setVoltage(150)
+    actions.setPowered(true)
+    actions.breakFilament()
+    assert.equal(read().octoberRun, 'cracked')
+    assert.equal(read().octoberPending, true)
+    assert.equal(read().menloProgress.completed.includes(5), false)
+
+    actions.startOctoberRun('baseline')
+    actions.advanceOctoberRun()
+    assert.equal(read().menloProgress.completed.includes(5), false)
+    actions.startOctoberRun('boost')
+    actions.advanceOctoberRun()
+    actions.advanceOctoberRun()
+    assert.deepEqual(read().menloProgress.completed, [1, 2, 3, 4, 5])
+    assert.equal(read().octoberPending, false)
+  } finally {
+    actions.setView('gateway')
+    actions.updateMenloProgress(originalProgress)
+  }
+})
+
 test('completing the Menlo lamp job fits a fresh, sealed and powered December lamp', () => {
   const actions = useExplorer.getState()
   actions.setView('gateway')

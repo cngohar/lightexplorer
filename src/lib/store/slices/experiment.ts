@@ -2,7 +2,7 @@
 
 import type { StateCreator } from 'zustand'
 import { MAX_VOLTAGE, MODEL_OVERLOAD_THRESHOLD, NOMINAL_VOLTAGE, menloNeedsVacuum, setActiveFilament } from '@/lib/explorer-physics'
-import { MENLO_DEGAS_AT, OCTOBER_BASELINE, OCTOBER_BOOST, loadMenloProgress, menloMaterialLock, saveMenloProgress } from '@/lib/menlo-progress'
+import { MENLO_DEGAS_AT, OCTOBER_BASELINE, OCTOBER_BOOST, loadMenloProgress, menloChapterUnlocked, menloMaterialLock, saveMenloProgress } from '@/lib/menlo-progress'
 import { setActiveLangmuirFilament } from '@/lib/langmuir-physics'
 import { filamentDef, type FilamentMaterialId } from '@/data/filament-materials'
 import { LANGMUIR_FILAMENT_DEFS } from '@/data/langmuir-era'
@@ -65,6 +65,13 @@ export const createExperimentSlice: ExperimentCreator = (set, get) => ({
     set(restricted ? { menloProgress, ...fitMenloSpecimen('october'), powered: false } : { menloProgress })
     saveMenloProgress(menloProgress)
   },
+  octoberPending: false,
+  prepareOctoberTest: () => {
+    const { view, transitioning, menloProgress } = get()
+    if (view !== 'lab' || transitioning || !menloChapterUnlocked(menloProgress, 5)) return
+    set({ ...fitMenloSpecimen('october'), ...SEALED_VACUUM, powered: false, octoberPending: true })
+  },
+  abandonOctoberTest: () => set({ octoberPending: false }),
   octoberRun: 'idle',
   startOctoberRun: (step) => {
     const state = get()
@@ -75,13 +82,17 @@ export const createExperimentSlice: ExperimentCreator = (set, get) => ({
       : { voltage: OCTOBER_BOOST, octoberRun: step, powered: true })
   },
   advanceOctoberRun: () => {
-    const { octoberRun, powered, broken } = get()
-    if (!powered || broken) return
+    const { view, transitioning, octoberRun, octoberPending, powered, broken, menloProgress, updateMenloProgress } = get()
+    if (view !== 'lab' || transitioning || !powered || broken) return
     if (octoberRun === 'baseline') set({ octoberRun: 'ready' })
-    if (octoberRun === 'boost') set({ octoberRun: 'cracked', broken: true, powered: false, burnoutSeen: true })
+    if (octoberRun === 'boost') {
+      set({ octoberRun: 'cracked', octoberPending: false, broken: true, powered: false })
+      if (octoberPending && menloChapterUnlocked(menloProgress, 5) && !menloProgress.completed.includes(5)) {
+        updateMenloProgress({ completed: [...menloProgress.completed, 5] })
+      }
+    }
   },
   broken: false,
-  burnoutSeen: false,
   uiHeat: 0,
   uiBrightness: 0,
   uiStress: 0,
@@ -147,7 +158,7 @@ export const createExperimentSlice: ExperimentCreator = (set, get) => ({
     }
   },
   breakFilament: () => set(({ view, menloProgress, menloSpecimen, voltage }) => ({
-    broken: true, powered: false, burnoutSeen: true,
+    broken: true, powered: false,
     octoberRun: view === 'lab' && menloProgress.unforgiving && menloSpecimen === 'october' && voltage > MODEL_OVERLOAD_THRESHOLD ? 'cracked' : 'idle',
   })),
   resetFilament: () => set({ broken: false, powered: false, octoberRun: 'idle', ...resetFilamentSimulation() }),

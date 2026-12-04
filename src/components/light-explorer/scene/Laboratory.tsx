@@ -19,9 +19,10 @@ export function BenchProp({ inspect, children }: { inspect: () => void; children
     onPointerOver={(e) => setSceneCursor(e, 'pointer')} onPointerOut={(e) => setSceneCursor(e, 'grab')}>{children}</group>
 }
 
-export function LampBench({ showLamp, benchZ, visit, jobSwitch, platinumTest, pins, inspect, watchSet, matchStrike }: {
+export function LampBench({ showLamp, benchZ, visit, jobSwitch, platinumTest, recordedDeflection, pins, inspect, watchSet, matchStrike }: {
   showLamp: boolean; benchZ: number; visit: () => void; jobSwitch?: RefObject<number>;
   platinumTest?: RefObject<number>;
+  recordedDeflection?: Parameters<typeof Galvanometer>[0]['recordedDeflection'];
   pins: boolean; inspect: (id: MenloProp) => void; watchSet: boolean; matchStrike: RefObject<number>
 }) {
   const build = useExplorer((s) => s.buildActive)
@@ -36,7 +37,7 @@ export function LampBench({ showLamp, benchZ, visit, jobSwitch, platinumTest, pi
       {[-1.32, 1.04].flatMap((x) => [-0.59, 0.59].map((z) => <Block key={x + ':' + z} at={[x, 0.44, z]} size={[0.15, 0.88, 0.15]} color="#513a29" />))}
       <KnifeSwitch jobSwitch={jobSwitch} />
       <BenchProp inspect={() => inspect('battery')}><BatteryBox /></BenchProp>
-      <BenchProp inspect={() => inspect('galvanometer')}><Galvanometer platinumTest={platinumTest} /></BenchProp>
+      <BenchProp inspect={() => inspect('galvanometer')}><Galvanometer platinumTest={platinumTest} recordedDeflection={recordedDeflection} /></BenchProp>
       <Cords /><CurrentPath /><Books /><OpenBook />
       <BenchProp inspect={() => inspect('spent')}><SpentLamp /></BenchProp>
       <NotebookProp /><Inkwell /><WireCoil />

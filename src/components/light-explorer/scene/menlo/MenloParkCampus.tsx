@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { unlockAchievement } from '@/lib/achievements'
+import { menloNeedsVacuum } from '@/lib/explorer-physics'
 import { useExplorer } from '@/lib/explorer-store'
 import { menloChapterUnlocked } from '@/lib/menlo-progress'
 import BuildPanel from '../../ui/BuildPanel'
@@ -29,7 +30,7 @@ import { MenloDialog, MenloMap, MenloRecords, StationActions } from './MenloHud'
 import { INSPECT, INSPECT_NAMES, ROOM_NAMES, START, canWalkMenlo, menloWorkSpot, placeAt, stationRoom, workStand, type MenloFocus, type MenloRoom } from './menlo-layout'
 import { MENLO_SCENARIO } from './menlo-scenario'
 import { MenloCampaign, MenloChapterHud } from './MenloCampaign'
-import { menloMission, menloScenario, type CarbonMethod } from './menlo-campaign'
+import { menloMission, menloScenario, nextMenloChapter, type CarbonMethod } from './menlo-campaign'
 
 const INSPECTIONS = Object.keys(INSPECT) as MenloFocus[]
 const UPSTAIRS_BENCHES = [
@@ -79,12 +80,10 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
   const [records, setRecords] = useState(false)
   const [mapPosition, setMapPosition] = useState<CampusPoint | null>(null)
   const [campaignOpen, setCampaignOpen] = useState(false)
-  const [chapterId, setChapterId] = useState(1)
+  const [chapterId, setChapterId] = useState(() => nextMenloChapter(useExplorer.getState().menloProgress) ?? 6)
   const [carbonMethod, setCarbonMethod] = useState<CarbonMethod>('staged')
   const [attempted, setAttempted] = useState(false)
   const [brittleFailure, setBrittleFailure] = useState<string | null>(null)
-  const [octoberPending, setOctoberPending] = useState(false)
-  const [octoberReplaying, setOctoberReplaying] = useState(false)
   const [lampConnected, setLampConnected] = useState(false)
   const [dynamoOn, setDynamoOn] = useState(false)
   const [dynamoClicks, setDynamoClicks] = useState(0)
@@ -105,7 +104,9 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
   const powered = useExplorer((s) => s.powered)
   const pumping = useExplorer((s) => s.vacuumRunning)
   const progress = useExplorer((s) => s.menloProgress)
-  const octoberRun = useExplorer((s) => s.octoberRun)
+  const octoberPending = useExplorer((s) => s.octoberPending)
+  const resumeChapter = nextMenloChapter(progress)
+  const nextChapter = nextMenloChapter(progress, chapterId)
   const fittedJob = progress.completed.includes(6)
   const reducedMotion = useReducedMotion() ?? false
   const area = roomArea(room)
@@ -133,7 +134,7 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
     },
     onCompleted: () => {
       if (chapterId === 4 && carbonMethod !== 'staged') return
-      if (chapterId === 5) { setOctoberPending(true); return }
+      if (chapterId === 5) { useExplorer.getState().prepareOctoberTest(); return }
       completeChapter(chapterId)
       if (chapterId === 6) {
         useExplorer.getState().completeMenloLamp()
@@ -143,12 +144,6 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
   })
 
   useEffect(() => { title.current?.focus({ preventScroll: true }) }, [focus])
-  useEffect(() => {
-    if (chapterId !== 5 || !octoberPending || !octoberReplaying || octoberRun !== 'cracked') return
-    completeChapter(5)
-    setOctoberPending(false)
-    setOctoberReplaying(false)
-  }, [chapterId, octoberPending, octoberReplaying, octoberRun])
 
   const visit = useCallback((id: MenloFocus, afterVisit?: () => void) => {
     if (useExplorer.getState().menloFocus === id) {
@@ -165,15 +160,6 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
       state.setActiveTool('power')
     })
   }, [visit])
-
-  const replayOctober = () => visit('test', () => {
-    const state = useExplorer.getState()
-    state.loadMenloSpecimen('october')
-    state.resetFilament()
-    state.sealTip()
-    state.setActiveTool('power')
-    setOctoberReplaying(true)
-  })
 
   const changeDynamo = (on: boolean) => {
     setDynamoOn(on)
@@ -204,11 +190,11 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
     setChapterId(id)
     setCarbonMethod(method)
     setAttempted(true)
-    setOctoberPending(false)
-    setOctoberReplaying(false)
     setBrittleFailure(null)
     glassHandledAt.current = -Infinity
-    useExplorer.getState().setPowered(false)
+    const state = useExplorer.getState()
+    state.abandonOctoberTest()
+    state.setPowered(false)
     job.resetMission(menloMission(id, method).initial, true, id === 1)
   }
 
@@ -218,6 +204,10 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
     if (id === 'vacuum') state.setActiveTool('vacuum')
     if (id === 'filament') state.setActiveTool('power')
     if (id === 'trials') state.setTrialsGameOn(true)
+    if (id === 'test' && state.octoberPending) {
+      if (state.menloSpecimen !== 'october' || menloNeedsVacuum(state.sealed, state.vacuumLevel)) state.prepareOctoberTest()
+      state.setActiveTool('power')
+    }
   }
 
   useEffect(() => {
@@ -246,7 +236,7 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
     setDynamoClicks((count) => Math.min(count + 1, 3))
     visit('generator')
   }
-  const inspectProp = (id: MenloProp) => {
+  const inspectProp = (id: MenloProp, fromScene = false) => {
     const state = useExplorer.getState()
     if (state.buildActive || state.photoMode || state.tourStep >= 0 || movementBlocked() || job.disabled || campaignOpen || mapOpen || records) return
     const show = () => {
@@ -258,7 +248,7 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
       if (id === 'watch' && useExplorer.getState().menloSpecimen === 'october') setWatchSet(true)
       if (id === 'match' && state.nightMode && !reducedMotion) matchStrike.current = performance.now()
     }
-    if (id === 'basket' && ++basketClicks.current < 3) return
+    if (id === 'basket' && fromScene && ++basketClicks.current < 3) return
     if (id === 'battery' || id === 'spent' || id === 'match' || id === 'watch' || id === 'galvanometer') visit('test', show)
     else show()
   }
@@ -296,23 +286,29 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
     if (open) stopWalking()
     setMapPosition(open ? { ...controls.current.position } : null)
   }
+  const chapterComplete = job.done && !octoberPending && progress.completed.includes(chapterId) && (chapterId !== 4 || carbonMethod === 'staged')
+  const nextChapterButton = chapterComplete && nextChapter !== undefined && (
+    <button type="button" className={STATUS_BUTTON} onClick={() => startChapter(nextChapter, 'staged')}>Next · Chapter {nextChapter}</button>
+  )
   const chapterActions = <>
-    {octoberPending && <button type="button" className={STATUS_BUTTON} onClick={replayOctober}>Replay the October test</button>}
+    {nextChapterButton}
+    {octoberPending && <button type="button" className={STATUS_BUTTON} onClick={() => visit('test')}>Replay the October test</button>}
     {chapterId === 6 && <><button type="button" className={STATUS_BUTTON} onClick={() => inspectTestLamp('december')}>Inspect your lamp</button>
       <button type="button" className={STATUS_BUTTON} onClick={connectLamp}>Connect your lamp to the dynamo</button></>}
-    {chapterId === 4 && carbonMethod !== 'staged' && <button type="button" className={STATUS_BUTTON} onClick={() => startChapter(4, 'staged', true)}>Try staged heating</button>}
+    {chapterId === 4 && <button type="button" className={STATUS_BUTTON} onClick={() => startChapter(4, carbonMethod === 'staged' ? 'rapid' : 'staged', true)}>
+      {carbonMethod === 'staged' ? 'Compare rapid heating' : 'Try staged heating'}
+    </button>}
     <button type="button" className={STATUS_BUTTON} onClick={() => showCampaign(true)}>Choose a chapter</button>
   </>
 
   return (
     <CampusCanvas place={place} date={date} onRendererError={onRendererError} scene={
-      <MenloFloor job={job} scenario={scenario} prototypeEffect={chapter.effect} controls={controls} reducedMotion={reducedMotion} room={room}
+      <MenloFloor job={job} scenario={scenario} prototypeEffect={chapter.effect} rapidBake={chapterId === 4 && carbonMethod === 'rapid'} controls={controls} reducedMotion={reducedMotion} room={room}
         blocked={mapOpen || records || campaignOpen} onRoom={onRoom} onVisit={visit} onArrive={arrive} walk={walkTo}
         onBench={selectBench} onTongs={() => job.handleTongs(area)} dynamoOn={dynamoOn} onGenerator={inspectGenerator}
-        pins={pins && !clean} onProp={inspectProp} watchSet={watchSet} matchStrike={matchStrike} />
+        pins={pins && !clean} onProp={(id) => inspectProp(id, true)} watchSet={watchSet} matchStrike={matchStrike} />
     }>
       <Hud onMap={() => showMap(true)} onReadHistory={() => { stopWalking(); onOpenTextGuide() }} busy={job.disabled} />
-      <MissionTracker />
       {focus === 'test' && tour < 0 && <>
         <ModeBar onWalk={leaveStation} fittedJob={fittedJob} />
         <Inspector />
@@ -339,10 +335,13 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
         }} />}
       {!(clean || photo || tour >= 0) && <>
         <CampusHeader scenario={job.guided ? scenario : MENLO_SCENARIO} title={focus ? INSPECT_NAMES[focus] : ROOM_NAMES[room]} titleRef={title}
-          position="z-30 top-20 max-[360px]:top-27 sm:top-19 lg:top-12" compact>
+          position="z-30 top-20 has-[details[open]]:z-[45] max-[360px]:top-27 sm:top-19 lg:top-12" compact>
           <button type="button" className={STATUS_BUTTON} disabled={job.disabled} onClick={() => showCampaign(true)}>Campaign</button>
           {!focus && <>
             {job.guided && <button type="button" className={STATUS_BUTTON} disabled={job.disabled} onClick={job.toggleJob}>Explore &amp; practice</button>}
+            {!job.guided && !attempted && progress.completed.length > 0 && resumeChapter !== undefined && (
+              <button type="button" className={STATUS_BUTTON} disabled={job.disabled} onClick={() => startChapter(resumeChapter, 'staged')}>Continue campaign</button>
+            )}
             <button type="button" className={STATUS_BUTTON} onClick={() => showRecords(true)}>Campus records</button>
           </>}
           {!build && UPSTAIRS_BENCHES.some(([id]) => id === focus) && (
@@ -352,6 +351,8 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
               ))}
             </nav>
           )}
+          <MissionTracker available={!job.guided && !build} />
+          {focus === 'test' && job.guided && chapterId === 5 && nextChapterButton}
           {focus === 'test' && !build && <>
             <button type="button" className={STATUS_BUTTON} aria-pressed={pins} onClick={() => {
               if (!pins) useExplorer.getState().setActiveTool('none')
@@ -374,7 +375,11 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
         </CampusHeader>
         {!focus && (job.guided && (chapterId > 1 || job.done || brittleFailure)
           ? <MenloChapterHud chapter={chapter} job={job} brittleFailure={brittleFailure} testing={octoberPending}
-            onRetry={() => startChapter(chapterId, carbonMethod, true)} completion={chapterActions}>
+            carbonMethod={carbonMethod} onBakeMethod={chapterId === 4 && job.shift.index === 1 && !job.carried ? (method) => {
+              if (controls.current.busy) return
+              stopWalking()
+              setCarbonMethod(method)
+            } : undefined} onRetry={() => startChapter(chapterId, carbonMethod, true)} completion={chapterActions}>
             <MenloInspectionButtons room={room} onVisit={visit} />
           </MenloChapterHud>
           : <CampusJobHud scenario={scenario} job={job} area={area} workLocation={(id) => ROOM_NAMES[stationRoom(id)]}

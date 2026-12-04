@@ -3,12 +3,13 @@
 import { useState, type ReactNode } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { getSources } from '@/data/sources'
+import { STAGED_BAKE } from '@/lib/filament-trials'
 import { menloChapterUnlocked, type MenloProgress } from '@/lib/menlo-progress'
 import { STATUS_BUTTON } from '../campus/CampusJobHud'
 import type { CampusJob } from '../campus/useCampusJob'
 import { SLOTS, STATIONS } from '../edison/factory-work'
 import { CONTROL } from './MenloHud'
-import { MENLO_MISSIONS, menloMission, type CarbonMethod } from './menlo-campaign'
+import { MENLO_MISSIONS, menloMission, nextMenloChapter, type CarbonMethod } from './menlo-campaign'
 import { ROOM_NAMES, stationRoom } from './menlo-layout'
 
 function ChapterSources({ ids }: { ids: string[] }) {
@@ -21,7 +22,7 @@ export function MenloCampaign({ open, onOpenChange, progress, update, onStart, c
   open: boolean; onOpenChange: (open: boolean) => void; progress: MenloProgress; update: (patch: Partial<MenloProgress>) => void;
   onStart: (id: number, method: CarbonMethod, reset?: boolean) => void; current: number; currentMethod: CarbonMethod; canResume: boolean
 }) {
-  const next = MENLO_MISSIONS.find((mission) => !progress.completed.includes(mission.id) && menloChapterUnlocked(progress, mission.id))?.id ?? 6
+  const next = nextMenloChapter(progress) ?? 6
   const [selected, setSelected] = useState(canResume ? current : next)
   const [method, setMethod] = useState<CarbonMethod>(currentMethod)
   const chapter = menloMission(selected, method)
@@ -72,13 +73,16 @@ export function MenloCampaign({ open, onOpenChange, progress, update, onStart, c
   </Dialog>
 }
 
-export function MenloChapterHud({ chapter, job, brittleFailure, testing, onRetry, completion, children }: {
+export function MenloChapterHud({ chapter, job, brittleFailure, testing, carbonMethod, onBakeMethod, onRetry, completion, children }: {
   chapter: ReturnType<typeof menloMission>; job: CampusJob; brittleFailure: string | null; testing: boolean;
+  carbonMethod: CarbonMethod; onBakeMethod?: (method: 'staged' | 'rapid') => void;
   onRetry: () => void; completion?: ReactNode; children?: ReactNode
 }) {
   const { id, title, brief, result, sources, effect } = chapter
   const failed = id < 4 || effect === 'soot'
   const action = job.action
+  const currentWork = job.animation ?? action
+  const atBake = id === 4 && currentWork?.slot === 'carbonOven'
   return <footer className="pointer-events-none absolute inset-x-0 bottom-0 p-2.5 sm:p-5 lg:px-10">
     <section aria-label="Chapter work" className="pointer-events-auto mx-auto max-h-[44dvh] max-w-3xl overflow-y-auto rounded-xl border border-[#c49b63]/75 bg-[#272017]/95 px-3.5 py-2.5 text-[#f6ebd7] shadow-2xl sm:px-5 sm:py-3">
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -92,7 +96,7 @@ export function MenloChapterHud({ chapter, job, brittleFailure, testing, onRetry
         <button type="button" className={STATUS_BUTTON} onClick={onRetry}>Retry with fresh glass</button>
         <ChapterSources ids={['rutgers-reel-33']} />
       </div> : job.done ? <>
-        {testing ? <p className="mt-1 text-xs">The evacuated lamp is ready. Run both stages of the October cell-bank test to finish the chapter.</p> :
+        {testing ? <p className="mt-1 text-xs">The lamp is fitted and sealed. At the Test Bench, run the October 22 Cell Bank baseline, then add cells to finish the chapter.</p> :
           <details open className="mt-1 text-xs">
             <summary className="cursor-pointer font-semibold text-[#ffd08a]">{failed ? 'Why it failed' : 'Test results'}</summary>
             <p className="mt-1">{result}</p>
@@ -101,6 +105,28 @@ export function MenloChapterHud({ chapter, job, brittleFailure, testing, onRetry
         <div className="mt-2 flex flex-wrap gap-2">{completion}</div>
       </> : <>
         <p className="mt-1 text-xs text-[#e9d3b3]">{brief}</p>
+        {atBake && <div className="mt-2 rounded-md border border-[#c49b63]/45 p-2">
+          {onBakeMethod && <div role="group" aria-label="Carbon bake method" className="flex flex-wrap gap-1.5">
+            <button type="button" className={`${STATUS_BUTTON} aria-pressed:bg-[#634722]`} disabled={job.disabled}
+              aria-pressed={carbonMethod === 'staged'} onClick={() => onBakeMethod('staged')}>Staged heating</button>
+            <button type="button" className={`${STATUS_BUTTON} aria-pressed:bg-[#634722]`} disabled={job.disabled}
+              aria-pressed={carbonMethod === 'rapid'} onClick={() => onBakeMethod('rapid')}>Rapid heating</button>
+          </div>}
+          {carbonMethod === 'staged' && <>
+            <p className="text-[11px] text-[#e0c6a1]">Historical holds · Simulated timing</p>
+            <ol className="mt-1 flex flex-wrap gap-1.5" aria-label="Staged bake holds">
+              {STAGED_BAKE.map(({ fahrenheit, hold }, index) => {
+                const complete = job.shift.completed?.includes(index + 1)
+                const current = currentWork.effect === 'bake' && currentWork.index === index + 1
+                return <li key={fahrenheit} aria-current={current ? 'step' : undefined}
+                  className={`rounded px-1.5 py-0.5 text-[11px] ${current ? 'bg-[#ffd08a] text-[#272017]' : 'bg-[#3d3225] text-[#f6ebd7]'}`}>
+                  {fahrenheit}°F · {hold}{complete && <span className="sr-only"> complete</span>}
+                  {complete && <span aria-hidden="true"> ✓</span>}
+                </li>
+              })}
+            </ol>
+          </>}
+        </div>}
         {job.carried && <p className="mt-1 text-xs">Carrying {job.carried.toLowerCase()}</p>}
         {job.showHints && action && <p className="mt-1 text-xs font-semibold text-[#ffd08a]">Hint · {action.label} at {STATIONS[SLOTS[action.slot].station].name}</p>}
         <p role="status" className="mt-1 text-xs text-[#ffd08a]">{job.animation ? 'Working…' : job.message}</p>

@@ -1,8 +1,11 @@
 import { getSources } from '@/data/sources'
+import { STAGED_BAKE } from '@/lib/filament-trials'
+import { menloChapterUnlocked, type MenloProgress } from '@/lib/menlo-progress'
 import { NEW_SHIFT, ORDERS, type Effect, type Inventory, type Order, type PartId, type PrototypeEffect, type Shift, type SlotId } from '../edison/factory-work'
 import { MENLO_SCENARIO } from './menlo-scenario'
 
 export type CarbonMethod = 'staged' | 'rapid' | 'paper-core' | 'clay'
+export const CARBON_TEST_DEFLECTION = 43
 type MenloMission = {
   id: number
   title: string
@@ -51,7 +54,7 @@ function regulatedOrders(oxide: boolean): Order[] {
 }
 
 const CARBON_RESULTS: Record<CarbonMethod, string> = {
-  staged: 'The staged bake gave trapped volatiles time to escape. Batchelor’s notebook records a later test in vacuum on nine cells and Upton’s 43° galvanometer deflection.',
+  staged: `After the staged holds and final flame heating, the specimen was tested in an evacuated bulb on nine Condit & Hanson cells. Batchelor recorded a ${CARBON_TEST_DEFLECTION}° galvanometer deflection.`,
   rapid: 'Yellow oil escaped, the tube filled with white smoke, and the carbon broke. Batchelor suspected benzole or a related compound.',
   'paper-core': 'The paper core contracted as it heated and broke the spiral. Batchelor found this happened even with a very thin core.',
   clay: 'Clay was tried to insulate the spiral from itself. Batchelor found it made the spiral crack more readily.',
@@ -65,18 +68,18 @@ function carbonOrders(method: CarbonMethod): Order[] {
 
   return [
     charge,
-    work('Carbonize', 'carbonOven', 'bake', 'Hold at 165°F', 'One historical hour. The simulation compresses the hold.', [0]),
-    work('Carbonize', 'carbonOven', 'bake', 'Hold at 220°F', 'Half a historical hour. Oil begins to leave the specimen.', [1]),
-    work('Carbonize', 'carbonOven', 'bake', 'Hold at 320°F', 'One historical hour. Remove the baked specimen for assembly.', [2], ['tarLampblack'], { prototype: 'carbonOven' }),
-    move('Mount', 'prototype', 'assemblyMount', 'Bring the baked spiral to the mounting jig', [3]),
-    move('Mount', 'globe', 'assemblyGlobe', 'Bring the experimental globe to the mount'),
-    work('Mount', 'assemblyGlobe', 'mount', 'Mount the carbon spiral in glass', 'Join the baked carbon to leads in the experimental globe.', [4, 5], ['globe']),
-    move('Exhaust', 'prototype', 'pumpCradle', 'Connect the lamp to the pump', [6]),
-    work('Exhaust', 'pumpCradle', 'pump', 'Draw a vacuum', 'The source describes a test in vacuum on nine cells.', [7]),
-    work('Exhaust', 'pumpCradle', 'seal', 'Close the exhaust tip', 'Keep air off the hot carbon during the test.', [8]),
-    move('Test circuit', 'prototype', 'testHolder', 'Mount the evacuated spiral lamp', [9]),
-    ...leads,
-    work('Test circuit', 'testSwitch', 'light', 'Test on nine cells', 'Observe the current and the glow of the surviving spiral.', [10, 11, 12]),
+    ...STAGED_BAKE.map(({ fahrenheit, hold }, index) => work('Carbonize', 'carbonOven', 'bake', `Hold at ${fahrenheit}°F`,
+      `Historical hold of ${hold}. The simulation compresses the hold.`, [index])),
+    work('Carbonize', 'carbonOven', 'heat', 'Finish heating over a flame', 'Batchelor heated the tube over a flame before mounting the specimen.', [3], ['tarLampblack'], { prototype: 'carbonOven' }),
+    move('Mount', 'prototype', 'assemblyMount', 'Bring the baked carbon to the mounting jig', [4]),
+    move('Mount', 'globe', 'assemblyGlobe', 'Bring the experimental globe to the mount', [4]),
+    work('Mount', 'assemblyGlobe', 'mount', 'Mount the baked carbon in glass', 'Join the baked carbon to leads in the experimental globe.', [5, 6], ['globe']),
+    move('Exhaust', 'prototype', 'pumpCradle', 'Connect the lamp to the pump', [7]),
+    work('Exhaust', 'pumpCradle', 'pump', 'Draw a vacuum', 'The source describes a test in vacuum on nine cells.', [8]),
+    work('Exhaust', 'pumpCradle', 'seal', 'Close the exhaust tip', 'Keep air off the hot carbon during the test.', [9]),
+    move('Test circuit', 'prototype', 'testHolder', 'Mount the evacuated carbon specimen', [10]),
+    ...leads.map((lead) => ({ ...lead, after: [4] })),
+    work('Test circuit', 'testSwitch', 'light', 'Test on nine cells', 'Watch the galvanometer during the nine-cell test.', [11, 12, 13]),
   ]
 }
 
@@ -143,7 +146,7 @@ export const MENLO_MISSIONS: MenloMission[] = [
   },
   {
     id: 4, title: 'Carbon Spirals', date: '21 October 1879',
-    brief: 'Can controlled heating keep tar and lampblack intact? Try a bake method at the Filament Bench. Take a sound spiral through mounting, exhaust and testing.',
+    brief: 'Can controlled heating keep tar and lampblack intact? Load the charge at the Filament Bench and choose a heating method. Bring a sound specimen through mounting, exhaust and testing.',
     result: CARBON_RESULTS.staged, sources: ['rutgers-batchelor-1830', 'rutgers-batchelor-1831'], effect: 'steady',
     initial: initial({ tarLampblack: 'paper', globe: 'blower', ...testLeads }), orders: carbonOrders('staged'),
   },
@@ -162,6 +165,10 @@ export const MENLO_MISSIONS: MenloMission[] = [
     initial: NEW_SHIFT, orders: decemberOrders,
   },
 ]
+
+export function nextMenloChapter(progress: MenloProgress, afterChapter = 0) {
+  return MENLO_MISSIONS.find(({ id }) => id > afterChapter && !progress.completed.includes(id) && menloChapterUnlocked(progress, id))?.id
+}
 
 export function menloMission(id: number, carbon: CarbonMethod): MenloMission {
   const mission = MENLO_MISSIONS.find((chapter) => chapter.id === id) ?? MENLO_MISSIONS[0]

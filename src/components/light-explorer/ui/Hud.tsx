@@ -263,9 +263,7 @@ export default function Hud({ onMap, onReadHistory, busy = false }: { onMap: () 
         </IconButton>
       </div>
 
-      {/* Right controls — z-50 so the quality popover stacks above the
-          MissionTracker pill (same z tier, later in DOM order). */}
-      <div className="pointer-events-auto fixed right-3 top-3 z-50 flex max-w-[calc(100vw-6rem)] flex-wrap items-center justify-end gap-1 sm:max-w-none sm:gap-1.5">
+      <div className="pointer-events-auto fixed right-3 top-3 z-50 flex max-w-[calc(100vw-6rem)] flex-wrap items-center justify-end gap-1 sm:max-w-[calc(100vw-6.5rem)] sm:gap-1.5 lg:max-w-[calc(100vw-15rem)]">
         {sealed && (
           <span className="mr-1 hidden items-center gap-1.5 rounded-full border border-[#cbb98e] bg-[#fff3d8]/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#7a5a20] shadow-sm backdrop-blur sm:flex">
             <Wind className="h-3 w-3" /> Vacuum sealed

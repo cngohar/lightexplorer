@@ -47,6 +47,7 @@ export const createShellSlice: ShellCreator = (set, get) => ({
     set({
       transitioning: true,
       menloFocus: null,
+      octoberPending: false,
       tourStep: -1,
       transitionTarget: 'gateway',
       // Kill anything still animating/sounding behind the overlay.
@@ -155,9 +156,9 @@ export const createShellSlice: ShellCreator = (set, get) => ({
       fluorescentSample: 'white',
       halogenMode: 'iodine',
       voltage: NOMINAL_VOLTAGE,
+      octoberPending: false,
       octoberRun: 'idle',
       broken: false,
-      burnoutSeen: false,
       ...resetFilamentSimulation(),
       vacuumRunning: false,
       vacuumLevel: savedLamp ? 1 : 0,

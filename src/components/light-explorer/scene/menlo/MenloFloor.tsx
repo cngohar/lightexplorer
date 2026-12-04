@@ -3,9 +3,10 @@
 import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
 import { OrbitControls } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { MathUtils, PerspectiveCamera, Vector3 } from 'three'
+import { MathUtils, PerspectiveCamera, Vector3, type Group, type Sprite } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { useExplorer } from '@/lib/explorer-store'
+import { makeSoftDiscTexture } from '@/lib/scene-textures'
 import type { LampComponentId } from '@/data/types'
 import { EDISON_TOUR_STOPS } from '@/data/edison-tour'
 import { CampusWorker, getWorkState, StationWork, type PieceProps } from '../campus/CampusWork'
@@ -20,6 +21,7 @@ import { SLOTS, type PrototypeEffect, type StationId } from '../edison/factory-w
 import { BenchProp, LampBench, MaterialApparatus, TrialApparatus, VacuumApparatus } from '../Laboratory'
 import { getComponentWorldPos } from '../lamp/EdisonLamp'
 import MenloScene from './MenloScene'
+import { CARBON_TEST_DEFLECTION } from './menlo-campaign'
 import { TEST_BENCH, VACUUM_BENCH, TOUR_ROOMS, menloFrame } from './menlo-camera'
 import { UPPER, WORKSTATIONS, floorHeight, menloWorkSpot, placeAt, routeMenlo, segmentWalk, stationOrigin, stationRoom, stepOnCampus, type MenloFocus, type MenloRoom } from './menlo-layout'
 import type { MenloProp } from './menlo-evidence'
@@ -34,10 +36,34 @@ function walkStep(from: CampusPoint, next: CampusPoint) {
   return seek(next) ?? seek({ x: next.x, z: from.z }) ?? seek({ x: from.x, z: next.z }) ?? from
 }
 
-export default function MenloFloor({ job, scenario, prototypeEffect, controls, reducedMotion, room, blocked, walk, onRoom, onVisit, onArrive, onBench, onTongs, dynamoOn, onGenerator, pins, onProp, watchSet, matchStrike }: {
+function CarbonBakeSmoke({ fraction, reducedMotion }: { fraction: RefObject<number>; reducedMotion: boolean }) {
+  const vapour = useRef<Group>(null)
+  const smoke = useRef<Sprite>(null)
+  const texture = useMemo(() => makeSoftDiscTexture(), [])
+
+  useFrame(() => {
+    if (!vapour.current || !smoke.current) return
+    const t = reducedMotion ? 0.8 : fraction.current
+    const spread = MathUtils.smoothstep(t, 0.42, 0.95)
+    vapour.current.visible = spread > 0
+    smoke.current.position.set(0.04 + spread * 0.19, 0.12 + spread * 0.49, 0)
+    smoke.current.scale.setScalar(0.17 + spread * 0.63)
+    smoke.current.material.opacity = 0.85 * Math.sin(Math.PI * spread)
+  })
+
+  return <group ref={vapour} name="Yellow oil and smoke from rapid heating" position={SLOTS.carbonOven.point} visible={false}>
+    <mesh position={[0.09, 0.078, 0.02]} scale={[0.095, 0.022, 0.04]}>
+      <sphereGeometry args={[1, 12, 8]} /><meshStandardMaterial color="#d4a12d" roughness={0.27} />
+    </mesh>
+    <sprite ref={smoke}><spriteMaterial map={texture} transparent depthWrite={false} /></sprite>
+  </group>
+}
+
+export default function MenloFloor({ job, scenario, prototypeEffect, rapidBake, controls, reducedMotion, room, blocked, walk, onRoom, onVisit, onArrive, onBench, onTongs, dynamoOn, onGenerator, pins, onProp, watchSet, matchStrike }: {
   job: CampusJob
   scenario: CampusScenario
   prototypeEffect?: PrototypeEffect
+  rapidBake: boolean
   controls: RefObject<CampusControls<MenloTarget>>
   reducedMotion: boolean
   room: MenloRoom
@@ -176,6 +202,7 @@ export default function MenloFloor({ job, scenario, prototypeEffect, controls, r
   const lampSlot = shift.inventory.lamp
   const showLamp = focus === 'test' || tour >= 0 || (!prototypeEffect && done) || ((!job.guided || !prototypeEffect) && lampSlot !== 'testHolder' && lampSlot !== 'contactRest' &&
     !(animation?.part === 'lamp' && SLOTS[animation.slot].station === 'test') && !(demoHere && demoSlot === 'testSwitch'))
+  const carbonTest = job.guided && prototypeEffect === 'steady' && (done || animation?.effect === 'light')
 
   return (
     <>
@@ -192,6 +219,7 @@ export default function MenloFloor({ job, scenario, prototypeEffect, controls, r
                 (slot === 'testHolder' && (done || focus === 'test' || Boolean(demoHere && demoSlot === 'testSwitch' && samplePart)))))}
               sample={samplePiece && demoSlot && SLOTS[demoSlot].station === id ? samplePiece : undefined} />
             {id === 'vacuum' && ((atExhaust && !sealed) || activeDemo?.action.effect === 'pump') && <PumpLine />}
+            {id === 'filament' && rapidBake && job.guided && animation?.effect === 'bake' && <CarbonBakeSmoke fraction={fraction} reducedMotion={reducedMotion} />}
             {id === 'glass' && <BenchProp inspect={() => onProp('glass')}>
               <group position={[stations.glass.x + 0.49, 1.05, stations.glass.z + 0.53]} scale={0.37}>
                 <FactoryPiece part="globe" sealed={false} lit={false} />
@@ -203,6 +231,7 @@ export default function MenloFloor({ job, scenario, prototypeEffect, controls, r
           <group position={TEST_BENCH}>
             <LampBench benchZ={TEST_BENCH[2]} showLamp={showLamp} visit={() => onBench('test')} jobSwitch={animation?.effect === 'light' ? fraction : undefined}
               platinumTest={animation?.effect === 'light' && prototypeEffect === 'melt' ? fraction : undefined}
+              recordedDeflection={carbonTest ? { degrees: CARBON_TEST_DEFLECTION, ramp: done ? undefined : fraction } : undefined}
               pins={pins && focus === 'test' && !photo && !build && tour < 0} inspect={onProp} watchSet={watchSet} matchStrike={matchStrike} />
           </group>
           {(!jobVacuum || focus === 'vacuum' || tour === 2) &&

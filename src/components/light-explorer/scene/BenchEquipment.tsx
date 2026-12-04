@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import * as THREE from 'three'
 import { MathUtils } from 'three'
 import { useFrame } from '@react-three/fiber'
@@ -13,6 +13,79 @@ import { useBenchMaterial } from './bench-materials'
 import { lampPose } from './lamp/EdisonLamp'
 
 const damp = MathUtils.damp
+const DIAL_SWEEP = 1.08
+
+function InstrumentDial({ label, max, radius, needle, reference }: {
+  label: string; max: number; radius: number; needle: RefObject<THREE.Group | null>; reference?: number
+}) {
+  const face = radius * 0.88
+  const pivot = 158
+  const dial = useMemo(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 256
+    const ctx = canvas.getContext('2d')!
+    const paper = ctx.createRadialGradient(111, 110, 44, 128, 128, 140)
+    paper.addColorStop(0, '#f4e7cb')
+    paper.addColorStop(1, '#b9a07b')
+    ctx.fillStyle = paper
+    ctx.fillRect(0, 0, 256, 256)
+    ctx.strokeStyle = ctx.fillStyle = '#53412c'
+    ctx.textAlign = 'center'
+    ctx.font = '600 16px Georgia, serif'
+    for (let i = 0; i <= 10; i++) {
+      const angle = DIAL_SWEEP * (1 - i / 5)
+      const x = -Math.sin(angle)
+      const y = -Math.cos(angle)
+      const major = i % 5 === 0
+      const inner = major ? 82 : 89
+      ctx.lineWidth = major ? 3 : 2
+      ctx.beginPath()
+      ctx.moveTo(128 + x * inner, pivot + y * inner)
+      ctx.lineTo(128 + x * 95, pivot + y * 95)
+      ctx.stroke()
+      if (major) {
+        const value = i * max / 10
+        ctx.fillText(String(reference === undefined ? value : Math.round(value)), 128 + x * 67, pivot + y * 67 + 6)
+      }
+    }
+    if (reference !== undefined) {
+      const angle = DIAL_SWEEP * (1 - 2 * reference / max)
+      const x = -Math.sin(angle)
+      const y = -Math.cos(angle)
+      ctx.strokeStyle = ctx.fillStyle = '#8a3a2c'
+      ctx.lineWidth = 3
+      ctx.beginPath()
+      ctx.moveTo(128 + x * 82, pivot + y * 82)
+      ctx.lineTo(128 + x * 95, pivot + y * 95)
+      ctx.stroke()
+      ctx.fillText(`${reference}°`, 128 + x * 110, pivot + y * 110)
+    }
+    ctx.fillStyle = '#53412c'
+    ctx.font = '600 22px Georgia, serif'
+    ctx.fillText(label, 128, 203)
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.colorSpace = THREE.SRGBColorSpace
+    return texture
+  }, [label, max, reference])
+  useEffect(() => () => dial.dispose(), [dial])
+
+  return <>
+    <mesh rotation-x={Math.PI / 2}>
+      <cylinderGeometry args={[radius, radius, 0.028, 28]} /><meshStandardMaterial color="#a28150" metalness={0.78} roughness={0.43} />
+    </mesh>
+    <mesh position-z={0.015}>
+      <circleGeometry args={[face, 28]} /><meshStandardMaterial map={dial} roughness={0.74} />
+    </mesh>
+    <group ref={needle} name={label + ' needle'} position={[0, (1 - pivot / 128) * face, 0.017]} rotation-z={DIAL_SWEEP}>
+      <mesh position-y={face * 0.31}>
+        <boxGeometry args={[0.0031, face * 0.82, 0.002]} /><meshStandardMaterial color="#752e20" roughness={0.53} />
+      </mesh>
+      <mesh position-z={0.003}>
+        <sphereGeometry args={[0.006, 10, 6]} /><meshStandardMaterial color="#906a3e" metalness={0.68} roughness={0.49} />
+      </mesh>
+    </group>
+  </>
+}
 
 // ── Vacuum pump ──────────────────────────────────────────────
 
@@ -273,93 +346,53 @@ export function BatteryBox() {
 
 // ── Galvanometer (live needle follows the current) ──────────
 
-export function Galvanometer({ platinumTest }: { platinumTest?: RefObject<number> } = {}) {
+export function Galvanometer({ platinumTest, recordedDeflection }: {
+  platinumTest?: RefObject<number>; recordedDeflection?: { degrees: number; ramp?: RefObject<number> }
+}) {
   const wood = useBenchMaterial('#4f3520', 0, 0.75)
   const brass = useBenchMaterial('#b08d57', 0.85, 0.35)
-  const dial = useMemo(() => {
-    const canvas = document.createElement('canvas')
-    canvas.width = 128
-    canvas.height = 128
-    const c = canvas.getContext('2d')!
-    c.fillStyle = '#efe8d4'
-    c.fillRect(0, 0, 128, 128)
-    c.strokeStyle = '#4a3a20'
-    c.lineWidth = 3
-    c.beginPath()
-    c.arc(64, 108, 78, -Math.PI * 0.82, -Math.PI * 0.18)
-    c.stroke()
-    c.lineWidth = 2
-    for (let i = 0; i <= 8; i++) {
-      const a = -Math.PI * 0.82 + (i / 8) * Math.PI * 0.64
-      const x1 = 64 + Math.sin(a) * 66
-      const y1 = 108 - Math.cos(a) * 66
-      const x2 = 64 + Math.sin(a) * 78
-      const y2 = 108 - Math.cos(a) * 78
-      c.beginPath()
-      c.moveTo(x1, y1)
-      c.lineTo(x2, y2)
-      c.stroke()
-    }
-    c.fillStyle = '#4a3a20'
-    c.font = '700 12px Georgia, serif'
-    c.textAlign = 'center'
-    c.fillText('AMPERES', 64, 76)
-    const tex = new THREE.CanvasTexture(canvas)
-    tex.colorSpace = THREE.SRGBColorSpace
-    return tex
-  }, [])
-
-  const needle = useRef<THREE.Group>(null!)
-  // Real moving-coil needles are springs, not dampers: a velocity spring
-  // gives a natural overshoot-and-settle whenever the lever is thrown.
-  const spring = useRef({ x: 0.9, v: 0 })
-
+  const needle = useRef<THREE.Group>(null)
+  const spring = useRef({ x: DIAL_SWEEP, v: 0 })
+  const fullScale = recordedDeflection ? MathUtils.radToDeg(2 * DIAL_SWEEP) : 5
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.1)
     const st = useExplorer.getState()
-    // deflect with simulated current; tiny jitter for life (calmed for
-    // reduced-motion visitors — the deflection itself stays, it is the
-    // instrument's actual reading)
     const t = platinumTest?.current
     const current = t === undefined ? currentAt(st.powered && !st.broken ? st.voltage : 0, liveSim.heat)
       : (NOMINAL_VOLTAGE / (24 + 6 * t)) * MathUtils.smoothstep(t, 0.43, 0.54) * (1 - MathUtils.smoothstep(t, 0.78, 0.98))
-    const defl = Math.min(1, current / 4.6)
-    const jitter =
-      defl > 0.02 && !motionPref.reduced ? Math.sin(performance.now() * 0.021) * 0.015 : 0
-    const target = 0.9 - defl * 1.8 + jitter
+    const reading = recordedDeflection
+      ? recordedDeflection.degrees * MathUtils.smoothstep(recordedDeflection.ramp?.current ?? 1, 0.43, 0.85)
+      : current
+    const target = (1 - 2 * Math.min(1, reading / fullScale)) * DIAL_SWEEP
     const s = spring.current
-    s.v += (target - s.x) * 55 * dt
-    s.v *= Math.exp(-7.5 * dt)
-    s.x += s.v * dt
-    if (needle.current) needle.current.rotation.z = s.x
+    if (motionPref.reduced) {
+      s.x = target
+      s.v = 0
+    } else {
+      s.v = (s.v + (target - s.x) * 74 * dt) * Math.exp(-8.5 * dt)
+      s.x += s.v * dt
+    }
+    if (needle.current) needle.current.rotation.z = MathUtils.clamp(s.x, -DIAL_SWEEP, DIAL_SWEEP)
   })
 
   return (
-    <group position={[-0.38, 1.0, -0.34]} rotation={[0, 0.35, 0]}>
-      <mesh position={[0, 0.05, 0]} castShadow material={wood}>
-        <boxGeometry args={[0.17, 0.1, 0.12]} />
+    <group name="Bench galvanometer" position={[-0.42, 1.0, -0.32]} rotation={[0, 0.12, 0]}>
+      <mesh position-y={0.022} castShadow material={wood}>
+        <boxGeometry args={[0.223, 0.044, 0.164]} />
       </mesh>
-      {/* angled dial face */}
-      <mesh position={[0, 0.108, 0.007]} rotation={[-0.62, 0, 0]}>
-        <planeGeometry args={[0.145, 0.085]} />
-        <meshStandardMaterial map={dial} roughness={0.9} />
+      <mesh position={[0, 0.093, -0.023]} material={wood}>
+        <boxGeometry args={[0.094, 0.124, 0.08]} />
       </mesh>
-      <group ref={needle} position={[0, 0.098, 0.024]} rotation={[-0.62, 0, 0]}>
-        <mesh position={[0, 0.028, 0]}>
-          <boxGeometry args={[0.004, 0.06, 0.002]} />
-          <meshStandardMaterial color="#7a2a1c" roughness={0.5} />
+      <group position={[0, 0.119, 0.022]} rotation-x={-0.56}>
+        <mesh position-z={-0.021} rotation-x={Math.PI / 2} material={wood}>
+          <cylinderGeometry args={[0.096, 0.096, 0.037, 24]} />
         </mesh>
+        <InstrumentDial label={recordedDeflection ? 'DEGREES' : 'AMPERES'} max={fullScale} radius={0.097} needle={needle}
+          reference={recordedDeflection?.degrees} />
       </group>
-      <mesh position={[0, 0.113, 0.03]} material={brass}>
-        <cylinderGeometry args={[0.012, 0.012, 0.006, 12]} />
-      </mesh>
-      {/* terminals */}
-      <mesh position={[-0.06, 0.03, 0.05]} material={brass}>
-        <cylinderGeometry args={[0.009, 0.009, 0.024, 10]} />
-      </mesh>
-      <mesh position={[0.06, 0.03, 0.05]} material={brass}>
-        <cylinderGeometry args={[0.009, 0.009, 0.024, 10]} />
-      </mesh>
+      {[-0.074, 0.074].map((x) => <mesh key={x} position={[x, 0.052, 0.061]} material={brass}>
+        <cylinderGeometry args={[0.012, 0.009, 0.023, 10]} />
+      </mesh>)}
     </group>
   )
 }
