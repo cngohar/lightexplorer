@@ -5,7 +5,7 @@
  * (accessible educational layer) and the historical notebook lightbox.
  */
 
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -339,6 +339,7 @@ function AboutDialog() {
 
 function NotebookDialog() {
   const panel = useExplorer((s) => s.panel)
+  const opener = useRef<HTMLElement | null>(null)
   const { toast } = useToast()
   const event = useMemo(
     () => HISTORY_EVENTS.find((e) => e.id === 'oct-22-1879')!,
@@ -388,7 +389,13 @@ function NotebookDialog() {
 
   return (
     <Dialog open={panel === 'notebook'} onOpenChange={(o) => !o && useExplorer.getState().setPanel(null)}>
-      <DialogContent className="max-h-[88dvh] max-w-md overflow-y-auto rounded-2xl border-[#c9a86a] bg-[#faf1da] text-[#3b3226] shadow-2xl">
+      <DialogContent onOpenAutoFocus={() => {
+        opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      }} onCloseAutoFocus={(focusEvent) => {
+        if (!opener.current?.isConnected || opener.current === document.body) return
+        focusEvent.preventDefault()
+        opener.current.focus({ preventScroll: true })
+      }} className="max-h-[88dvh] max-w-md overflow-y-auto rounded-2xl border-[#c9a86a] bg-[#faf1da] text-[#3b3226] shadow-2xl">
         <DialogHeader>
           <DialogTitle className="font-serif text-lg text-[#4a3a20]">
             Laboratory Notebook — 22 October 1879
@@ -442,8 +449,7 @@ function NotebookDialog() {
             Your bench, right now
           </p>
           <p className="mt-1 text-[11px] leading-relaxed text-[#6a5a42]">
-            Copy or download a plain-text snapshot of the fitted filament
-            and every live bench reading.
+            Copy or download the fitted specimen, bench readings, Menlo Park campaign progress, and saved filament trials.
           </p>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <button

@@ -27,6 +27,7 @@ import { setSceneCursor } from '@/lib/safe-canvas-events'
 import type { LampComponentId } from '@/data/types'
 import { COMPONENT_MAP } from '@/data/lamp-components'
 import { EDISON_TOUR_STOPS } from '@/data/edison-tour'
+import { makeFilamentGeometry } from './filament-geometry'
 
 const { damp, lerp } = MathUtils
 
@@ -164,7 +165,8 @@ function LampPart({ id, children, pins = false }: PartProps & { pins?: boolean }
   const buildActive = useExplorer((s) => s.buildActive)
   const buildStep = useExplorer((s) => s.buildStep)
   const tour = useExplorer((s) => s.tourStep)
-  const tourHighlight = EDISON_TOUR_STOPS[tour]?.highlightPart
+  const showsTip = buildActive && (buildStep === 6 || buildStep === 7)
+  const tourHighlight = showsTip ? 'glass-tip' : EDISON_TOUR_STOPS[tour]?.highlightPart
   const offset = PIN_OFFSET[id]
   const pin = (tour !== 2 && tourHighlight === id) || (pins && offset && (!isolatedId || isolatedId === id))
   const [x, y, z] = LAMP_LOCAL_CENTERS[id]
@@ -191,7 +193,7 @@ function LampPart({ id, children, pins = false }: PartProps & { pins?: boolean }
     g.position.y = LAMP_COMPONENT_OFFSETS[id] * explode.current
 
     // Presence during build sequence
-    const presenceTarget = buildActive ? (buildStep >= PRESENCE_FROM_STEP[id] ? 1 : 0.001) : 1
+    const presenceTarget = buildActive ? (buildStep >= PRESENCE_FROM_STEP[id] || (showsTip && id === 'glass-tip') ? 1 : 0.001) : 1
     presence.current = damp(presence.current, presenceTarget, 5, dt)
     g.scale.setScalar(lerp(0.001, 1, presence.current))
 
@@ -256,8 +258,8 @@ function LampPart({ id, children, pins = false }: PartProps & { pins?: boolean }
   return (
     <group ref={group} userData={{ componentId: id }} onClick={onClick} onPointerOver={onOver} onPointerOut={onOut} onDoubleClick={onDoubleClick}>
       {children}
-      {pin && <Html center position={[x + dx, y + dy, z + dz]} zIndexRange={[28, 8]} style={{ pointerEvents: tour >= 0 ? 'none' : 'auto' }}>
-        {tour >= 0
+      {pin && <Html center position={[x + dx, y + dy, z + dz]} zIndexRange={[28, 8]} style={{ pointerEvents: tour >= 0 || showsTip ? 'none' : 'auto' }}>
+        {tour >= 0 || showsTip
           ? <span className="whitespace-nowrap rounded border border-[#d8c9a8] bg-[#fffaf0] px-1.5 py-0.5 text-[10px] font-semibold text-[#503821]">{COMPONENT_MAP[id].name}</span>
           : <button type="button" className="grid size-7 place-items-center rounded-full border border-[#d8c9a8] bg-[#fffaf0] text-xs font-bold text-[#503821] shadow hover:bg-[#ffe1af] focus-visible:outline-2 focus-visible:outline-[#3f6e8c]"
             aria-label={`Inspect ${COMPONENT_MAP[id].name}`} title={COMPONENT_MAP[id].name} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => {
@@ -371,8 +373,10 @@ function GlassEnvelope({ benchZ }: { benchZ: number }) {
   const mode = useExplorer((s) => s.tourStep >= 0 ? 'assembly' : s.mode)
   const cracked = useExplorer((s) => s.octoberRun === 'cracked' && !s.buildActive && s.tourStep < 0)
   const soot = useRef(0)
+  const baseRoughness = useQualityRank() === 0 ? 0.18 : 0.06
   const baseColor = useMemo(() => new THREE.Color('#ffffff'), [])
   const smokeColor = useMemo(() => new THREE.Color('#8a8478'), [])
+  const airHaze = useMemo(() => new THREE.Color('#d1d8bd'), [])
 
   const geo = useMemo(() => {
     const pts: THREE.Vector2[] = [
@@ -410,7 +414,8 @@ function GlassEnvelope({ benchZ }: { benchZ: number }) {
     // burnout leaves a faint soot haze on the glass
     const st = useExplorer.getState()
     soot.current = damp(soot.current, st.broken && !st.buildActive && st.tourStep < 0 ? 1 : 0, 0.9, Math.min(rawDt, 0.1))
-    mat.color.lerpColors(baseColor, smokeColor, soot.current * 0.6)
+    mat.color.lerpColors(baseColor, liveSim.oxidized ? airHaze : smokeColor, soot.current * 0.6)
+    mat.roughness = baseRoughness + (liveSim.oxidized ? soot.current * 0.37 : 0)
   })
 
   return <>
@@ -422,14 +427,15 @@ function GlassEnvelope({ benchZ }: { benchZ: number }) {
 /** Small pump tip fused at the top. */
 function GlassTip() {
   const mat = useGlassMaterial()
+  const exhausting = useExplorer((s) => s.buildActive && s.buildStep === 6)
   return (
     <group>
-      <mesh position={[0, 0.708, 0]} material={mat}>
-        <cylinderGeometry args={[0.011, 0.016, 0.02, 12]} />
+      <mesh position={[0, exhausting ? 0.739 : 0.708, 0]} material={mat}>
+        <cylinderGeometry args={[0.011, 0.016, exhausting ? 0.071 : 0.02, 12, 1, exhausting]} />
       </mesh>
-      <mesh position={[0, 0.722, 0]} material={mat}>
+      {!exhausting && <mesh position={[0, 0.722, 0]} material={mat}>
         <sphereGeometry args={[0.011, 12, 10]} />
-      </mesh>
+      </mesh>}
     </group>
   )
 }
@@ -452,15 +458,12 @@ function GlassStem() {
   )
 }
 
-/** Shows the October straight thread or the December demonstration arch;
- * both glow with heat and break on overload. */
-function CarbonFilament() {
+function BenchFilament() {
   const materialId = useExplorer((s) => s.filamentMaterial)
   const tour = useExplorer((s) => s.tourStep)
-  const threadSpecimen = useExplorer((s) => !s.buildActive && (s.menloSpecimen === 'october' || (s.menloSpecimen === 'experiment' && s.filamentMaterial !== 'bristol-board')))
   const buildActive = useExplorer((s) => s.buildActive)
-  const straightThread = tour === 1 || (tour !== 3 && threadSpecimen)
   const def = filamentDef(buildActive || tour === 3 ? 'bristol-board' : tour === 1 ? 'carbon-thread' : materialId)
+  const shape = ({ 'bristol-board': 'ribbon', 'carbon-thread': 'thread', 'carbon-bamboo': 'bamboo', platinum: 'platinum', tungsten: 'tungsten' } as const)[def.id]
   const mat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
@@ -480,15 +483,9 @@ function CarbonFilament() {
     mat.roughness = def.body.roughness
   }, [mat, def])
 
-  const arch = useMemo(() => new THREE.TorusGeometry(0.07, 0.0078, 10, 44, Math.PI), [])
-  const straight = useMemo(() => new THREE.CylinderGeometry(0.0078, 0.0078, 0.14, 10), [])
-  const archBrokenR = useMemo(() => new THREE.TorusGeometry(0.07, 0.0078, 8, 16, Math.PI * 0.34), [])
-  const archBrokenL = useMemo(() => new THREE.TorusGeometry(0.07, 0.0078, 8, 16, Math.PI * 0.3), [])
-  const straightBrokenR = useMemo(() => new THREE.CylinderGeometry(0.0078, 0.0078, 0.066, 8), [])
-  const straightBrokenL = useMemo(() => new THREE.CylinderGeometry(0.0078, 0.0078, 0.066, 8), [])
-  const intact = straightThread ? straight : arch
-  const brokenR = straightThread ? straightBrokenR : archBrokenR
-  const brokenL = straightThread ? straightBrokenL : archBrokenL
+  const pieces = useMemo(() => [makeFilamentGeometry(shape), makeFilamentGeometry(shape, 0.07, 0, 0.43), makeFilamentGeometry(shape, 0.07, 0.56, 1)], [shape])
+  const [intact, brokenR, brokenL] = pieces
+  useEffect(() => () => pieces.forEach((piece) => piece.dispose()), [pieces])
 
   const groupRef = useRef<THREE.Group>(null!)
   const intactRef = useRef<THREE.Mesh>(null!)
@@ -522,7 +519,7 @@ function CarbonFilament() {
     // White-hot gasp at the snap instant: for ~0.35 s after the break the
     // two stub ends flare bright before cooling to dead carbon.
     const sinceBreak = isBroken.current ? clock.elapsedTime - breakAt.current : Infinity
-    const flashK = isBroken.current && sinceBreak < 0.35 ? 1 - sinceBreak / 0.35 : 0
+    const flashK = isBroken.current && !liveSim.oxidized && !motionPref.reduced && sinceBreak < 0.35 ? 1 - sinceBreak / 0.35 : 0
     if (flashK > 0) {
       mat.emissive.lerp(white, flashK * 0.85)
       mat.emissiveIntensity = flashK * 5.5
@@ -546,36 +543,28 @@ function CarbonFilament() {
       // live sim values — stress/heat decay smoothly on their own)
       const t = clock.elapsedTime
       intactRef.current.position.y = -0.007 * distress
-      intactRef.current.rotation.z =
-        (straightThread ? Math.PI / 2 : 0) + distress * (0.05 + Math.sin(t * 9.7) * 0.05)
+      intactRef.current.rotation.z = distress * (motionPref.reduced ? 0.05 : 0.05 + Math.sin(t * 9.7) * 0.05)
       intactRef.current.scale.y = 1 - distress * 0.12
     }
     if (rRef.current) {
       rRef.current.visible = isBroken.current
-      rRef.current.position.x = straightThread ? 0.038 : 0
     }
     if (lRef.current) {
       lRef.current.visible = isBroken.current
-      lRef.current.position.x = straightThread ? -0.038 : 0
     }
 
     // Snap physics: the severed halves sag outward-down with an elastic
     // settle (ease-out-back), like a snapped carbon thread losing tension.
     if (isBroken.current && sinceBreak < 2.5) {
-      const s = Math.min(1, sinceBreak / 0.9)
+      const s = motionPref.reduced ? 1 : Math.min(1, sinceBreak / 0.9)
       const back = 1.35
       const sag = 1 + (back + 1) * Math.pow(s - 1, 3) + back * Math.pow(s - 1, 2) // easeOutBack
-      const wobble = Math.sin(sinceBreak * 17) * Math.exp(-sinceBreak * 3.2) * 0.05
-      if (straightThread) {
-        if (rRef.current) rRef.current.rotation.z = Math.PI / 2 - 0.55 * sag + wobble
-        if (lRef.current) lRef.current.rotation.z = Math.PI / 2 + 0.55 * sag - wobble
-      } else {
-        if (rRef.current) rRef.current.rotation.z = -0.22 - 0.62 * sag + wobble
-        if (lRef.current) lRef.current.rotation.z = Math.PI * 0.66 + 0.28 + 0.5 * sag - wobble
-      }
+      const wobble = motionPref.reduced ? 0 : Math.sin(sinceBreak * 17) * Math.exp(-sinceBreak * 3.2) * 0.05
+      if (rRef.current) rRef.current.rotation.z = -0.46 * sag + wobble
+      if (lRef.current) lRef.current.rotation.z = 0.46 * sag - wobble
     }
     if (groupRef.current) {
-      const fl = heat > 0.85 ? 1 + Math.sin(performance.now() * 0.02) * 0.24 * (heat - 0.85) : 1
+      const fl = heat > 0.85 && !motionPref.reduced ? 1 + Math.sin(performance.now() * 0.02) * 0.24 * (heat - 0.85) : 1
       groupRef.current.scale.setScalar(fl)
     }
   })
@@ -586,22 +575,17 @@ function CarbonFilament() {
         ref={intactRef}
         geometry={intact}
         material={mat}
-        rotation={[0, 0, straightThread ? Math.PI / 2 : 0]}
       />
       <mesh
         ref={rRef}
         geometry={brokenR}
         material={mat}
-        position={[straightThread ? 0.038 : 0, 0, 0]}
-        rotation={[0, 0, straightThread ? Math.PI / 2 : -0.22]}
         visible={false}
       />
       <mesh
         ref={lRef}
         geometry={brokenL}
         material={mat}
-        position={[straightThread ? -0.038 : 0, 0, 0]}
-        rotation={[0, 0, straightThread ? Math.PI / 2 : Math.PI * 0.66 + 0.28]}
         visible={false}
       />
     </group>
@@ -755,7 +739,7 @@ function BurnoutFX() {
     sinceBreak.current += dt
 
     // sparks: first 0.9 s after the pop
-    const burst = sinceBreak.current < 0.9
+    const burst = !liveSim.oxidized && !motionPref.reduced && sinceBreak.current < 0.9
     sparks.current.visible = burst
     if (burst) {
       const k = sinceBreak.current / 0.9
@@ -773,6 +757,7 @@ function BurnoutFX() {
     const smoky = st.broken && !st.buildActive && sinceBreak.current < 5
     smoke.current.visible = smoky
     if (smoky) {
+      smokeMat.color.set(liveSim.oxidized ? '#d9ddc9' : '#6a655c')
       const t = clock.elapsedTime
       const k = Math.min(1, sinceBreak.current / 5)
       smokeMat.opacity = 0.28 * (1 - k)
@@ -894,6 +879,27 @@ function HolderInterface() {
   )
 }
 
+export function ScrewBaseGhost() {
+  const screw = useMemo(() => new THREE.CatmullRomCurve3(Array.from({ length: 81 }, (_, i) => {
+    const t = i / 80
+    const angle = t * Math.PI * 10
+    return new THREE.Vector3(Math.cos(angle) * 0.1, t * 0.21, Math.sin(angle) * 0.1)
+  })), [])
+  return <group name="c. 1881 screw base comparison" position={[0.53, 1.03, 0.05]}>
+    <mesh position-y={0.105}><cylinderGeometry args={[0.096, 0.091, 0.22, 22]} />
+      <meshStandardMaterial color="#c49e69" transparent opacity={0.45} depthWrite={false} />
+    </mesh>
+    <mesh><tubeGeometry args={[screw, 80, 0.008, 6]} />
+      <meshStandardMaterial color="#e2be7d" emissive="#a47b4a" emissiveIntensity={0.35} transparent opacity={0.76} depthWrite={false} />
+    </mesh>
+    <mesh position-y={-0.016}><cylinderGeometry args={[0.048, 0.058, 0.026, 16]} /><meshStandardMaterial color="#3f3529" /></mesh>
+    <mesh position-y={-0.035}><cylinderGeometry args={[0.027, 0.034, 0.018, 12]} /><meshStandardMaterial color="#ba924d" /></mesh>
+    <Html center position={[0, 0.29, 0]} zIndexRange={[29, 8]} style={{ pointerEvents: 'none' }}>
+      <span className="whitespace-nowrap rounded bg-[#fffaf0]/90 px-1.5 py-0.5 text-[10px] font-semibold text-[#503821]">c. 1881 · Screw base</span>
+    </Html>
+  </group>
+}
+
 /** Dust motes inside the envelope — fade out as the vacuum forms. */
 function VacuumMotes() {
   const ref = useRef<THREE.Points>(null!)
@@ -1006,7 +1012,7 @@ export default function EdisonLamp({ benchZ = 0, pins = false }: { benchZ?: numb
         <GlassStem />
       </LampPart>
       <LampPart id="carbon-filament" pins={pins}>
-        <CarbonFilament />
+        <BenchFilament />
       </LampPart>
       <LampPart id="platinum-clamps" pins={pins}>
         <PlatinumClamps />

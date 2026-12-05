@@ -19,6 +19,7 @@ import AchievementCabinet, {
 import { exitPhotoMode } from '@/components/light-explorer/ui/photo-mode'
 import Dialogs from '@/components/light-explorer/ui/Dialogs'
 import LoadingScreen from '@/components/light-explorer/ui/LoadingScreen'
+import { hasOpenDialog } from '@/components/ui/dialog'
 import { useExplorer } from '@/lib/explorer-store'
 import type { EraId } from '@/lib/store/types'
 import type { LightEra } from '@/data/types'
@@ -46,7 +47,8 @@ function TransitionOverlay() {
           ? '1879 — Menlo Park Campus'
           : target === 'incandescent-era' ? '1936 — Lamp Engineering Works'
           : target === 'fluorescent' ? '1938 — Nela Park'
-          : target === 'halogen' ? '1959 — Nela Park · Quartzline Lab' : 'The Timeline of the Electric Light'
+          : target === 'halogen' ? '1959 — Nela Park · Quartzline Lab'
+          : 'The Timeline of the Electric Light'
   return (
     <AnimatePresence>
       {transitioning && (
@@ -78,7 +80,6 @@ function TransitionOverlay() {
 export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { onReadHistory: () => void; onOpenTextGuide: () => void }) {
   const view = useExplorer((s) => s.view)
   const entered = useExplorer((s) => s.entered)
-  const transitioning = useExplorer((s) => s.transitioning)
   const powered = useExplorer((s) => s.powered)
   const brokenLamp = useExplorer((s) => s.broken)
   const [lastEraId, setLastEraId] = useState<string>()
@@ -96,7 +97,8 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
           ? 'Langmuir Gas-Filled Lamp 1913 · Light Explorer'
           : view === 'incandescent-era' ? 'Coiled-Coil Incandescent Lamp 1936 · Light Explorer'
           : view === 'fluorescent' ? 'Commercial Fluorescent Lamp 1938 · Light Explorer'
-          : view === 'halogen' ? 'GE Quartzline Lamp 1959 · Light Explorer' : LIGHT_EXPLORER_SEO.title
+          : view === 'halogen' ? 'GE Quartzline Lamp 1959 · Light Explorer'
+          : LIGHT_EXPLORER_SEO.title
     document.title = brokenLamp
       ? `${base} · filament failed`
       : powered
@@ -119,6 +121,7 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
   // Offer the first-visit briefing when the player chooses free exploration.
   useEffect(() => {
     if (view === 'gateway' || !entered || useExplorer.getState().buildActive) return
+    if (view === 'tungsten' && useExplorer.getState().benchFocus !== 0) return
     const key =
       view === 'tungsten'
         ? 'le-tw-briefing-seen'
@@ -139,7 +142,8 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
       // A fast visitor may already be framing a photo when the briefing
       // fires — never pop a dialog over photo mode; it re-offers via
       // Help once the interface is back.
-      if (st.view === view && st.entered && !st.transitioning && !st.buildActive && !st.panel && !st.photoMode && !st.achievementsOpen && !document.querySelector('[role="dialog"][data-state="open"]'))
+      if (st.view === view && st.entered && !st.transitioning && !st.buildActive && !st.panel && !st.photoMode && !st.achievementsOpen &&
+        (view !== 'tungsten' || (st.benchFocus === 0 && st.hintVisible)) && !hasOpenDialog())
         st.setPanel('welcome')
     }, 1100)
     return () => clearTimeout(t)
@@ -154,21 +158,55 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
   useEffect(() => {
     let buf = ''
     let bufAt = 0
+    let menloWord = ''
+    let menloTimer = 0
+    const clearMenloWord = () => {
+      window.clearTimeout(menloTimer)
+      const state = useExplorer.getState()
+      if (menloWord === 'm' && state.view === 'lab') state.setMuted(!state.muted)
+      menloWord = ''
+    }
+    const onMenloWord = (event: KeyboardEvent) => {
+      const state = useExplorer.getState()
+      if (state.view !== 'lab' || state.transitioning || !state.entered || state.panel || state.photoMode || state.achievementsOpen || hasOpenDialog() ||
+        event.defaultPrevented || event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey ||
+        (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]'))) return
+      const letter = event.key.toLowerCase()
+      const next = menloWord + letter
+      const secrets = ['maryann', 'mackenzie']
+      if (!secrets.some((word) => word.startsWith(next))) {
+        clearMenloWord()
+        if (letter !== 'm') return
+      }
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      window.clearTimeout(menloTimer)
+      menloWord += letter
+      if (secrets.includes(menloWord)) {
+        window.dispatchEvent(new Event(`le:menlo-${menloWord}`))
+        menloWord = ''
+      } else {
+        // A lone M keeps the shared mute shortcut. Word prefixes reserve the following movement keys.
+        menloTimer = window.setTimeout(clearMenloWord, menloWord.length === 1 ? 480 : 1600)
+      }
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
       const st = useExplorer.getState()
-      if (st.view === 'gateway' || !st.entered || st.transitioning) return
+      if (st.view === 'gateway' || (!st.entered && !st.photoMode) || st.transitioning || st.panel || hasOpenDialog()) return
       if (e.key === 'Escape') {
         if (st.photoMode) exitPhotoMode()
-        else if (st.panel) return // Radix handles dialog dismissal and focus restoration.
         else if (st.achievementsOpen) st.setAchievementsOpen(false)
-        else if (st.selectedId) st.selectComponent(null)
+        else if (st.selectedId) {
+          st.selectComponent(null)
+          if (st.view === 'lab') document.getElementById('menlo-component')?.focus({ preventScroll: true })
+        }
         else if (st.isolatedId) st.setIsolated(null)
         else return
         if (st.view === 'lab') e.preventDefault()
         return
       }
-      if (st.panel || st.photoMode || (st.view === 'lab' && document.querySelector('[role="dialog"][data-state="open"]'))) return
+      if (st.photoMode) return
       const target = e.target instanceof HTMLElement ? e.target : null
       if (target?.closest('input, textarea, select, [contenteditable]')) return
       // the osram spell — letter keys stack toward the word
@@ -184,7 +222,10 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
             window.dispatchEvent(new Event('le:osram-cheer'))
             return // the word's final m is the spell, not the mute key
           }
-          if (buf.length >= 2) return // mid-spell: don't fire r/m/v shortcuts
+          if (buf.length >= 2) {
+            e.preventDefault()
+            return
+          }
         } else {
           buf = k === 'o' ? 'o' : ''
         }
@@ -240,8 +281,13 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
         }
       }
     }
+    window.addEventListener('keydown', onMenloWord, true)
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onMenloWord, true)
+      window.removeEventListener('keydown', onKey)
+      window.clearTimeout(menloTimer)
+    }
   }, [])
 
   const selectEra = (era: LightEra) => {
@@ -276,7 +322,8 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
         ) : (
           <motion.div key={view} className="fixed inset-0" initial={{ opacity: 1 }}>
             <Suspense fallback={<LoadingScreen onReadHistory={onReadHistory} />}>
-              {view === 'lab' ? <MenloParkCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} /> : <CampusGame era={view} onRendererError={onReadHistory} />}
+              {view === 'lab' ? <MenloParkCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
+                : <CampusGame era={view} onRendererError={onReadHistory} />}
             </Suspense>
           </motion.div>
         )}

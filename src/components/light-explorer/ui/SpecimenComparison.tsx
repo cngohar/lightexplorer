@@ -1,4 +1,6 @@
 import { filamentDef, type FilamentMaterialId } from '@/data/filament-materials'
+import { OCTOBER_NO17_OHMS, DECEMBER_NTC_OHMS } from '@/data/trial-candidates'
+import { getSources } from '@/data/sources'
 import { currentAt, equilibriumHeat, kelvinAt, powerAt, resistanceAt } from '@/lib/explorer-physics'
 
 export type Comparison = { voltage: number; materials: FilamentMaterialId[] }
@@ -9,6 +11,15 @@ const LABELS: Record<FilamentMaterialId, string> = {
   'carbon-bamboo': 'Bamboo',
   platinum: 'Platinum',
   tungsten: 'Tungsten',
+}
+
+export function CarbonResistanceNotes() {
+  const [thread, board] = getSources(['rutgers-october-no17', 'rutgers-december-muffle'])
+  return <div className="mt-2 space-y-1 text-[11px] text-[#604e38]">
+    <p>Carbon can have a negative temperature coefficient. Its resistance falls as it heats. The tungsten model shows the opposite trend (14 → 200 Ω).</p>
+    <p>Historical · Oct. 28 thread No. 17 fell from {OCTOBER_NO17_OHMS[0]} Ω to {OCTOBER_NO17_OHMS[2]} Ω. <a className="text-[#345e70] underline" href={thread.url} target="_blank" rel="noreferrer">Notebook p. 123</a></p>
+    <p>Historical · Dec. 8 cardboard Nos. 141–142 measured {DECEMBER_NTC_OHMS.map((pair) => `${pair.join(' → ')} Ω`).join(' and ')} before and after heating. <a className="text-[#345e70] underline" href={board.url} target="_blank" rel="noreferrer">Notebook pp. 207–211</a></p>
+  </div>
 }
 
 export default function SpecimenComparison({ comparison, material, voltage, onChange }: {
@@ -52,5 +63,6 @@ export default function SpecimenComparison({ comparison, material, voltage, onCh
       </table>
     </div>}
     <p className="mt-2 text-[11px]">October notebook · 113 Ω initially, about 140 Ω later on 18 carbon cells.</p>
+    <CarbonResistanceNotes />
   </details>
 }

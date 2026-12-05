@@ -42,7 +42,7 @@ export const EVIDENCE: Record<MenloRoom, Claim[]> = {
     ['Relative position', 'Approximate', 'The shop sits behind the laboratory, toward Middlesex Avenue.', 'map', 'photo', 'sketch'],
     ['Footprint and exact positions', 'Interpretive', 'The rendered footprint, entrance, tool bench and generator location inside the shop are reconstructed.', 'map', 'demo'],
     ['Demonstration generator', 'Documented', 'The Machine Shop housed the generator supplying the December demonstration.', 'demo'],
-    ['Bipolar dynamo and circuit', 'Interpretive', 'The model evokes the tall field coils of the Mary Ann design. The exact placement and the displayed circuit figures are reconstructed.', 'dynamo', 'demo'],
+    ['Bipolar dynamo and circuit', 'Interpretive', 'The model evokes the tall field coils of the Mary Ann design. The belt drive, lamp fittings, and overhead wiring illustrate how the demonstration worked.', 'dynamo', 'demo'],
   ],
   glass: [
     ['Existence and use', 'Documented', 'The small wooden Glass House, dated 1878 by The Henry Ford, was used by glassblower Ludwig Boehm.', 'glass', 'expansion'],
@@ -80,8 +80,8 @@ export const EVIDENCE: Record<MenloRoom, Claim[]> = {
 export const FAILURE_NOTES = [
   ['“just as the junction of the carbon and platina”', 'The carbon kept breaking where it met the platinum lead.', 'rutgers-batchelor-1830'],
   ['“then cracked glass & busted”', 'The October cotton-thread lamp cracked after the battery input was raised.', 'rutgers-batchelor-1831'],
-  ['“Busted by Bohm”', 'The notebook marks two twisted-thread lamps this way on 28 October.', 'rutgers-reel-33'],
-  ['“Busted in putting in”', 'The December notebook records a cardboard lamp breaking during fitting.', 'rutgers-reel-33'],
+  ['“Busted by Bohm”', 'The notebook marks two twisted-thread lamps this way on 28 October.', 'rutgers-october-glass'],
+  ['“Busted in putting in”', 'The December notebook records a cardboard lamp breaking during fitting.', 'rutgers-december-muffle'],
 ] as const
 
 export const PROP_NOTES = {
@@ -92,7 +92,7 @@ export const PROP_NOTES = {
   watch: { label: 'Pocket watch', confidence: 'Interpretive', note: 'The October test began at 1:30 a.m. and ran on 18 cells until 3 p.m. Batchelor recorded the time. This watch illustrates the test.', sources: ['rutgers-batchelor-1831'] },
   match: { label: 'Light references', confidence: 'Interpretive', note: 'Batchelor described the cotton-thread test at roughly ½ candle and its higher setting at three gas jets. A separate cardboard lamp was compared with one gas jet. The display illustrates those relative benchmarks.', sources: ['rutgers-batchelor-1831'] },
   soot: { label: 'Soot collection jars', confidence: 'Interpretive', note: 'Menlo Park collected lampblack from kerosene lamp chimneys for telephone transmitters. Edison and Charles Batchelor’s experiments drew on that material. The jars and their placement are reconstructed.', sources: ['rutgers-carbon-filament', 'rutgers-menlo-park-expansion'] },
-  glass: { label: 'The glassblower’s bench', confidence: 'Documented', note: 'Ludwig Böhm was Menlo Park’s master glassblower. In December the team asked him to blow thinner glass for the lamps. The position and appearance of these tools are reconstructed.', sources: ['rutgers-reel-33', 'rutgers-menlo-park-expansion'] },
+  glass: { label: 'The glassblower’s bench', confidence: 'Documented', note: 'Ludwig Böhm was Menlo Park’s master glassblower. On December 6 the team recorded thinner inside glass on four lamps, Nos. 137–140. The tools and their placement are reconstructed.', sources: ['rutgers-december-muffle', 'rutgers-menlo-park-expansion'] },
   basket: { label: 'Mackenzie’s beard hair', confidence: 'Documented recollection', note: 'In a recollection published in 1930, Edison said he tried a hair from Mackenzie’s red beard. The account gives no date or measured burn time.', sources: ['cosmopolitan-beard-recollection'] },
 } as const
 

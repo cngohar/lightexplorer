@@ -6,6 +6,10 @@ import { XIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
+export function hasOpenDialog() {
+  return document.querySelector('[role="dialog"][data-state="open"]') !== null
+}
+
 function Dialog({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Root>) {

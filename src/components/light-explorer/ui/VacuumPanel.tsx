@@ -6,9 +6,10 @@
  */
 
 import { Play, Square, Flame, RotateCcw, Wind, Check } from 'lucide-react'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import { useExplorer } from '@/lib/explorer-store'
-import { MENLO_DEGAS_AT } from '@/lib/menlo-progress'
+import { MENLO_DEGAS_AT, MENLO_ROUGH_AT } from '@/lib/menlo-progress'
+import { getSources } from '@/data/sources'
 
 export default function VacuumPanel({ onTestLamp }: { onTestLamp: () => void }) {
   const activeTool = useExplorer((s) => s.activeTool)
@@ -23,15 +24,17 @@ export default function VacuumPanel({ onTestLamp }: { onTestLamp: () => void }) 
   const sealTip = useExplorer((s) => s.sealTip)
   const resetVacuum = useExplorer((s) => s.resetVacuum)
   const cleanUI = useExplorer((s) => s.cleanUI)
+  const reduceMotion = useReducedMotion()
 
   if (activeTool !== 'vacuum' || cleanUI) return null
   const canSeal = vacuumLevel >= 0.999 && !sealed
   const canWarm = vacuumLevel >= MENLO_DEGAS_AT && !vacuumRunning
+  const roughing = vacuumLevel < MENLO_ROUGH_AT
 
   return (
     <motion.section
       aria-label="Vacuum experiment"
-      initial={{ opacity: 0, y: 16 }}
+      initial={reduceMotion ? false : { opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: 'easeOut' }}
       className="pointer-events-auto fixed inset-x-3 bottom-[4.25rem] z-40 max-h-[48dvh] overflow-y-auto rounded-2xl border border-[#d8c9a8] bg-[#fffdf6]/95 p-4 shadow-xl backdrop-blur sm:inset-x-auto sm:left-3 sm:w-[320px]"
@@ -46,9 +49,7 @@ export default function VacuumPanel({ onTestLamp }: { onTestLamp: () => void }) 
       </div>
 
       <p className="mt-2 text-[11.5px] leading-relaxed text-[#4a4033]">
-        The small tip at the top of the envelope is where the bulb was connected
-        to the vacuum pump. Removing the air is what lets the filament glow
-        without burning.
+        The Geissler pump removes most of the air. Falling mercury in the Sprengel tubes draws a deeper vacuum.
       </p>
 
       <div className="mt-3">
@@ -79,8 +80,9 @@ export default function VacuumPanel({ onTestLamp }: { onTestLamp: () => void }) 
             type="button"
             onClick={sealTip}
             title="Fuse the glass tip shut with the sealing torch"
-            animate={{ scale: [1, 1.035, 1] }}
-            transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+            initial={reduceMotion ? false : { opacity: 0.7 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.22 }}
             className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#b08d57] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-white transition hover:bg-[#9a7a48]"
           >
             <Flame className="h-3.5 w-3.5" /> Seal the tip
@@ -95,7 +97,7 @@ export default function VacuumPanel({ onTestLamp }: { onTestLamp: () => void }) 
             onClick={stopVacuum}
             className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#3b3226] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#f6efe0]"
           >
-            <Square className="h-3.5 w-3.5" /> {warming ? 'Stop degassing' : 'Stop pump'}
+            <Square className="h-3.5 w-3.5" /> {warming ? 'Stop degassing' : roughing ? 'Stop Geissler pump' : 'Stop Sprengel pump'}
           </button>
         ) : (
           <button
@@ -104,7 +106,7 @@ export default function VacuumPanel({ onTestLamp }: { onTestLamp: () => void }) 
             disabled={vacuumLevel >= 0.999}
             className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#3f6e8c] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-white transition hover:bg-[#335a74] disabled:opacity-40"
           >
-            <Play className="h-3.5 w-3.5" /> Start pump
+            <Play className="h-3.5 w-3.5" /> {roughing ? 'Start Geissler roughing' : 'Start Sprengel fall-tubes'}
           </button>
         )}
         <button
@@ -119,10 +121,11 @@ export default function VacuumPanel({ onTestLamp }: { onTestLamp: () => void }) 
       </div>
 
       <p className="mt-3 border-t border-[#eadcbc] pt-2 text-[11px] leading-relaxed text-[#6a5a42]">
-        {warming ? 'Warming the filament releases trapped gases. The pump carries them away before the tip is sealed.'
-          : 'Pump out the air, then warm the filament to release residual gases. The apparatus is a reconstruction of the process.'}
+        {warming ? 'Warming releases trapped gases, which the pump carries away.'
+          : 'Geissler to 85% · Sprengel to 95% · Warm and degas to 100%. The gauge and percentages are simulated.'}
         {unforgiving && !sealed && ' In Unforgiving Bench mode the simulated early pump loses vacuum after five seconds at rest.'}
       </p>
+      <a className="mt-1 inline-block text-xs text-[#345e70] underline" href={getSources(['rutgers-platinum-filament'])[0].url} target="_blank" rel="noreferrer">Rutgers · Menlo Park pumps</a>
     </motion.section>
   )
 }

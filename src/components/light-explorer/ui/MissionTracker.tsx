@@ -9,7 +9,7 @@ import { useToast } from '@/hooks/use-toast'
 import { STATUS_BUTTON } from '../scene/campus/CampusJobHud'
 
 const STEPS = [
-  { id: 'vacuum', title: 'Evacuate the globe', hint: 'Pump, then warm and degas at the Vacuum Bench' },
+  { id: 'vacuum', title: 'Evacuate the globe', hint: 'Run Geissler roughing and Sprengel fall-tubes, then warm and degas at the Vacuum Bench' },
   { id: 'seal', title: 'Seal the tip', hint: 'Use Seal the tip at the Vacuum Bench' },
   { id: 'switch', title: 'Throw the switch', hint: 'Use Power at the Test Bench' },
   { id: 'glow', title: 'Reach incandescence', hint: 'Use the 110 V model reference and let the filament heat' },

@@ -94,7 +94,7 @@ export default function PowerPanel({ onVacuum }: { onVacuum: () => void }) {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: 'easeOut' }}
-      className={`pointer-events-auto fixed inset-x-3 ${station === 'test' ? 'bottom-[8.35rem]' : 'bottom-[4.25rem]'} z-40 max-h-[52dvh] overflow-y-auto rounded-2xl border border-[#d8c9a8] bg-[#fffdf6]/95 p-4 shadow-xl backdrop-blur sm:inset-x-auto sm:left-3 sm:w-[320px]`}
+      className={`pointer-events-auto fixed inset-x-3 ${station === 'test' ? 'bottom-[8.35rem] max-[370px]:bottom-[9.65rem]' : 'bottom-[4.25rem]'} z-40 max-h-[48dvh] overflow-y-auto rounded-2xl border border-[#d8c9a8] bg-[#fffdf6]/95 p-4 shadow-xl backdrop-blur sm:inset-x-auto sm:left-3 sm:w-[320px]`}
     >
       <div className="flex items-center justify-between gap-2">
         <h3 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#5a4a35]">

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useState, type ReactNode, type RefObject } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useExplorer } from '@/lib/explorer-store'
 import type { CampusPoint } from '../edison/campus-layout'
@@ -65,11 +65,11 @@ export function MenloMap({ room, position, navigate, focus, onClose }: {
   </>
 }
 
-export function MenloDialog({ kind, open, onOpenChange, children }: {
-  kind: 'map' | 'records'; open: boolean; onOpenChange: (value: boolean) => void; children: ReactNode
+export function MenloDialog({ kind, open, onOpenChange, restoreFocus, children }: {
+  kind: 'map' | 'records'; open: boolean; onOpenChange: (value: boolean) => void; restoreFocus: (event: Event) => void; children: ReactNode
 }) {
   return <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent className="max-h-[88dvh] max-w-2xl overflow-y-auto border-[#cfbc98] bg-[#fffaf0] text-[#453321]">
+    <DialogContent onCloseAutoFocus={restoreFocus} className="max-h-[88dvh] max-w-2xl overflow-y-auto border-[#cfbc98] bg-[#fffaf0] text-[#453321]">
       <DialogHeader>
         <DialogTitle>{kind === 'map' ? 'Menlo Park campus map' : 'Menlo Park campus records'}</DialogTitle>
         <DialogDescription className="text-[#725b41]">{kind === 'map' ? 'Choose a destination to walk there.' : 'Evidence and reconstruction notes for December 1879.'}</DialogDescription>
@@ -99,11 +99,13 @@ export function MenloRecords({ room, scenario }: { room: MenloRoom; scenario: Ca
   </div>
 }
 
-export function StationActions({ focus, onWalk, openRecords }: { focus: MenloFocus; onWalk: () => void; openRecords: () => void }) {
+export function StationActions({ focus, onWalk, openRecords, trialsButton, trialsOpen, onTrials }: {
+  focus: MenloFocus; onWalk: () => void; openRecords: () => void;
+  trialsButton: RefObject<HTMLButtonElement | null>; trialsOpen: boolean; onTrials: () => void
+}) {
   const st = useExplorer.getState()
   const tour = useExplorer((s) => s.tourStep)
   const build = useExplorer((s) => s.buildActive)
-  const trials = useExplorer((s) => s.trialsGameOn)
   const activeTool = useExplorer((s) => s.activeTool)
   if (tour >= 0 || build || focus === 'test') return null
   const shed = focus === 'carbon' || focus === 'carpenter' || focus === 'smith'
@@ -117,6 +119,6 @@ export function StationActions({ focus, onWalk, openRecords }: { focus: MenloFoc
     </>}
     {focus === 'vacuum' && <button className={CONTROL} type="button" aria-pressed={activeTool === 'vacuum'} onClick={() => st.setActiveTool(activeTool === 'vacuum' ? 'none' : 'vacuum')}>Vacuum controls</button>}
     {focus === 'filament' && <button className={CONTROL} type="button" aria-pressed={activeTool === 'power'} onClick={() => st.setActiveTool(activeTool === 'power' ? 'none' : 'power')}>Materials</button>}
-    {focus === 'trials' && <button className={CONTROL} type="button" onClick={() => st.setTrialsGameOn(!trials)}>{trials ? 'Close Trials' : 'Open Filament Trials'}</button>}
+    {focus === 'trials' && <button ref={trialsButton} className={CONTROL} type="button" onClick={onTrials}>{trialsOpen ? 'Close Trials' : 'Open Filament Trials'}</button>}
   </nav>
 }

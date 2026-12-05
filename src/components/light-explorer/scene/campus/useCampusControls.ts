@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
+import { hasOpenDialog } from '@/components/ui/dialog'
 import { useExplorer } from '@/lib/explorer-store'
 import type { Action } from '../edison/factory-work'
 import type { CampusPoint } from './campus-position'
@@ -42,8 +43,9 @@ export function useCampusKeys<T extends WalkTarget>({ controls, blocked, beforeM
 }) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (useExplorer.getState().transitioning || blocked() || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
-      if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]')) return
+      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey ||
+        useExplorer.getState().transitioning || blocked() || hasOpenDialog()) return
+      if (event.key !== 'Escape' && event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]')) return
       const input = controls.current
       const key = event.key.toLowerCase()
       if (key === 'escape') onEscape?.()

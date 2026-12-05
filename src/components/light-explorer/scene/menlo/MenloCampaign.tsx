@@ -3,13 +3,14 @@
 import { useState, type ReactNode } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { getSources } from '@/data/sources'
+import { DECEMBER_NTC_OHMS, SEPTEMBER_OXIDES } from '@/data/trial-candidates'
 import { STAGED_BAKE } from '@/lib/filament-trials'
 import { menloChapterUnlocked, type MenloProgress } from '@/lib/menlo-progress'
 import { STATUS_BUTTON } from '../campus/CampusJobHud'
 import type { CampusJob } from '../campus/useCampusJob'
 import { SLOTS, STATIONS } from '../edison/factory-work'
 import { CONTROL } from './MenloHud'
-import { MENLO_MISSIONS, menloMission, nextMenloChapter, type CarbonMethod } from './menlo-campaign'
+import { MENLO_MISSIONS, MUFFLE_WEIGHTS, SHUNT_RESULT, menloMission, nextMenloChapter, shuntEffect, type CarbonMethod, type MuffleWeight } from './menlo-campaign'
 import { ROOM_NAMES, stationRoom } from './menlo-layout'
 
 function ChapterSources({ ids }: { ids: string[] }) {
@@ -18,9 +19,65 @@ function ChapterSources({ ids }: { ids: string[] }) {
   </ul>
 }
 
-export function MenloCampaign({ open, onOpenChange, progress, update, onStart, current, currentMethod, canResume }: {
+export function ThermalShunt({ onClose, onApply, restoreFocus }: {
+  onClose: () => void; onApply: (result: keyof typeof SHUNT_RESULT) => void; restoreFocus: (event: Event) => void
+}) {
+  const [gap, setGap] = useState(76)
+  const [voltage, setVoltage] = useState(85)
+  const result = shuntEffect(gap, voltage)
+  return <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+    <DialogContent onCloseAutoFocus={restoreFocus} className="max-h-[88dvh] overflow-y-auto border-[#cfbc98] bg-[#fffaf0] text-[#453321]">
+      <DialogHeader>
+        <DialogTitle>Calibrate the thermal shunt</DialogTitle>
+        <DialogDescription>Turn the contact screw and raise the supply. When the hot wire expands enough to close the contact, the shunt diverts current around the spiral.</DialogDescription>
+      </DialogHeader>
+      <label className="text-sm font-semibold">Contact screw gap · {gap}% simulated
+        <input type="range" className="mt-2 block w-full accent-[#81532b]" min={0} max={100} value={gap} onChange={(event) => setGap(event.target.valueAsNumber)} />
+        <span className="flex justify-between text-xs font-normal"><span>Close</span><span>Wide</span></span>
+      </label>
+      <fieldset className="flex flex-wrap gap-2">
+        <legend className="mb-1 text-xs font-semibold">Supply · Simulated</legend>
+        {[85, 110, 135].map((step) => <button type="button" key={step} className={`${CONTROL} aria-pressed:bg-[#ead7b3]`}
+          aria-pressed={voltage === step} onClick={() => setVoltage(step)}>{step} V</button>)}
+      </fieldset>
+      <p role="status" className="rounded-md bg-[#f3e6cb] p-2.5 text-sm">
+        {voltage === 85 && result === 'regulator' ? 'Low supply. The arm moves as the spiral warms.' : SHUNT_RESULT[result]}
+      </p>
+      <button type="button" className={CONTROL} disabled={voltage !== 135} onClick={() => onApply(result)}>Run test at 135 V</button>
+      <ChapterSources ids={['us-214636', 'us-214637']} />
+    </DialogContent>
+  </Dialog>
+}
+
+export function OxideCharge({ index, change, disabled }: { index: number; change: (index: number) => void; disabled: boolean }) {
+  return <label className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+    Sept. 24 oxide coat
+    <select className="min-h-8 rounded bg-[#fffaf0] px-2 text-[#453321]" value={index} disabled={disabled}
+      onChange={(event) => change(Number(event.target.value))}>
+      {SEPTEMBER_OXIDES.map(({ id, name }, i) => <option key={id} value={i}>{name}</option>)}
+    </select>
+    <span className="text-[#e0c6a1]">The coating response is simulated. No burn time was recorded.</span>
+  </label>
+}
+
+export function MuffleCharge({ weight, change, warped, disabled }: {
+  weight: MuffleWeight | null; change: (weight: MuffleWeight) => void; warped: boolean; disabled: boolean
+}) {
+  return <fieldset className="mt-2 rounded-md border border-[#c49b63]/45 p-2">
+    <legend className="px-1 text-xs font-semibold">Muffle weight · grains Troy</legend>
+    <div className="flex flex-wrap gap-1.5">
+      {MUFFLE_WEIGHTS.map((grains) => <button type="button" key={grains} className={`${STATUS_BUTTON} aria-pressed:bg-[#634722]`}
+        aria-pressed={grains === weight} disabled={disabled} onClick={() => change(grains)}>{grains ? `${grains} grains` : 'Unweighted'}</button>)}
+    </div>
+    <p className="mt-1 text-[11px] text-[#e0c6a1]">Historical · The Dec. 8 notebook records these three weights. It gives a half-hour muffle hold for the 400-grain trial.</p>
+    {warped && <p role="status" className="mt-1 text-xs text-[#ffd08a]">Simulated · The unweighted horseshoe curled. Choose a weight and bake a fresh blank.</p>}
+    {weight === 126 && <p className="mt-1 text-[11px]">Historical · From the 126-grain batch, Nos. 141–142 measured {DECEMBER_NTC_OHMS.map((pair) => `${pair.join(' → ')} Ω`).join(' and ')} before and after heating.</p>}
+  </fieldset>
+}
+
+export function MenloCampaign({ open, onOpenChange, progress, update, onStart, current, currentMethod, canResume, restoreFocus }: {
   open: boolean; onOpenChange: (open: boolean) => void; progress: MenloProgress; update: (patch: Partial<MenloProgress>) => void;
-  onStart: (id: number, method: CarbonMethod, reset?: boolean) => void; current: number; currentMethod: CarbonMethod; canResume: boolean
+  onStart: (id: number, method: CarbonMethod, reset?: boolean) => void; current: number; currentMethod: CarbonMethod; canResume: boolean; restoreFocus: (event: Event) => void
 }) {
   const next = nextMenloChapter(progress) ?? 6
   const [selected, setSelected] = useState(canResume ? current : next)
@@ -30,7 +87,7 @@ export function MenloCampaign({ open, onOpenChange, progress, update, onStart, c
   const resume = canResume && selected === current && (selected !== 4 || method === currentMethod)
 
   return <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent className="max-h-[88dvh] overflow-y-auto border-[#cfbc98] bg-[#fffaf0] text-[#453321] sm:max-w-xl">
+    <DialogContent onCloseAutoFocus={restoreFocus} className="max-h-[88dvh] overflow-y-auto border-[#cfbc98] bg-[#fffaf0] text-[#453321] sm:max-w-xl">
       <DialogHeader>
         <DialogTitle>Menlo Park campaign</DialogTitle>
         <DialogDescription>Begin with the platinum tutorial, then test the remaining prototypes in historical order. Workshop timing and electrical readings are simulated.</DialogDescription>
@@ -39,7 +96,7 @@ export function MenloCampaign({ open, onOpenChange, progress, update, onStart, c
         <label className={CONTROL}><input className="mr-2 accent-[#81532b]" type="checkbox" checked={progress.sandbox} onChange={(event) => update({ sandbox: event.target.checked })} />Sandbox / Unlock all</label>
         <label className={CONTROL}><input className="mr-2 accent-[#81532b]" type="checkbox" checked={progress.unforgiving} onChange={(event) => update({ unforgiving: event.target.checked })} />1879 Unforgiving Bench</label>
       </div>
-      {progress.unforgiving && <p className="text-xs">Allow fragile glass to settle before the next assembly or seal. The early pump loses vacuum at rest and boiled-tar cotton breaks during carbonization.</p>}
+      {progress.unforgiving && <p className="text-xs">Allow thin glass to settle before the next assembly or seal. The early pump also loses vacuum at rest.</p>}
       <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2" role="group" aria-label="Campaign chapters">
         {MENLO_MISSIONS.map(({ id, title, date }) => {
           const locked = !menloChapterUnlocked(progress, id)
@@ -73,10 +130,10 @@ export function MenloCampaign({ open, onOpenChange, progress, update, onStart, c
   </Dialog>
 }
 
-export function MenloChapterHud({ chapter, job, brittleFailure, testing, carbonMethod, onBakeMethod, onRetry, completion, children }: {
-  chapter: ReturnType<typeof menloMission>; job: CampusJob; brittleFailure: string | null; testing: boolean;
+export function MenloChapterHud({ chapter, job, brittleFailure, testing, carbonMethod, onBakeMethod, onRetry, completion, setup, children }: {
+  chapter: ReturnType<typeof menloMission>; job: CampusJob; brittleFailure: { description: string; source: string } | null; testing: boolean;
   carbonMethod: CarbonMethod; onBakeMethod?: (method: 'staged' | 'rapid') => void;
-  onRetry: () => void; completion?: ReactNode; children?: ReactNode
+  onRetry: () => void; completion?: ReactNode; setup?: ReactNode; children?: ReactNode
 }) {
   const { id, title, brief, result, sources, effect } = chapter
   const failed = id < 4 || effect === 'soot'
@@ -92,9 +149,9 @@ export function MenloChapterHud({ chapter, job, brittleFailure, testing, carbonM
         </button>}
       </header>
       {brittleFailure ? <div className="space-y-2">
-        <p role="status" className="text-xs text-[#ffcf92]">{brittleFailure}</p>
+        <p role="status" className="text-xs text-[#ffcf92]">{brittleFailure.description}</p>
         <button type="button" className={STATUS_BUTTON} onClick={onRetry}>Retry with fresh glass</button>
-        <ChapterSources ids={['rutgers-reel-33']} />
+        <ChapterSources ids={[brittleFailure.source]} />
       </div> : job.done ? <>
         {testing ? <p className="mt-1 text-xs">The lamp is fitted and sealed. At the Test Bench, run the October 22 Cell Bank baseline, then add cells to finish the chapter.</p> :
           <details open className="mt-1 text-xs">
@@ -105,6 +162,7 @@ export function MenloChapterHud({ chapter, job, brittleFailure, testing, carbonM
         <div className="mt-2 flex flex-wrap gap-2">{completion}</div>
       </> : <>
         <p className="mt-1 text-xs text-[#e9d3b3]">{brief}</p>
+        {setup}
         {atBake && <div className="mt-2 rounded-md border border-[#c49b63]/45 p-2">
           {onBakeMethod && <div role="group" aria-label="Carbon bake method" className="flex flex-wrap gap-1.5">
             <button type="button" className={`${STATUS_BUTTON} aria-pressed:bg-[#634722]`} disabled={job.disabled}

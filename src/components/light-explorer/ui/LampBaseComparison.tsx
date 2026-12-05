@@ -1,6 +1,6 @@
 import { getSources } from '@/data/sources'
 
-export default function LampBaseComparison() {
+export default function LampBaseComparison({ screwGhost, onToggle }: { screwGhost: boolean; onToggle?: () => void }) {
   return <details className="mt-2 rounded-lg border border-[#e0d3b4] bg-[#fffaf0] p-2 text-xs text-[#4a4033]">
     <summary className="cursor-pointer font-semibold">Post-1879 preview (c. 1881)</summary>
     <div className="mt-2 grid grid-cols-2 gap-2 text-center">
@@ -21,6 +21,8 @@ export default function LampBaseComparison() {
         <figcaption className="mt-1"><strong>c. 1881</strong><br />Threaded shell and end contact</figcaption>
       </figure>
     </div>
+    {onToggle && <button type="button" aria-pressed={screwGhost} onClick={onToggle}
+      className="mt-2 block min-h-8 rounded border border-[#cbb98e] px-2 font-semibold aria-pressed:bg-[#efe1bf]">{screwGhost ? 'Hide the 3D screw base' : 'Show the 3D screw base'}</button>}
     <a className="mt-2 inline-block text-[#345e70] underline" href={getSources(['si-screw-1881'])[0].url} target="_blank" rel="noreferrer">Smithsonian socket display</a>
   </details>
 }

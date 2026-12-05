@@ -1,11 +1,14 @@
 'use client'
 
-import { useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Shape, type Group } from 'three'
+import { Color, MathUtils, MeshStandardMaterial, QuadraticBezierCurve3, RepeatWrapping, Shape, Vector3, type PointLight, type Sprite } from 'three'
 import { motionPref } from '@/lib/motion-preference'
+import { makeRadialGlowTexture } from '@/lib/scene-textures'
 import { Block } from '../WorkshopAvatar'
 import { FactorySign } from '../edison/FactoryProps'
+import { brickTexture } from '../tungsten/period-textures'
+import MenloDynamo from './MenloDynamo'
 import type { MenloProp } from './menlo-evidence'
 import type { CampusPoint } from '../edison/campus-layout'
 import { BUILDING_KEYS, CHRISTIE_X, EXPERIMENT_BENCHES, GENERATOR, INSPECT_NAMES, POLES, PRACTICE_WALL, SITE, STAIRS, STAIR_HALF, UPPER, WOODBRIDGE_Z, doorPoint, type MenloFocus, type MenloRoom, type SiteBuilding } from './menlo-layout'
@@ -13,6 +16,18 @@ import { BUILDING_KEYS, CHRISTIE_X, EXPERIMENT_BENCHES, GENERATOR, INSPECT_NAMES
 const DOOR = 2.1
 const TRIM = '#69503a'
 type Point3 = [number, number, number]
+const LINE_HEIGHT = 3.48
+const poleTerminal = ({ x, z }: { x: number; z: number }): Point3 => [x, LINE_HEIGHT, z]
+const WIRING: [Point3, Point3][] = [
+  ...POLES.map((pole, i): [Point3, Point3] => [poleTerminal(pole), i ? poleTerminal(POLES[i - 1]) : [GENERATOR.x, 3.41, SITE.shop.z + 5.15]]),
+  [poleTerminal(POLES[2]), [SITE.lab.w / 2 + 0.13, 3.36, 3]],
+  [poleTerminal(POLES[4]), [SITE.office.x - SITE.office.w / 2 - 0.13, 3.36, 40]],
+]
+const GLASS_DAY = new Color('#9eaaa6')
+const GLASS_NIGHT = new Color('#555e71')
+const GLASS_LIT = new Color('#ffb963')
+const FILAMENT_COLD = new Color('#49362a')
+const FILAMENT_WARM = new Color('#ffc075')
 
 function FloorTable({ x, z, w, d }: { x: number; z: number; w: number; d: number }) {
   return <group position={[x, 0, z]}>
@@ -29,14 +44,14 @@ function Ground({ x, z, w, d, y = -0.035, color, walk }: { x: number; z: number;
   }}><planeGeometry args={[w, d]} /><meshStandardMaterial color={color} roughness={0.92} /></mesh>
 }
 
-function Facade({ id, active, night, demo, visit }: { id: SiteBuilding; active: boolean; night: boolean; demo: boolean; visit: () => void }) {
+function Facade({ id, active, night, glazing, visit }: { id: SiteBuilding; active: boolean; night: boolean; glazing: MeshStandardMaterial; visit: () => void }) {
   const b = SITE[id]
   const h = b.floors * UPPER
   const flank = (b.w - DOOR) / 2
   const rise = Math.min(1.34, b.w * 0.17)
   const roof = useMemo(() => new Shape().moveTo(-b.w / 2, 0).lineTo(b.w / 2, 0).lineTo(0, rise).closePath(), [b.w, rise])
-  const lit = demo && (id === 'lab' || id === 'office' || id === 'shop')
-  const accent = lit ? '#ffb852' : night ? '#5e6576' : '#9eaaa6'
+  const hasCircuit = id === 'lab' || id === 'office' || id === 'shop'
+  const accent = night ? '#5e6576' : '#9eaaa6'
   return <group position={[b.x, 0, b.z]} name={b.name}>
     {!active && <>
       <Block at={[0, h / 2, -b.d / 2]} size={[b.w, h, 0.22]} color={b.wall} />
@@ -51,7 +66,8 @@ function Facade({ id, active, night, demo, visit }: { id: SiteBuilding; active: 
             const count = Math.max(1, Math.floor(b.d / 3.45))
             return <group key={level + ':' + i} position={[side * (b.w / 2 + 0.14), 1.83 + level * UPPER, -b.d / 2 + (i + 0.5) * b.d / count]} rotation-y={side * Math.PI / 2}>
               <Block at={[0, 0, 0]} size={[1.03, 1.36, 0.052]} color={TRIM} />
-              <Block at={[0, 0, 0.045]} size={[0.86, 1.17, 0.043]} color={accent} glow={lit} />
+              {hasCircuit ? <mesh material={glazing} position-z={0.07}><planeGeometry args={[0.86, 1.17]} /></mesh>
+                : <Block at={[0, 0, 0.045]} size={[0.86, 1.17, 0.043]} color={accent} />}
               <Block at={[0, 0, 0.075]} size={[0.06, 1.22, 0.047]} color={TRIM} />
               <Block at={[0, 0, 0.076]} size={[0.93, 0.06, 0.047]} color={TRIM} />
             </group>
@@ -64,7 +80,8 @@ function Facade({ id, active, night, demo, visit }: { id: SiteBuilding; active: 
       </mesh>)}
       {[-1, 1].flatMap((side) => Array.from({ length: b.floors }, (_, level) => <group key={side + ':' + level} position={[side * Math.min(b.w / 3, 2.56), 1.65 + UPPER * level, b.d / 2 + 0.16]}>
         <Block at={[0, 0, 0]} size={[1.08, 1.36, 0.085]} color={TRIM} />
-        <Block at={[0, 0, 0.054]} size={[0.91, 1.17, 0.043]} color={accent} glow={lit} />
+        {hasCircuit ? <mesh material={glazing} position-z={0.078}><planeGeometry args={[0.91, 1.17]} /></mesh>
+          : <Block at={[0, 0, 0.054]} size={[0.91, 1.17, 0.043]} color={accent} />}
         <Block at={[0, 0, 0.087]} size={[0.056, 1.21, 0.047]} color={TRIM} />
         <Block at={[0, 0, 0.087]} size={[0.93, 0.056, 0.047]} color={TRIM} />
       </group>))}
@@ -79,35 +96,63 @@ function Facade({ id, active, night, demo, visit }: { id: SiteBuilding; active: 
   </group>
 }
 
-function Cable({ a, b, color = '#393129' }: { a: Point3; b: Point3; color?: string }) {
-  const length = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
-  const yaw = Math.atan2(b[0] - a[0], b[2] - a[2])
-  return <group position={[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]} rotation-y={yaw}>
-    <Block at={[0, 0, 0]} size={[0.028, 0.028, length]} color={color} />
+function CableSpan({ from, to }: { from: Point3; to: Point3 }) {
+  const curve = useMemo(() => {
+    const a = new Vector3(...from)
+    const b = new Vector3(...to)
+    const mid = a.clone().lerp(b, 0.5)
+    mid.y -= Math.min(a.distanceTo(b) * 0.063, 1.3)
+    return new QuadraticBezierCurve3(a, mid, b)
+  }, [from, to])
+  return <group name="Overhead conductor pair">
+    {[-0.2, 0.2].map((offset) => <mesh key={offset} position-x={offset}>
+      <tubeGeometry args={[curve, 16, 0.014, 5, false]} /><meshStandardMaterial color="#40372c" roughness={0.8} />
+    </mesh>)}
   </group>
 }
 
-function Generator({ running }: { running: boolean }) {
-  const armature = useRef<Group>(null)
-  useFrame((_, delta) => {
-    if (running && armature.current && !motionPref.reduced) armature.current.rotation.z += Math.min(delta, 0.1) * 5
+function StreetLamp({ x, z, night, power, castsLight }: { x: number; z: number; night: boolean; power: RefObject<number>; castsLight: boolean }) {
+  const filament = useRef<MeshStandardMaterial>(null)
+  const halo = useRef<Sprite>(null)
+  const light = useRef<PointLight>(null)
+  const glow = useMemo(() => makeRadialGlowTexture(), [])
+  useFrame(() => {
+    const heat = power.current
+    if (!filament.current || !halo.current) return
+    filament.current.color.lerpColors(FILAMENT_COLD, FILAMENT_WARM, heat)
+    filament.current.emissiveIntensity = heat * 3.6
+    halo.current.visible = heat > 0.012
+    halo.current.material.opacity = heat * (night ? 0.78 : 0.34)
+    halo.current.scale.setScalar(0.3 + heat * 0.52)
+    if (light.current) light.current.intensity = heat * (night ? 11 : 5)
   })
-  return <group position={[GENERATOR.x, 0, GENERATOR.z]}>
-    <Block at={[0, 0.24, 0]} size={[2.8, 0.48, 1.45]} color="#594535" />
-    <Block at={[0, 2.34, 0]} size={[1.8, 0.19, 0.65]} color="#42493c" />
-    <Block at={[0, 0.61, 0]} size={[1.93, 0.29, 0.83]} color="#42493c" />
-    {[-0.62, 0.62].map((x) => <group key={x} position-x={x}>
-      <mesh position-y={1.52}><cylinderGeometry args={[0.21, 0.21, 1.57, 20]} /><meshStandardMaterial color="#454940" metalness={0.45} /></mesh>
-      <mesh position-y={1.55}><cylinderGeometry args={[0.31, 0.31, 1.15, 20]} /><meshStandardMaterial color="#9b5133" metalness={0.45} /></mesh>
-      {Array.from({ length: 11 }, (_, i) => <mesh key={i} position-y={1.04 + i * 0.102} rotation-x={Math.PI / 2}>
-        <torusGeometry args={[0.312, 0.017, 5, 20]} /><meshStandardMaterial color="#ac663d" metalness={0.55} />
-      </mesh>)}
+  return <group name="Menlo street lamp" position={[x, 0, z]}>
+    <Block at={[0, 1.72, 0]} size={[0.18, 3.44, 0.18]} color="#67513b" />
+    <Block at={[0, 3.34, 0]} size={[0.72, 0.108, 0.12]} color="#67513b" />
+    {[-0.2, 0.2].map((side) => <group key={side} position={[side, 3.416, 0]}>
+      <mesh><cylinderGeometry args={[0.052, 0.069, 0.068, 12]} /><meshStandardMaterial color="#c1b8a2" roughness={0.42} /></mesh>
+      <mesh position-y={0.044}><sphereGeometry args={[0.054, 12, 8]} /><meshStandardMaterial color="#dbccb0" roughness={0.38} /></mesh>
     </group>)}
-    <group ref={armature} position={[0, 0.91, 0.34]}>
-      <mesh rotation-x={Math.PI / 2}><cylinderGeometry args={[0.36, 0.36, 0.59, 16]} /><meshStandardMaterial color="#6b503a" metalness={0.5} /></mesh>
-      <Block at={[0, 0, 0.305]} size={[0.6, 0.065, 0.075]} color="#bb8d56" />
+    <Block at={[-0.36, 3.12, 0]} size={[0.81, 0.1, 0.105]} color="#67513b" />
+    <group position={[-0.29, 2.93, 0]} rotation-z={-0.6}>
+      <Block at={[0, 0, 0]} size={[0.53, 0.044, 0.047]} color="#4c4031" />
     </group>
-    <FactorySign name="Demonstration Dynamo" at={[0, 2.57, 0.06]} size={[2.12, 0.32]} color="#e8bd79" />
+    <group position={[-0.68, 2.92, 0]}>
+      <mesh position-y={0.134}>
+        <cylinderGeometry args={[0.051, 0.096, 0.062, 16]} /><meshStandardMaterial color="#68523a" roughness={0.55} metalness={0.55} />
+      </mesh>
+      <mesh scale={[0.105, 0.14, 0.105]}>
+        <sphereGeometry args={[1, 16, 12]} /><meshPhysicalMaterial color="#dec9a2" roughness={0.18} transparent opacity={0.27} depthWrite={false} />
+      </mesh>
+      <mesh rotation-z={Math.PI} position-y={0.013}>
+        <torusGeometry args={[0.043, 0.008, 6, 16, Math.PI]} />
+        <meshStandardMaterial ref={filament} color={FILAMENT_COLD} emissive="#ff9b40" emissiveIntensity={0} />
+      </mesh>
+      <sprite ref={halo} visible={false}>
+        <spriteMaterial map={glow} transparent depthWrite={false} opacity={0} fog />
+      </sprite>
+      {castsLight && <pointLight ref={light} position-y={-0.1} color="#ffa54e" intensity={0} distance={7.6} />}
+    </group>
   </group>
 }
 
@@ -122,12 +167,30 @@ function Shelves({ x, z, books }: { x: number; z: number; books: boolean }) {
   </group>
 }
 
-function Tools({ room }: { room: 'carbon' | 'carpenter' | 'smith' }) {
+function MachineShopBrickwork() {
+  const { x, z, w, d } = SITE.shop
+  const map = useMemo(() => {
+    const texture = brickTexture(1879).clone()
+    texture.wrapS = texture.wrapT = RepeatWrapping
+    texture.repeat.set(w / 1.56, 5.5)
+    return texture
+  }, [w])
+  useEffect(() => () => map.dispose(), [map])
+  return <mesh position={[x, 1.52, z - d / 2 + 0.091]}>
+    <planeGeometry args={[w, 3.04]} /><meshStandardMaterial map={map} color="#a89283" roughness={0.98} />
+  </mesh>
+}
+
+function Tools({ room, sootSample }: { room: 'carbon' | 'carpenter' | 'smith'; sootSample: boolean }) {
   return <group position={[SITE[room].x, 0, SITE[room].z - 1.28]}>
     <FloorTable x={0} z={0} w={2.45} d={0.65} />
     {room === 'carbon' ? [-0.64, 0, 0.64].map((x) => <group key={x} position={[x, 1.28, 0]}>
       <mesh><cylinderGeometry args={[0.082, 0.16, 0.42, 14]} /><meshStandardMaterial color="#a67a42" /></mesh>
       <mesh position-y={0.28}><cylinderGeometry args={[0.086, 0.12, 0.35, 12]} /><meshStandardMaterial color="#b6a181" transparent opacity={0.64} /></mesh>
+      <mesh position-y={0.34}><cylinderGeometry args={[0.081, 0.086, 0.14, 12, 1, true]} />
+        <meshStandardMaterial color="#322921" transparent opacity={sootSample && x === 0 ? 0.18 : 0.66} side={2} depthWrite={false} />
+      </mesh>
+      <mesh position-y={0.21} scale={[0.026, 0.073, 0.026]}><sphereGeometry args={[1, 10, 8]} /><meshBasicMaterial color="#ffc56f" /></mesh>
     </group>) : <>
       <Block at={[0, 1.13, 0]} size={[room === 'smith' ? 0.68 : 1.1, 0.15, 0.35]} color={room === 'smith' ? '#49443c' : '#a78056'} />
       <group position={[0.62, 1.1, 0.015]} rotation-y={-0.4}>
@@ -139,8 +202,8 @@ function Tools({ room }: { room: 'carbon' | 'carpenter' | 'smith' }) {
   </group>
 }
 
-export default function MenloScene({ room, night, demo, walk, focus, onGenerator, onProp, children }: {
-  room: MenloRoom; night: boolean; demo: boolean; walk: (p: CampusPoint) => void
+export default function MenloScene({ room, night, demo, rackAmps, sootSample, walk, focus, onGenerator, onProp, children }: {
+  room: MenloRoom; night: boolean; demo: boolean; rackAmps: number[]; sootSample: boolean; walk: (p: CampusPoint) => void
   focus: (id: MenloFocus) => void; onGenerator: () => void; onProp: (id: MenloProp) => void; children: ReactNode
 }) {
   const active: SiteBuilding | null = room === 'yard' ? null : room === 'upperLab' || room === 'trials' ? 'lab' : room === 'library' ? 'office' : room
@@ -149,12 +212,24 @@ export default function MenloScene({ room, night, demo, walk, focus, onGenerator
   const b = active ? SITE[active] : null
   const sky = night ? '#263246' : '#b7ae9b'
   const desk = room === 'library' ? EXPERIMENT_BENCHES.libraryDesk : EXPERIMENT_BENCHES.officeDesk
+  const power = useRef(Number(demo))
+  const glazing = useMemo(() => new MeshStandardMaterial({ color: GLASS_DAY, emissive: '#ffae54', emissiveIntensity: 0, roughness: 0.63 }), [])
+  useEffect(() => () => glazing.dispose(), [glazing])
+  useFrame((_, delta) => {
+    const target = Number(demo)
+    const heat = motionPref.reduced ? target : MathUtils.damp(power.current, target, demo ? 4.4 : 6.5, Math.min(delta, 0.1))
+    power.current = Math.abs(heat - target) < 0.001 ? target : heat
+    if (active) return
+    glazing.color.lerpColors(night ? GLASS_NIGHT : GLASS_DAY, GLASS_LIT, power.current)
+    glazing.emissiveIntensity = power.current * 0.88
+  }, -1)
   return <>
     <color attach="background" args={[sky]} />
     <fog attach="fog" args={[sky, 32, 114]} />
     <hemisphereLight args={[night ? '#adafcc' : '#fff0d4', '#927355', night ? 0.92 : 2.15]} />
     <directionalLight color={night ? '#b1c6ea' : '#ffe6b9'} position={[-15, 35, 10]} intensity={night ? 0.48 : 1.44} />
-    {b && <pointLight position={[b.x, y + 3.04, b.z]} color="#ffddaa" intensity={night ? 15 : 6} distance={20} />}
+    {b && <pointLight position={room === 'shop' ? [GENERATOR.x - 0.95, 3.04, GENERATOR.z + 1.72] : [b.x, y + 3.04, b.z]}
+      color="#ffddaa" intensity={night ? 15 : 6} distance={20} />}
     <Ground x={5} z={0} w={153} d={160} y={-0.075} color={night ? '#595748' : '#77704f'} walk={walk} />
     <Block at={[CHRISTIE_X, -0.059, 0]} size={[4.3, 0.035, 108]} color="#9b8b70" />
     <Block at={[5, -0.055, WOODBRIDGE_Z]} size={[66, 0.035, 3.4]} color="#9b8b70" />
@@ -162,20 +237,13 @@ export default function MenloScene({ room, night, demo, walk, focus, onGenerator
     {(active ? [active] : BUILDING_KEYS).map((id) => {
       const site = SITE[id]
       return <group key={id}>
-        <Facade id={id} active={active === id} night={night} demo={demo} visit={() => walk(doorPoint(id, active === id))} />
+        <Facade id={id} active={active === id} night={night} glazing={glazing} visit={() => walk(doorPoint(id, active === id))} />
         <Block at={[site.x, -0.035, site.z + site.d / 2 + 1.38]} size={[1.9, 0.063, 3.1]} color="#9d8362" />
       </group>
     })}
-    {!active && POLES.map((p, i) => <group key={p.z}>
-      <Block at={[p.x, 1.72, p.z]} size={[0.18, 3.44, 0.18]} color="#5d4a36" />
-      <Block at={[p.x - 0.33, 3.15, p.z]} size={[0.75, 0.14, 0.14]} color="#5d4a36" />
-      <Block at={[p.x - 0.59, 2.99, p.z]} size={[0.22, 0.21, 0.22]} color={demo ? '#ffb74f' : '#ab9980'} glow={demo} />
-      {demo && i % 2 === 1 && <pointLight position={[p.x - 0.5, 2.9, p.z]} color="#ff9d3b" intensity={10} distance={8} />}
-      <Cable a={[p.x, 3.36, p.z]} b={i ? [POLES[i - 1].x, 3.36, POLES[i - 1].z] : [GENERATOR.x, 3.36, SITE.shop.z + 5]} />
-    </group>)}
     {!active && <>
-      <Cable a={[POLES[2].x, 3.36, POLES[2].z]} b={[SITE.lab.w / 2, 3.36, 3]} />
-      <Cable a={[POLES[4].x, 3.36, POLES[4].z]} b={[SITE.office.x - SITE.office.w / 2, 3.36, 40]} />
+      {POLES.map((pole, i) => <StreetLamp key={pole.z} {...pole} night={night} power={power} castsLight={i % 2 === 1} />)}
+      {WIRING.map(([from, to], i) => <CableSpan key={i} from={from} to={to} />)}
       <Block at={[6.35, -0.061, -5]} size={[2.15, 0.047, 48]} color="#96836a" />
       <Block at={[10.65, -0.058, 18]} size={[25, 0.054, 1.8]} color="#9d895a" />
       <Block at={[14.2, -0.058, -34.3]} size={[17, 0.054, 1.95]} color="#9d895a" />
@@ -187,6 +255,7 @@ export default function MenloScene({ room, night, demo, walk, focus, onGenerator
     {active && b && <>
       <Ground x={b.x} z={b.z} w={b.w} d={b.d} y={-0.026} color="#785d45" walk={walk} />
       <Block at={[b.x, y + 1.51, b.z - b.d / 2]} size={[b.w, 3.04, 0.17]} color={b.wall} />
+      {room === 'shop' && <MachineShopBrickwork />}
       {[-1, 1].map((side) => <Block key={side} at={[b.x + side * b.w / 2, y + 1.5, b.z]} size={[0.16, 3, b.d]} color={b.wall} />)}
       {room === 'lab' && <>
         {[-1, 1].map((side) => <Block key={side} at={[side * 2.43, 1.15, PRACTICE_WALL]} size={[2.76, 2.3, 0.2]} color="#b3a187" />)}
@@ -227,14 +296,14 @@ export default function MenloScene({ room, night, demo, walk, focus, onGenerator
         <FloorTable {...desk} /><Shelves x={28.9} z={34.57} books={upper} />
         <FactorySign name={INSPECT_NAMES[room]} at={[28.6, 1.48, 36.5]} size={[2, 0.32]} color="#e8bd79" />
       </group>}
-      {room === 'shop' && <group onClick={(e) => { e.stopPropagation(); if (e.delta <= 2) onGenerator() }}><Generator running={demo} /></group>}
+      {room === 'shop' && <group onClick={(e) => { e.stopPropagation(); if (e.delta <= 2) onGenerator() }}><MenloDynamo running={demo} rackAmps={rackAmps} /></group>}
       {(room === 'carbon' || room === 'carpenter' || room === 'smith') && <group onClick={(e) => {
         e.stopPropagation()
         if (e.delta <= 2) {
           if (room === 'carbon') onProp('soot')
           else focus(room)
         }
-      }}><Tools room={room} /></group>}
+      }}><Tools room={room} sootSample={sootSample} /></group>}
     </>}
     {children}
     {room === 'trials' && <group onClick={(e) => { e.stopPropagation(); focus('trials') }}>

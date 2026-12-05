@@ -101,8 +101,8 @@ export const createExperimentSlice: ExperimentCreator = (set, get) => ({
   vacuumLevel: 0,
   warmingVacuum: false,
   warmVacuum: () => {
-    const { view, menloFocus, sealed, vacuumLevel } = get()
-    if (view === 'lab' && menloFocus === 'vacuum' && !sealed && vacuumLevel >= MENLO_DEGAS_AT && vacuumLevel < 0.999) {
+    const { view, menloFocus, sealed, vacuumRunning, vacuumLevel } = get()
+    if (view === 'lab' && menloFocus === 'vacuum' && !sealed && !vacuumRunning && vacuumLevel >= MENLO_DEGAS_AT && vacuumLevel < 0.999) {
       set({ powered: false, vacuumRunning: true, warmingVacuum: true })
     }
   },
@@ -157,10 +157,13 @@ export const createExperimentSlice: ExperimentCreator = (set, get) => ({
       /* storage unavailable — session-only material */
     }
   },
-  breakFilament: () => set(({ view, menloProgress, menloSpecimen, voltage }) => ({
-    broken: true, powered: false,
-    octoberRun: view === 'lab' && menloProgress.unforgiving && menloSpecimen === 'october' && voltage > MODEL_OVERLOAD_THRESHOLD ? 'cracked' : 'idle',
-  })),
+  breakFilament: () => {
+    const { view, menloProgress, menloSpecimen, voltage, sealed, vacuumLevel } = get()
+    liveSim.oxidized = view === 'lab' && menloNeedsVacuum(sealed, vacuumLevel)
+    set({ broken: true, powered: false,
+      octoberRun: view === 'lab' && !liveSim.oxidized && menloProgress.unforgiving && menloSpecimen === 'october' && voltage > MODEL_OVERLOAD_THRESHOLD ? 'cracked' : 'idle',
+    })
+  },
   resetFilament: () => set({ broken: false, powered: false, octoberRun: 'idle', ...resetFilamentSimulation() }),
 
   snapBrittleSample: () => set({ brittleSnapped: true }),
@@ -219,10 +222,17 @@ export const createExperimentSlice: ExperimentCreator = (set, get) => ({
         : { uiHeat: heat, uiBrightness: brightness, uiStress: stress, filamentLife: life },
     ),
 
-  startVacuum: () => set({ vacuumRunning: true }),
+  startVacuum: () => {
+    const { view, sealed, vacuumLevel } = get()
+    if (view !== 'lab') set({ vacuumRunning: true })
+    else if (!sealed && vacuumLevel < MENLO_DEGAS_AT) set({ vacuumRunning: true })
+  },
   stopVacuum: () => set({ vacuumRunning: false, warmingVacuum: false }),
   setVacuumLevel: (v) => set({ vacuumLevel: v }),
-  sealTip: () => set(SEALED_VACUUM),
+  sealTip: () => {
+    const { view, vacuumLevel } = get()
+    if (view !== 'lab' || vacuumLevel >= 0.999) set(SEALED_VACUUM)
+  },
   resetVacuum: () => set({ sealed: false, vacuumRunning: false, vacuumLevel: 0, warmingVacuum: false, octoberRun: 'idle' }),
 
   // 1913 era — the gas experiment. Opening the valve locks the previous

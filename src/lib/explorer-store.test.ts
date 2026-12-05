@@ -7,6 +7,7 @@ import { INCANDESCENT_COIL_SPEC } from '@/data/incandescent-era'
 import { LANGMUIR_COILED_SPEC, LANGMUIR_STRAIGHT_SPEC } from '@/data/langmuir-era'
 import { gasEquilibriumHeat, relativeEfficacy } from './langmuir-physics'
 import { FLUORESCENT_RATING, FLUORESCENT_SAMPLES } from '@/data/fluorescent-era'
+import { MENLO_DEGAS_AT, MENLO_ROUGH_AT, menloPumpStage } from './menlo-progress'
 
 test('fitting a filament clears live burnout state and a style change also clears the bulb', () => {
   const lab = useExplorer.getState()
@@ -18,7 +19,7 @@ test('fitting a filament clears live burnout state and a style change also clear
   lab.breakFilament()
   lab.resetFilament()
 
-  assert.deepEqual(liveSim, { heat: 0, brightness: 0, stress: 0, life: 1, blackening: 0.2 })
+  assert.deepEqual(liveSim, { heat: 0, brightness: 0, stress: 0, life: 1, blackening: 0.2, oxidized: false })
   const { broken, uiHeat, uiBrightness, uiStress, filamentLife } = useExplorer.getState()
   assert.deepEqual([broken, uiHeat, uiBrightness, uiStress, filamentLife], [false, 0, 0, 0, 1])
 
@@ -208,6 +209,7 @@ test('October cell bank needs a sealed globe and completes in sequence', () => {
   actions.loadMenloSpecimen('october')
   actions.startOctoberRun('baseline')
   assert.equal(read().octoberRun, 'idle')
+  actions.setVacuumLevel(1)
   actions.sealTip()
   actions.startOctoberRun('boost')
   assert.equal(read().octoberRun, 'idle')
@@ -233,6 +235,7 @@ test('Chapter 5 earns completion through a fresh cell-bank run after the worksho
   actions.enterEra('edison-1879')
   try {
     actions.focusMenlo('test')
+    actions.setVacuumLevel(1)
     actions.sealTip()
     actions.startOctoberRun('baseline')
     actions.advanceOctoberRun()
@@ -265,6 +268,42 @@ test('Chapter 5 earns completion through a fresh cell-bank run after the worksho
   } finally {
     actions.setView('gateway')
     actions.updateMenloProgress(originalProgress)
+  }
+})
+
+test('the Menlo pump stops at roughing and high vacuum before warming or sealing', () => {
+  const actions = useExplorer.getState()
+  const read = () => useExplorer.getState()
+  actions.setView('gateway')
+  actions.enterEra('edison-1879')
+  actions.focusMenlo('vacuum')
+  actions.resetVacuum()
+  try {
+    actions.startVacuum()
+    assert.equal(menloPumpStage(read().vacuumLevel, read().warmingVacuum).target, MENLO_ROUGH_AT)
+    actions.setVacuumLevel(MENLO_ROUGH_AT)
+    actions.stopVacuum()
+    actions.warmVacuum()
+    actions.sealTip()
+    assert.deepEqual([read().vacuumRunning, read().sealed], [false, false])
+    actions.startVacuum()
+    assert.equal(menloPumpStage(read().vacuumLevel, read().warmingVacuum).target, MENLO_DEGAS_AT)
+    actions.setVacuumLevel(MENLO_DEGAS_AT)
+    actions.stopVacuum()
+    actions.startVacuum()
+    assert.equal(read().vacuumRunning, false)
+    actions.warmVacuum()
+    assert.equal(menloPumpStage(read().vacuumLevel, read().warmingVacuum).target, 1)
+    actions.breakFilament()
+    assert.equal(liveSim.oxidized, true)
+    actions.resetFilament()
+    actions.setVacuumLevel(1)
+    actions.sealTip()
+    assert.deepEqual([read().sealed, read().vacuumRunning, read().warmingVacuum], [true, false, false])
+    actions.breakFilament()
+    assert.equal(liveSim.oxidized, false)
+  } finally {
+    actions.setView('gateway')
   }
 })
 

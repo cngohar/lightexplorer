@@ -1,22 +1,17 @@
 'use client'
 
-import { useState } from 'react'
 import { Lightbulb } from 'lucide-react'
 import { getSources } from '@/data/sources'
 import { useExplorer } from '@/lib/explorer-store'
-import { branchCircuit } from '@/lib/menlo-circuit'
+import { branchCircuit, MENLO_SUPPLY as SUPPLY, MENLO_LAMP_OHMS as LAMP_OHMS } from '@/lib/menlo-circuit'
 import { CONTROL } from './MenloHud'
 
 const BANKS = [['Laboratory', 28], ['Office', 8], ['Street lamps', 6]] as const
-const SUPPLY = 110
-const LAMP_OHMS = 146
-
-export default function DynamoCard({ on, toggle, showYard, nickname, lampConnected }: {
+export default function DynamoCard({ on, toggle, showYard, nickname, lampConnected, mode, switches, branches, setMode, toggleBranch }: {
   on: boolean; toggle: () => void; showYard: () => void; nickname: boolean; lampConnected: boolean
+  mode: 'series' | 'parallel'; switches: boolean[]; branches: ReturnType<typeof branchCircuit>
+  setMode: (mode: 'series' | 'parallel') => void; toggleBranch: (index: number) => void
 }) {
-  const [mode, setMode] = useState<'series' | 'parallel'>('parallel')
-  const [switches, setSwitches] = useState([true, true, true])
-  const branches = branchCircuit(mode, switches, SUPPLY, LAMP_OHMS)
   const lamps = BANKS.reduce((total, [, count]) => total + count, Number(lampConnected))
   const campus = branchCircuit('parallel', Array(lamps).fill(on), SUPPLY, LAMP_OHMS)
   const night = useExplorer((s) => s.nightMode)
@@ -41,12 +36,12 @@ export default function DynamoCard({ on, toggle, showYard, nickname, lampConnect
     </div>
     <details className="mt-3 border-t border-[#eadcbc] pt-2">
       <summary className="cursor-pointer text-sm font-semibold">Subdivision of Light</summary>
-      <p className="mt-1 text-xs">Open a switch to see which lamps stay lit. All values use a simulated {SUPPLY} V supply and {LAMP_OHMS} Ω per lamp.</p>
+      <p className="mt-1 text-xs">Energize the campus, then open a switch to see which lamps stay lit on the rack. The reconstruction uses a simulated {SUPPLY} V supply and {LAMP_OHMS} Ω per lamp.</p>
       <div role="group" aria-label="Circuit arrangement" className="mt-2 flex gap-1.5">
         {(['series', 'parallel'] as const).map((kind) => <button type="button" key={kind} className={CONTROL} aria-pressed={kind === mode} onClick={() => setMode(kind)}>{kind === 'series' ? 'Series' : 'Parallel'}</button>)}
       </div>
       <div role="group" aria-label="Lamp switches" className={`mt-2 grid gap-1.5 ${mode === 'series' ? 'grid-cols-3' : ''}`}>
-        {branches.lamps.map((amps, i) => <button type="button" key={i} aria-pressed={switches[i]} className={`${CONTROL} justify-center gap-1 px-1.5 tabular-nums`} onClick={() => setSwitches((previous) => previous.map((value, n) => n === i ? !value : value))}>
+        {branches.lamps.map((amps, i) => <button type="button" key={i} aria-label={`Lamp ${i + 1} switch, ${switches[i] ? 'closed' : 'open'}, ${amps > 0 ? 'lit' : 'dark'}`} aria-pressed={switches[i]} className={`${CONTROL} justify-center gap-1 px-1.5 tabular-nums`} onClick={() => toggleBranch(i)}>
           <Lightbulb className={`size-4 ${amps > 0 ? 'fill-[#ffbf5a] text-[#8a5a20]' : 'text-[#746b60]'}`} aria-hidden="true" />
           <span>{i + 1} · {switches[i] ? 'Closed' : 'Open'}<span className="block">{amps.toFixed(2)} A {amps > 0 ? '· Lit' : '· Dark'}</span></span>
         </button>)}

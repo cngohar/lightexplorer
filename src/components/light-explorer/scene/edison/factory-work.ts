@@ -145,7 +145,7 @@ export type Portable = PartId | 'tongs'
 export type Inventory = Partial<Record<PartId, SlotId>>
 type Phase = string
 export type Effect = 'heat' | 'cut' | 'bake' | 'blow' | 'pump' | 'seal' | 'light' | 'fit' | 'solder' | 'mix' | 'press' | 'sinter' | 'wind' | 'rewind' | 'mount' | 'dry' | 'fill' | 'coat' | 'preheat' | 'mercury' | 'dose'
-export type PrototypeEffect = 'melt' | 'regulator' | 'flake' | 'soot' | 'steady' | 'cotton'
+export type PrototypeEffect = 'melt' | 'shunt-melt' | 'chatter' | 'regulator' | 'flake' | 'soot' | 'steady' | 'cotton'
 type Move = { kind: 'move'; phase: Phase; part: PartId; destination: SlotId; placement: string; after?: number[] }
 type Work = {
   kind: 'work'; phase: Phase; slot: SlotId; label: string; description: string; effect: Effect

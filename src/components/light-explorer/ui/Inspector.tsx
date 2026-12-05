@@ -12,8 +12,9 @@ import type { LampComponentId } from '@/data/types'
 import { getSources } from '@/data/sources'
 import { useExplorer } from '@/lib/explorer-store'
 import LampBaseComparison from './LampBaseComparison'
+import { CarbonResistanceNotes } from './SpecimenComparison'
 
-export default function Inspector() {
+export default function Inspector({ screwGhost, onScrewGhost }: { screwGhost: boolean; onScrewGhost: () => void }) {
   const selectedId = useExplorer((s) => s.selectedId)
   const isolatedId = useExplorer((s) => s.isolatedId)
   const selectComponent = useExplorer((s) => s.selectComponent)
@@ -42,7 +43,7 @@ export default function Inspector() {
       initial={{ opacity: 0, x: 28 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ type: 'spring', stiffness: 280, damping: 26 }}
-      className="pointer-events-auto fixed z-40 w-[calc(100vw-1.5rem)] sm:w-[320px] inset-x-3 bottom-[8.35rem] max-h-[52dvh] overflow-y-auto sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-16 rounded-2xl border border-[#d8c9a8] bg-[#fffdf6]/95 p-4 shadow-xl backdrop-blur"
+      className="pointer-events-auto fixed z-40 w-[calc(100vw-1.5rem)] sm:w-[320px] inset-x-3 bottom-[8.35rem] max-[370px]:bottom-[9.65rem] max-h-[52dvh] overflow-y-auto sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-16 rounded-2xl border border-[#d8c9a8] bg-[#fffdf6]/95 p-4 shadow-xl backdrop-blur"
     >
       <div className="flex items-start justify-between gap-2">
         <div>
@@ -107,7 +108,8 @@ export default function Inspector() {
           {sources.length} historical source{sources.length > 1 ? 's' : ''} →
         </button>
       )}
-      {contact && <LampBaseComparison />}
+      {selectedId === 'carbon-filament' && <CarbonResistanceNotes />}
+      {contact && <LampBaseComparison screwGhost={screwGhost} onToggle={onScrewGhost} />}
     </motion.aside>
   )
 }

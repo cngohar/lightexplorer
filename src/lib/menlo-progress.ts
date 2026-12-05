@@ -38,5 +38,12 @@ export function menloMaterialLock(progress: MenloProgress, material: FilamentMat
 
 export const OCTOBER_BASELINE = 85
 export const OCTOBER_BOOST = 135
-export const MENLO_DEGAS_AT = 0.88
+export const MENLO_ROUGH_AT = 0.85
+export const MENLO_DEGAS_AT = 0.95
+
+export function menloPumpStage(level: number, warming: boolean) {
+  if (warming) return { target: 1, rate: (1 - MENLO_DEGAS_AT) / 2.6 }
+  if (level < MENLO_ROUGH_AT) return { target: MENLO_ROUGH_AT, rate: MENLO_ROUGH_AT / 3.2 }
+  return { target: MENLO_DEGAS_AT, rate: (MENLO_DEGAS_AT - MENLO_ROUGH_AT) / 4 }
+}
 export type OctoberRun = 'idle' | 'baseline' | 'ready' | 'boost' | 'cracked'

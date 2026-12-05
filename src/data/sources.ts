@@ -20,9 +20,24 @@ export const SOURCES: Source[] = [
   {
     id: 'rutgers-reel-33', organization: 'Rutgers Edison Papers',
     title: 'Menlo Park notebook N-79-07-31, TAEM 33',
-    url: 'https://edisondigital.rutgers.edu/document/N052117',
+    url: 'https://archive.org/details/edisonmicrofilm33/page/n612/mode/1up',
     notes: 'Page 117 lists twenty materials carbonized on 27 October 1879. Pages 119–123, 135 and 207–211 document subsequent lamp work.',
   },
+  {
+    id: 'rutgers-september-oxides', organization: 'Rutgers Edison Papers',
+    title: '24 September oxide trials · N-79-07-31, p. 77',
+    url: 'https://archive.org/details/edisonmicrofilm33/page/n593/mode/1up',
+    notes: 'Batchelor’s list of oxides for refractory burners. The list supplies no historical burn times.',
+  },
+  ...([
+    ['october-no17', 615, 'October 28 thread No. 17 · N-79-07-31, p. 123', 'Recorded readings fell from 48 Ω at red heat to 35 Ω. The preceding entry on p. 121 records breakage at three gas jets.'],
+    ['october-glass', 613, 'October 28 lamp breakages · N-79-07-31, p. 119', 'Nos. 12–13 were marked “Busted by Bohm.”'],
+    ['november-no40', 621, 'November 10 card No. 40 · N-79-07-31, p. 135', 'Batchelor noted excessive resistance of 40,000 Ω.'],
+    ['december-muffle', 658, 'December 6–8 glass and muffle trials · N-79-07-31, pp. 207–211', 'Böhm blew the inside glass thinner. Separate entries record weighted carbonization and before/after resistance readings.'],
+  ] as const).map(([id, frame, title, notes]) => ({
+    id: `rutgers-${id}`, organization: 'Rutgers Edison Papers', title, notes,
+    url: `https://archive.org/details/edisonmicrofilm33/page/n${frame}/mode/1up`,
+  })),
   {
     id: 'rutgers-dynamo', organization: 'Rutgers Edison Papers',
     title: 'Electric Generator',
@@ -43,6 +58,7 @@ export const SOURCES: Source[] = [
   },
   ...([
     ['214636', 'Improvement in electric lights', 'Thermally operated regulator for incandescent conductors.'],
+    ['214637', 'Improvement in electric lights', 'Heat expands a fluid or air against a diaphragm to operate a shunt.'],
     ['219628', 'Improvement in electric lights', 'A refractory incandescent burner with platinum or iridium and metallic oxides.'],
     ['227229', 'Electric light', 'Later patent for treating a platinum conductor to drive out occluded gases.'],
     ['223898', 'Electric lamp', 'A high-resistance carbon filament enclosed in an exhausted glass bulb.'],

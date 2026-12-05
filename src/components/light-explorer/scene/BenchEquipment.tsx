@@ -6,6 +6,7 @@ import { MathUtils } from 'three'
 import { useFrame } from '@react-three/fiber'
 import { liveSim, useExplorer } from '@/lib/explorer-store'
 import { currentAt, NOMINAL_VOLTAGE } from '@/lib/explorer-physics'
+import { MENLO_ROUGH_AT } from '@/lib/menlo-progress'
 import { motionPref } from '@/lib/motion-preference'
 import { setSceneCursor } from '@/lib/safe-canvas-events'
 import { makeBatteryLabelTexture, makeRadialGlowTexture } from '@/lib/scene-textures'
@@ -14,6 +15,7 @@ import { lampPose } from './lamp/EdisonLamp'
 
 const damp = MathUtils.damp
 const DIAL_SWEEP = 1.08
+const PUMP_OUTLET = new THREE.Vector3(-0.737, 1.1, -0.208)
 
 function InstrumentDial({ label, max, radius, needle, reference }: {
   label: string; max: number; radius: number; needle: RefObject<THREE.Group | null>; reference?: number
@@ -93,46 +95,32 @@ export function VacuumPump() {
   const wood = useBenchMaterial('#5f3f24')
   const brass = useBenchMaterial('#b08d57', 0.8, 0.38)
   const steel = useBenchMaterial('#8d8f94', 0.85, 0.3)
-  const handle = useRef<THREE.Group>(null!)
-  const needle = useRef<THREE.Group>(null!)
-  const root = useRef<THREE.Group>(null!)
-  const piston = useRef<THREE.Group>(null!)
-  const BASE = { x: -0.82, z: -0.14 }
+  const handle = useRef<THREE.Group>(null)
+  const needle = useRef<THREE.Group>(null)
+  const piston = useRef<THREE.Group>(null)
+  const phase = useRef(0)
+  const effort = useRef(0)
+  const reading = useRef(0)
 
-  useFrame((state, rawDt) => {
+  useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.1)
     const st = useExplorer.getState()
-    const pumping = st.vacuumRunning || (st.buildActive && st.buildStep === 6)
-    const t = state.clock.elapsedTime
-    if (handle.current) {
-      const target = pumping ? Math.sin(t * 3.2) * 0.42 - 0.18 : -0.18
-      handle.current.rotation.x = damp(handle.current.rotation.x, target, 8, dt)
-    }
+    const pumping = (st.vacuumRunning && st.vacuumLevel < MENLO_ROUGH_AT) || (st.buildActive && st.buildStep === 6)
+    const moving = pumping && !motionPref.reduced
+    effort.current = motionPref.reduced ? 0 : damp(effort.current, Number(moving), 14, dt)
+    if (moving) phase.current += dt * (st.warmingVacuum ? 3.1 : 5)
+    const stroke = Math.sin(phase.current) * effort.current
+    if (handle.current) handle.current.rotation.x = -0.18 + stroke * 0.44
+    if (piston.current) piston.current.position.y = 0.24 - stroke * 0.03
     if (needle.current) {
-      const jitter = pumping ? Math.sin(t * 27) * 0.06 : 0
-      needle.current.rotation.z = damp(
-        needle.current.rotation.z,
-        -1.2 + st.vacuumLevel * 2.4,
-        4,
-        dt,
-      ) + jitter
-    }
-    // Piston rod strokes in the barrel, slightly phase-led from the handle
-    if (piston.current) {
-      const target = pumping ? 0.245 + Math.sin(t * 3.2 + 1.05) * 0.03 : 0.24
-      piston.current.position.y = damp(piston.current.position.y, target, 12, dt)
-    }
-    // Micro-vibration: a working pump trembles on the bench
-    // (suspended for reduced-motion visitors, like the other idle motion).
-    if (root.current) {
-      const tremble = pumping && !motionPref.reduced
-      root.current.position.x = BASE.x + (tremble ? Math.sin(t * 46) * 0.0016 : 0)
-      root.current.position.z = BASE.z + (tremble ? Math.cos(t * 39) * 0.0013 : 0)
+      reading.current = motionPref.reduced ? st.vacuumLevel : damp(reading.current, st.vacuumLevel, 8, dt)
+      const pulse = stroke * 0.022
+      needle.current.rotation.z = MathUtils.clamp((1 - 2 * reading.current) * DIAL_SWEEP + pulse, -DIAL_SWEEP, DIAL_SWEEP)
     }
   })
 
   return (
-    <group ref={root} position={[-0.82, 1.0, -0.14]} rotation={[0, 0.5, 0]}>
+    <group name="Vacuum pump" position={[-0.82, 1.0, -0.14]} rotation={[0, 0.5, 0]}>
       <mesh position={[0, 0.02, 0]} castShadow material={wood}>
         <boxGeometry args={[0.34, 0.04, 0.2]} />
       </mesh>
@@ -143,15 +131,11 @@ export function VacuumPump() {
       <mesh position={[0, 0.27, -0.02]} material={steel}>
         <cylinderGeometry args={[0.052, 0.052, 0.02, 16]} />
       </mesh>
-      {/* gauge */}
-      <mesh position={[0.0, 0.295, -0.02]} material={brass}>
-        <cylinderGeometry args={[0.038, 0.038, 0.018, 16]} />
-      </mesh>
-      <group ref={needle} position={[0, 0.306, -0.02]}>
-        <mesh position={[0, 0, 0.012]} rotation={[Math.PI / 2, 0, 0]}>
-          <boxGeometry args={[0.003, 0.03, 0.003]} />
-          <meshStandardMaterial color="#7a2a1c" />
+      <group position={[0.098, 0.245, 0.052]} rotation={[-0.29, -0.23, 0]}>
+        <mesh position-y={-0.13} material={brass}>
+          <cylinderGeometry args={[0.012, 0.019, 0.16, 10]} />
         </mesh>
+        <InstrumentDial label="MODEL %" max={100} radius={0.086} needle={needle} />
       </group>
       {/* piston rod working beside the gauge */}
       <group ref={piston} position={[-0.045, 0.24, -0.02]}>
@@ -163,7 +147,7 @@ export function VacuumPump() {
         </mesh>
       </group>
       {/* handle arm */}
-      <group ref={handle} position={[0, 0.26, -0.02]}>
+      <group ref={handle} name="Pump lever" position={[0, 0.26, -0.02]} rotation-x={-0.18}>
         <mesh position={[0, 0.09, 0.05]} material={steel}>
           <boxGeometry args={[0.018, 0.2, 0.018]} />
         </mesh>
@@ -180,60 +164,82 @@ export function VacuumPump() {
   )
 }
 
+export function SprengelTubes({ guided }: { guided?: RefObject<number> }) {
+  const drops = useRef<THREE.Group>(null)
+  const column = useRef<THREE.Mesh>(null)
+  const phase = useRef(0)
+  useFrame((_, delta) => {
+    const st = useExplorer.getState()
+    const running = guided ? guided.current > 0 && guided.current < 1 : st.vacuumRunning && st.vacuumLevel >= MENLO_ROUGH_AT
+    const level = guided ? MENLO_ROUGH_AT + guided.current * 0.1 : st.vacuumLevel
+    if (drops.current) {
+      drops.current.visible = running
+      if (running && !motionPref.reduced) phase.current = (phase.current + delta * 1.4) % 1
+      drops.current.children.forEach((drop, i) => {
+        drop.position.y = 0.88 - ((phase.current + i * 0.24) % 1) * 0.75
+      })
+    }
+    if (column.current) {
+      const fill = 0.07 + level * 0.86
+      column.current.scale.y = fill
+      column.current.position.y = 0.19 + 0.25 * fill
+    }
+  })
+  return <group name="Sprengel fall-tubes and reconstructed McLeod gauge" position={[0.49, 1.04, -0.18]}>
+    <mesh position-y={0.04}><boxGeometry args={[0.51, 0.08, 0.24]} /><meshStandardMaterial color="#5e4029" /></mesh>
+    <mesh position={[0.06, 0.53, -0.075]}><boxGeometry args={[0.42, 0.96, 0.07]} /><meshStandardMaterial color="#504035" /></mesh>
+    {[-0.09, 0.08, 0.23].map((x, i) => <group key={x} position-x={x}>
+      <mesh position-y={i < 2 ? 0.5 : 0.44}>
+        <cylinderGeometry args={[0.024, 0.024, i < 2 ? 0.76 : 0.54, 10, 1, true]} />
+        <meshStandardMaterial color="#b9e2df" transparent opacity={0.38} depthWrite={false} />
+      </mesh>
+      <mesh position-y={i < 2 ? 0.88 : 0.18} scale={[1, 1.5, 1]}>
+        <sphereGeometry args={[0.049, 12, 10]} /><meshStandardMaterial color="#b7d9d7" transparent opacity={0.46} depthWrite={false} />
+      </mesh>
+    </group>)}
+    <mesh ref={column} position-x={0.23}><cylinderGeometry args={[0.012, 0.012, 0.5, 8]} /><meshStandardMaterial color="#e4d3a8" /></mesh>
+    <group ref={drops} visible={false}>
+      {[-0.09, 0.08, -0.09, 0.08, -0.09, 0.08].map((x, i) => <mesh key={i} position-x={x} scale-y={1.2}>
+        <sphereGeometry args={[0.016, 10, 8]} /><meshStandardMaterial color="#d9e2e5" metalness={0.6} roughness={0.24} />
+      </mesh>)}
+    </group>
+  </group>
+}
+
 // ── Knife switch ─────────────────────────────────────────────
 
-export function KnifeSwitch({ jobSwitch }: { jobSwitch?: React.RefObject<number> } = {}) {
+export function KnifeSwitch({ jobSwitch }: { jobSwitch?: RefObject<number> }) {
   const wood = useBenchMaterial('#4f3520')
   const brass = useBenchMaterial('#b08d57', 0.85, 0.35)
   const iron = useBenchMaterial('#3a3d42', 0.7, 0.5)
-  const lever = useRef<THREE.Group>(null!)
+  const lever = useRef<THREE.Group>(null)
+  const spark = useRef<THREE.Sprite>(null)
   const hovered = useRef(false)
-  const snapAt = useRef(-Infinity)
-  // contact spark: a quick additive flash the instant the circuit makes
-  const sparkMat = useMemo(
-    () =>
-      new THREE.SpriteMaterial({
-        map: makeRadialGlowTexture(
-          'rgba(255,244,210,1)',
-          'rgba(255,180,90,0.5)',
-          'rgba(255,140,40,0)',
-          64,
-        ),
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        transparent: true,
-        opacity: 0,
-        toneMapped: false,
-      }),
-    [],
-  )
-  const spark = useRef<THREE.Sprite>(null!)
-  const sparkAt = useRef(-Infinity)
-  const prevPowered = useRef(false)
+  const angle = useRef(useExplorer.getState().powered ? 0 : 0.58)
+  const seated = useRef(angle.current === 0)
+  const contactAt = useRef(-Infinity)
+  const sparkMap = useMemo(() => makeRadialGlowTexture('rgba(255,244,210,1)', 'rgba(255,180,90,0.5)', 'rgba(255,140,40,0)', 64), [])
 
-  useFrame((_, rawDt) => {
+  useFrame(({ clock }, rawDt) => {
+    if (!lever.current || !spark.current) return
     const dt = Math.min(rawDt, 0.1)
     const st = useExplorer.getState()
     const closed = st.powered || (jobSwitch?.current ?? 0) >= 0.42
-    if (closed && !prevPowered.current) sparkAt.current = performance.now()
-    prevPowered.current = closed
-    // Hover affordance: the lever leans invitingly toward the closed jaw.
-    const target = closed ? 0.02 : hovered.current ? 0.4 : 0.58
-    let rot = damp(lever.current.rotation.z, target, 7, dt)
-    // Mechanical snap: a decaying wobble after every toggle.
-    const st_ = (performance.now() - snapAt.current) / 1000
-    if (st_ >= 0 && st_ < 0.9) rot += Math.sin(st_ * 26) * Math.exp(-st_ * 5.2) * 0.17
-    lever.current.rotation.z = rot
+    const still = motionPref.reduced
+    const target = closed ? 0 : hovered.current && !still ? 0.47 : 0.58
+    angle.current = still ? target : damp(angle.current, target, closed ? 22 : 14, dt)
+    const contact = closed && angle.current < 0.07
+    if (contact && !seated.current && !still) contactAt.current = clock.elapsedTime
+    seated.current = contact
+    const since = clock.elapsedTime - contactAt.current
+    const bounce = !still && contact && since < 0.31 ? Math.sin(since * 39) * Math.exp(-since * 16) * 0.042 : 0
+    lever.current.rotation.z = Math.max(0, angle.current + bounce)
 
-    // spark flash for ~0.16 s after the make
-    if (spark.current) {
-      const k = (performance.now() - sparkAt.current) / 1000
-      const on = k >= 0 && k < 0.16 && closed
-      spark.current.visible = on
-      if (on) {
-        sparkMat.opacity = (1 - k / 0.16) * 0.95
-        spark.current.scale.setScalar(0.03 + k * 0.28)
-      }
+    const flash = still || !contact ? 0 : Math.max(0, 1 - since / 0.12)
+    spark.current.visible = flash > 0
+    if (flash) {
+      spark.current.material.opacity = flash * 0.85
+      spark.current.scale.setScalar(0.026 + (1 - flash) * 0.019)
     }
   })
 
@@ -242,7 +248,6 @@ export function KnifeSwitch({ jobSwitch }: { jobSwitch?: React.RefObject<number>
     if (e.delta > 2) return
     const st = useExplorer.getState()
     if (st.buildActive || st.menloFocus !== 'test' || st.panel || st.photoMode || st.achievementsOpen || st.tourStep >= 0) return
-    snapAt.current = performance.now()
     st.hideHint()
     st.setActiveTool('power')
     st.setPowered(!st.powered)
@@ -253,6 +258,10 @@ export function KnifeSwitch({ jobSwitch }: { jobSwitch?: React.RefObject<number>
       <mesh position={[0, 0.014, 0]} castShadow material={wood}>
         <boxGeometry args={[0.19, 0.028, 0.11]} />
       </mesh>
+      {[-0.076, 0.076].map((x) => <group key={x} position={[x, 0.03, -0.035]} rotation-y={x * 9}>
+        <mesh material={brass}><cylinderGeometry args={[0.008, 0.008, 0.004, 8]} /></mesh>
+        <mesh position-y={0.0022} material={iron}><boxGeometry args={[0.012, 0.001, 0.0025]} /></mesh>
+      </group>)}
       {/* jaws */}
       <mesh position={[-0.055, 0.042, 0]} material={brass}>
         <boxGeometry args={[0.034, 0.026, 0.05]} />
@@ -271,7 +280,7 @@ export function KnifeSwitch({ jobSwitch }: { jobSwitch?: React.RefObject<number>
       <mesh position={[-0.055, 0.06, 0]} material={iron}>
         <cylinderGeometry args={[0.008, 0.008, 0.03, 8]} />
       </mesh>
-      <group ref={lever} position={[-0.055, 0.072, 0]}>
+      <group ref={lever} name="Knife switch blade" position={[-0.055, 0.062, 0]} rotation-z={0.58}>
         <mesh position={[0.055, 0, 0]} castShadow material={brass}>
           <boxGeometry args={[0.105, 0.012, 0.02]} />
         </mesh>
@@ -281,7 +290,9 @@ export function KnifeSwitch({ jobSwitch }: { jobSwitch?: React.RefObject<number>
         </mesh>
       </group>
       {/* make-spark at the closing jaw */}
-      <sprite ref={spark} position={[0.035, 0.075, 0]} material={sparkMat} visible={false} />
+      <sprite ref={spark} name="Knife switch contact spark" position={[0.048, 0.062, 0.011]} visible={false}>
+        <spriteMaterial map={sparkMap} blending={THREE.AdditiveBlending} depthWrite={false} transparent opacity={0} toneMapped={false} />
+      </sprite>
     </group>
   )
 }
@@ -507,23 +518,25 @@ export function CurrentPath() {
   // allocation-free (it used to create 10 Vector3s per frame).
   const scratch = useMemo(() => new THREE.Vector3(), [])
 
-  useFrame((_, rawDt) => {
+  useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.1)
     const st = useExplorer.getState()
     const active = st.powered && !st.broken && !st.buildActive && st.entered
-    mat.opacity = damp(mat.opacity, active ? 0.95 : 0, 6, dt)
+    const still = motionPref.reduced
+    const opacity = active ? 0.95 : 0
+    mat.opacity = still ? opacity : damp(mat.opacity, opacity, 6, dt)
     const mesh = dotsRef.current
     if (!mesh) return
     mesh.visible = mat.opacity > 0.01
     if (!mesh.visible) return // dark: skip the whole sampling loop
     // Pulse speed follows the physics: push the voltage and the current
     // visibly flows faster around the circuit.
-    if (active) progress.current = (progress.current + dt * (0.045 + Math.min(1, st.voltage / 150) * 0.12)) % 1
+    if (active && !still) progress.current = (progress.current + dt * (0.045 + Math.min(1, st.voltage / 150) * 0.12)) % 1
     for (let i = 0; i < N; i++) {
       const t = (progress.current + i / N) % 1
       curve.getPointAt(t, scratch)
       dummy.position.copy(scratch)
-      const s = 0.5 + 0.5 * Math.sin(t * Math.PI * 2 * 3 + performance.now() * 0.004)
+      const s = still ? 0.5 : 0.5 + 0.5 * Math.sin(t * Math.PI * 6 + clock.elapsedTime * 4)
       dummy.scale.setScalar(0.0055 + s * 0.003)
       dummy.updateMatrix()
       mesh.setMatrixAt(i, dummy.matrix)
@@ -540,80 +553,85 @@ export function CurrentPath() {
 
 // ── Vacuum hose + seal flame ─────────────────────────────────
 
-export function VacuumHose() {
-  const mat = useBenchMaterial('#2e2a26', 0, 0.85)
-  const mesh = useRef<THREE.Mesh>(null!)
-  const opacity = useRef(0)
+export function VacuumHose({ fixedTip = false }: { fixedTip?: boolean }) {
+  const mesh = useRef<THREE.Mesh<THREE.TubeGeometry, THREE.MeshStandardMaterial>>(null)
 
-  const geo = useMemo(() => {
-    const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.75, 1.12, -0.07),
-      new THREE.Vector3(-0.5, 1.44, -0.04),
-      new THREE.Vector3(-0.22, 1.76, -0.01),
-      new THREE.Vector3(0.0, 1.87, 0),
-    ])
-    return new THREE.TubeGeometry(curve, 24, 0.011, 8, false)
-  }, [])
+  const curve = useMemo(() => new THREE.CatmullRomCurve3([
+    PUMP_OUTLET,
+    new THREE.Vector3(-0.56, 1.14, -0.21),
+    new THREE.Vector3(-0.34, 1.63, -0.18),
+    new THREE.Vector3(-0.15, 1.9, -0.06),
+    new THREE.Vector3(0, fixedTip ? 1.9 : 1.87, 0),
+  ].map((point) => point.clone().sub(PUMP_OUTLET))), [fixedTip])
 
   useFrame((_, rawDt) => {
+    if (!mesh.current) return
     const dt = Math.min(rawDt, 0.1)
     const st = useExplorer.getState()
-    const visible = st.vacuumRunning || (st.buildActive && st.buildStep === 6)
-    opacity.current = damp(opacity.current, visible ? 1 : 0, 5, dt)
-    mat.transparent = true
-    mat.opacity = opacity.current
-    mesh.current.visible = opacity.current > 0.02
+    const attached = fixedTip ? !st.sealed : st.buildStep === 6
+    const opacity = Number(attached)
+    const angle = attached ? 0 : 0.38
+    const hose = mesh.current
+    hose.material.opacity = motionPref.reduced ? opacity : damp(hose.material.opacity, opacity, 9, dt)
+    hose.rotation.z = motionPref.reduced ? angle : damp(hose.rotation.z, angle, 10, dt)
+    hose.visible = hose.material.opacity > 0.02
   })
 
-  return <mesh ref={mesh} geometry={geo} material={mat} />
+  return <mesh ref={mesh} name={fixedTip ? 'Exhaust hose' : 'Build exhaust hose'} position={PUMP_OUTLET} visible={false}>
+    <tubeGeometry args={[curve, 24, 0.011, 8, false]} />
+    <meshStandardMaterial color="#393029" roughness={0.83} transparent opacity={0} depthWrite={false} />
+  </mesh>
 }
 
 export function SealFlame({ fixedTip = false }: { fixedTip?: boolean }) {
-  const group = useRef<THREE.Group>(null!)
-  const light = useRef<THREE.PointLight>(null!)
-  const mat = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({
-        color: '#ff9d4d',
-        transparent: true,
-        opacity: 0.95,
-        toneMapped: false,
-      }),
-    [],
-  )
+  const group = useRef<THREE.Group>(null)
+  const jet = useRef<THREE.Group>(null)
+  const glow = useRef<THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>>(null)
+  const light = useRef<THREE.PointLight>(null)
   const wasSealed = useRef(useExplorer.getState().sealed)
   const momentAt = useRef(-Infinity)
 
-  useFrame((state) => {
+  useFrame(({ clock }) => {
+    if (!group.current || !jet.current || !light.current || !glow.current) return
     const st = useExplorer.getState()
-    // Build sequence: the torch burns for the whole sealing step.
-    let on = st.buildActive && st.buildStep === 7
-    // Explore mode: the flame used to be build-only — now the one-shot
-    // torch burst also plays the instant the visitor fuses the tip shut
-    // from the Vacuum panel (quick flare in, gentle die-out).
-    if (st.sealed && !wasSealed.current && !st.buildActive) momentAt.current = performance.now()
+    const t = clock.elapsedTime
+    const still = motionPref.reduced
+    // Only light the torch at the bench where the seal is made.
+    if (fixedTip && st.sealed && !wasSealed.current && st.menloFocus === 'vacuum') momentAt.current = t
     wasSealed.current = st.sealed
-    const since = (performance.now() - momentAt.current) / 1000
-    const moment = since >= 0 && since < 1.6
-    on = on || moment
-    group.current.visible = on
-    if (on) {
-      const t = state.clock.elapsedTime
-      const fl = 1 + Math.sin(t * 14) * 0.16 + Math.sin(t * 23) * 0.1
-      const k = moment ? Math.min(1, since / 0.12) * Math.max(0, 1 - Math.max(0, since - 1.0) / 0.6) : 1
-      group.current.scale.set(1, fl * (moment ? 0.75 + 0.4 * k : 1), 1)
-      light.current.intensity = 0.5 * fl * (moment ? Math.max(k, 0.1) : 1)
-      // Track the tip even when the lamp is lifted (exploded framing).
-      group.current.position.y = fixedTip ? 1.86 : lampPose.y + 0.76
-    }
+    const since = t - momentAt.current
+    const build = !fixedTip && st.buildActive && st.buildStep === 7
+    const moment = !still && st.sealed && st.menloFocus === 'vacuum'
+    const flame = build ? 1 : moment ? MathUtils.smoothstep(since, 0, 0.14) * (1 - MathUtils.smoothstep(since, 0.42, 0.86)) : 0
+    const heat = build ? 1 : moment ? MathUtils.smoothstep(since, 0.16, 0.63) * (1 - MathUtils.smoothstep(since, 0.69, 2.1)) : 0
+    const flicker = still ? 1 : 1 + Math.sin(t * 24) * 0.075 + Math.sin(t * 39) * 0.05
+
+    group.current.visible = flame + heat > 0.005
+    group.current.position.y = fixedTip ? 1.819 : lampPose.y + 0.722
+    jet.current.visible = flame > 0.005
+    jet.current.scale.set(0.6 + flame * 0.4, flame * flicker, 0.6 + flame * 0.4)
+    glow.current.visible = heat > 0.005
+    glow.current.material.opacity = heat * 0.92
+    glow.current.scale.setScalar(1 + heat * 0.2)
+    light.current.intensity = 0.62 * flame * flicker + 0.13 * heat
   })
 
   return (
-    <group ref={group} position={[0, 1.9, 0]} visible={false}>
-      <mesh material={mat}>
-        <coneGeometry args={[0.012, 0.045, 8]} />
+    <group ref={group} name={fixedTip ? 'Exhaust tip heat' : 'Build sealing torch'} visible={false}>
+      <group ref={jet} name="Sealing flame" position={[0.106, -0.051, 0.036]} rotation-z={1.08}>
+        <mesh position-y={0.06}>
+          <coneGeometry args={[0.021, 0.123, 10]} />
+          <meshBasicMaterial color="#ffaa54" transparent opacity={0.74} depthWrite={false} toneMapped={false} />
+        </mesh>
+        <mesh position-y={0.032}>
+          <coneGeometry args={[0.013, 0.076, 10]} />
+          <meshBasicMaterial color="#abc5ff" transparent opacity={0.92} depthWrite={false} toneMapped={false} />
+        </mesh>
+      </group>
+      <mesh ref={glow} name="Cooling glass bead">
+        <sphereGeometry args={[0.017, 12, 8]} /><meshBasicMaterial color="#ff832f" transparent opacity={0} depthWrite={false} toneMapped={false} />
       </mesh>
-      <pointLight ref={light} color="#ff9d4d" intensity={0} distance={0.6} decay={2} />
+      <pointLight ref={light} color="#ffab62" intensity={0} distance={0.75} />
     </group>
   )
 }

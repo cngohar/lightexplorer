@@ -1,5 +1,7 @@
 'use client'
 
+import { NOVEMBER_NO40_OHMS, OCTOBER_NO17_OHMS, type TrialProfile } from '@/data/trial-candidates'
+
 /**
  * Filament Trials records — the small "laboratory notebook" behind the
  * opt-in 1879 game: how many candidate filaments have been burn-tested,
@@ -118,8 +120,8 @@ export function recordTrialsRun(opts: {
   const isBest = hours > 0 && (r.bestHours === null || hours > r.bestHours)
   const previous = Object.hasOwn(r.byMaterial, opts.materialId) ? r.byMaterial[opts.materialId] : undefined
   const failureReason = opts.failureReason ?? (opts.burnedOut ? 'Filament burned out' : null)
-  const voltage = failureReason && hours === 0 ? null : opts.voltage
-  const entry = !previous || hours > previous.hours
+  const voltage = opts.voltage
+  const entry = !previous || hours > previous.hours || (hours === 0 && previous.hours === 0 && voltage !== null)
     ? { hours, voltage, grade: opts.grade, burnedOut: opts.burnedOut, failureReason, referenceHours: 0 }
     : previous
   r.byMaterial = { ...r.byMaterial, [opts.materialId]: {
@@ -146,6 +148,33 @@ export const STAGED_BAKE = [
 ] as const
 
 export const STAGED_TOLERANCE = 0.065
+
+export const TRIAL_FAILURES = {
+  dark: { seconds: 1.8, reason: 'The high-resistance card stays dark.' },
+  'burnt-leads': { seconds: 4, reason: 'The coated thread flares, then the lead wires burn through.' },
+  mica: { seconds: 5, reason: 'The lamp flickers and a lead melts near the mica.' },
+  arc: { seconds: 5.5, reason: 'A small arc flashes inside the bulb and the rig cuts the current.' },
+  'bake-break': { seconds: 0, reason: 'The October notebook records that every boiled-tar cotton sample broke during carbonizing.' },
+  ntc: { seconds: 6, reason: 'The hot thread breaks after its resistance falls.' },
+  oxide: { seconds: 4.5, reason: 'The white-hot oxide coat cracks and flakes.' },
+} satisfies Record<TrialProfile, { seconds: number; reason: string }>
+
+export function sampleTrialProfile(profile: TrialProfile, seconds: number, reducedMotion: boolean) {
+  const { seconds: duration } = TRIAL_FAILURES[profile]
+  const progress = duration === 0 ? 1 : Math.max(0, Math.min(1, seconds / duration))
+  const ended = progress === 1
+  const dark = profile === 'dark'
+  const falter = profile === 'mica' && progress > 0.5 && !reducedMotion ? 0.6 + 0.35 * Math.cos(seconds * 22) : 1
+  const [cold, middle, hot] = OCTOBER_NO17_OHMS
+  return {
+    ended,
+    condition: dark ? 1 : 1 - progress,
+    glow: dark || ended ? 0 : profile === 'burnt-leads' ? 0.6 + progress * 1.7 : profile === 'oxide' ? 1.7 : falter,
+    heat: dark || ended ? 0 : profile === 'oxide' ? 1.25 : 0.65 + progress * 0.36,
+    flash: profile === 'arc' && progress >= 0.88 && !ended ? (reducedMotion ? 0.45 : 1) : 0,
+    resistance: dark ? NOVEMBER_NO40_OHMS : profile === 'ntc' ? (progress < 0.5 ? cold + (middle - cold) * progress * 2 : middle + (hot - middle) * (progress * 2 - 1)) : null,
+  }
+}
 
 /** "13.5 h" under a hundred, "1,204 h" above — compact and friendly. */
 export function formatBurnHours(hours: number): string {

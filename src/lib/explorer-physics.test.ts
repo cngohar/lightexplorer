@@ -15,7 +15,10 @@ import {
   setActiveFilament,
   stressRateAt,
 } from './explorer-physics'
-import { BRISTOL_BOARD } from '@/data/filament-materials'
+import { BRISTOL_BOARD, filamentDef } from '@/data/filament-materials'
+import { OCTOBER_NO17_OHMS } from '@/data/trial-candidates'
+import { buildExperimentReport } from './experiment-report'
+import { useExplorer } from './explorer-store'
 import {
   blackeningRate,
   gasEquilibriumHeat,
@@ -32,6 +35,8 @@ import {
   formatBurnHours,
   loadTrialsRecord,
   recordTrialsRun,
+  sampleTrialProfile,
+  TRIAL_FAILURES,
 } from './filament-trials'
 import {
   drainPendingAchievementToasts,
@@ -158,10 +163,52 @@ describe('persisted mini-game records', () => {
     assert.equal(record.byMaterial['cotton-thread'].hours, 12)
     assert.equal(record.byMaterial['cotton-thread'].failureReason, 'Broken in carbonizing')
   })
+
+  test('a dark electrical test counts as a completed screening and records its voltage', () => {
+    restoreWindow = installMockStorage()
+    recordTrialsRun({ materialId: 'card-no40', hours: 0, voltage: null, grade: 'Failed bake', burnedOut: false, failureReason: 'Brittle charge' })
+    const { record, isBest } = recordTrialsRun({ materialId: 'card-no40', hours: 0, voltage: 110, grade: 'Sound bake', burnedOut: false, failureReason: TRIAL_FAILURES.dark.reason })
+    assert.deepEqual([record.testsRun, record.burnouts, isBest], [1, 0, false])
+    assert.equal(loadTrialsRecord().byMaterial['card-no40'].voltage, 110)
+    assert.equal(loadTrialsRecord().byMaterial['card-no40'].failureReason, TRIAL_FAILURES.dark.reason)
+  })
+
+  test('the exported report labels saved trial results and archival benchmarks separately', () => {
+    restoreWindow = installMockStorage()
+    const { menloProgress, updateMenloProgress } = useExplorer.getState()
+    try {
+      updateMenloProgress({ completed: [1, 2, 3, 4, 5, 6] })
+      recordTrialsRun({ hours: 0, materialId: 'card-no40', voltage: 110, grade: 'Sound bake', burnedOut: false, failureReason: TRIAL_FAILURES.dark.reason })
+      const report = buildExperimentReport()
+      assert.match(report, /CAMPAIGN & TRIALS SUMMARY[\s\S]+6 of 6 chapters completed/)
+      assert.match(report, /RECORDED BENCHMARKS \[HISTORICAL\][\s\S]+43°[\s\S]+113 Ω → ≈140 Ω[\s\S]+295 → 154 Ω/)
+      assert.match(report, /\[SIMULATED\] 110 V · 0\.0 h · Sound bake/)
+      assert.match(report, /\[HISTORICAL\] Batchelor recorded excessive resistance of 40,000 Ω/)
+    } finally {
+      updateMenloProgress(menloProgress)
+    }
+  })
+})
+
+test('the source-linked electrical trial profiles give distinct readings and effects', () => {
+  const dark = sampleTrialProfile('dark', 0.5, false)
+  assert.deepEqual([dark.glow, dark.resistance, (110 / dark.resistance!).toFixed(3)], [0, 40_000, '0.003'])
+  const seconds = TRIAL_FAILURES.ntc.seconds
+  assert.deepEqual([0, seconds / 2, seconds].map((time) => sampleTrialProfile('ntc', time, false).resistance), [...OCTOBER_NO17_OHMS])
+  assert.ok(sampleTrialProfile('arc', 5, false).flash > 0)
+  assert.equal(sampleTrialProfile('mica', 3, true).glow, 1)
+  assert.ok(sampleTrialProfile('mica', 3, false).glow < 1)
+  assert.ok(sampleTrialProfile('burnt-leads', 3, false).glow > 1)
+  assert.ok(sampleTrialProfile('oxide', 3, false).heat > 1)
+  for (const profile of ['dark', 'burnt-leads', 'mica', 'arc', 'bake-break', 'ntc', 'oxide'] as const) {
+    assert.equal(sampleTrialProfile(profile, TRIAL_FAILURES[profile].seconds, false).ended, true)
+  }
+  assert.ok(resistanceAt(0, BRISTOL_BOARD.spec) > resistanceAt(1, BRISTOL_BOARD.spec))
+  assert.deepEqual([filamentDef('carbon-thread').spec.rCold, filamentDef('carbon-thread').spec.rHot], [113, 140])
 })
 
 describe('achievements', () => {
-  test('unlocks dedupe, drain toasts, and traveled-light requires all five playable eras', () => {
+  test('unlocks dedupe, drain toasts, and traveled-light requires every playable era', () => {
     restoreWindow = installMockStorage()
     drainPendingAchievementToasts()
 

@@ -1,5 +1,7 @@
 'use client'
 
+import type { TrialProfile } from '@/data/trial-candidates'
+
 /**
  * Non-reactive simulation channels.
  *
@@ -15,6 +17,7 @@ export const liveSim = {
   stress: 0,
   life: 1,
   blackening: 0,
+  oxidized: false,
 }
 
 export const liveBuild = { heat: 0 }
@@ -24,6 +27,7 @@ export function resetFilamentSimulation() {
   liveSim.brightness = 0
   liveSim.stress = 0
   liveSim.life = 1
+  liveSim.oxidized = false
   return { uiHeat: 0, uiBrightness: 0, uiStress: 0, filamentLife: 1 }
 }
 
@@ -66,6 +70,8 @@ export const liveTrials = {
   glow: 0,
   /** Visual heat (glow color) of the trial lamp, 0 … 1. */
   heat: 0,
+  flash: 0,
+  failure: null as TrialProfile | null,
   /** True while a burn test is running in the trials card. */
   active: false,
   /**

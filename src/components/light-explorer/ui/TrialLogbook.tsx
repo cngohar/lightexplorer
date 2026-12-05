@@ -1,7 +1,7 @@
-import { TRIAL_CANDIDATES, TRIAL_CATEGORIES } from '@/data/trial-candidates'
+import { TRIAL_CANDIDATES, TRIAL_CATEGORIES, type TrialCategory } from '@/data/trial-candidates'
 import { formatBurnHours, type TrialsRecord } from '@/lib/filament-trials'
 
-export default function TrialLogbook({ record }: { record: TrialsRecord | null }) {
+export default function TrialLogbook({ record, onCategory }: { record: TrialsRecord | null; onCategory: (category: TrialCategory) => void }) {
   const entries = record?.byMaterial ?? {}
   const tasks = [
     { label: 'Screen six of the Oct. 27 woods or tinder samples', goal: 6, count: TRIAL_CANDIDATES.filter((c) => c.year === '27 Oct 1879' && c.category === TRIAL_CATEGORIES[2] && entries[c.id]).length },
@@ -12,6 +12,9 @@ export default function TrialLogbook({ record }: { record: TrialsRecord | null }
   return <details className="mt-3 rounded-lg border border-[#e0d3b4] bg-[#faf6ea] p-2.5 text-xs text-[#4a4033]">
     <summary className="cursor-pointer font-semibold">Lab Logbook</summary>
     <p className="mt-2 text-[11px]">The model gives bamboo a longer run than cotton or cardboard. The platinum preview glows brightly and fails quickly.</p>
+    <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Jump to material group">
+      {TRIAL_CATEGORIES.map((category) => <button key={category} type="button" className="min-h-8 text-[#345e70] underline underline-offset-2" onClick={() => onCategory(category)}>{category}</button>)}
+    </div>
     <div role="region" aria-label="Candidate results" tabIndex={0} className="mt-2 max-h-56 overflow-auto">
       <table className="w-full text-left text-[11px]">
         <caption className="sr-only">Best simulated run per trial candidate</caption>

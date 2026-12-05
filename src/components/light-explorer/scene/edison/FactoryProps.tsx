@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'reac
 import { useFrame } from '@react-three/fiber'
 import { CanvasTexture, CatmullRomCurve3, Group, LatheGeometry, MathUtils, Mesh, MeshStandardMaterial, PointLight, SRGBColorSpace, TubeGeometry, Vector2, Vector3 } from 'three'
 import { makePlankGrainTexture, makeRadialGlowTexture, makeSoftDiscTexture } from '@/lib/scene-textures'
+import { motionPref } from '@/lib/motion-preference'
 import { Block } from '../WorkshopAvatar'
 import { SLOTS, type Effect, type Portable, type PrototypeEffect, type SlotId, type StationId } from './factory-work'
 
@@ -41,12 +42,12 @@ function Globe({ sealed, soot = false }: { sealed: boolean; soot?: boolean }) {
   )
 }
 
-function Stem() {
+function Stem({ thin = false }: { thin?: boolean }) {
   return (
     <>
       <mesh position={[0, 0.127, 0]}>
-        <cylinderGeometry args={[0.052, 0.102, 0.254, 14]} />
-        <meshStandardMaterial color="#c7e9e2" transparent opacity={0.58} />
+        <cylinderGeometry args={[thin ? 0.037 : 0.052, 0.102, 0.254, 14]} />
+        <meshStandardMaterial color="#c7e9e2" transparent opacity={thin ? 0.36 : 0.58} />
       </mesh>
       {[-1, 1].map((side) => (
         <group key={side} position={[side * 0.095, 0.237, 0]} rotation-z={side * -0.122}>
@@ -96,24 +97,26 @@ function TestFilament({ lit, ramp }: { lit: boolean; ramp?: RefObject<number> })
   )
 }
 
-function PrototypeBurner({ effect, sealed, lit, placed, ramp }: {
-  effect?: PrototypeEffect; sealed: boolean; lit: boolean; placed: boolean; ramp?: RefObject<number>
+function PrototypeBurner({ effect, sealed, lit, placed, ramp, oxideColor }: {
+  effect?: PrototypeEffect; sealed: boolean; lit: boolean; placed: boolean; ramp?: RefObject<number>; oxideColor?: string
 }) {
   const wire = useRef<Mesh>(null)
   const material = useRef<MeshStandardMaterial>(null)
   const arm = useRef<Group>(null)
   const flakes = useRef<Group>(null)
   const arc = useRef<PointLight>(null)
-  const failure = effect === 'melt' || effect === 'regulator' || effect === 'flake'
+  const melts = effect === 'melt' || effect === 'shunt-melt'
+  const failure = melts || effect === 'regulator' || effect === 'chatter' || effect === 'flake'
   const carbon = effect === 'steady' || effect === 'soot' || effect === 'cotton'
   useFrame(() => {
     if (!wire.current || !material.current) return
     const t = ramp?.current ?? (lit ? 1 : 0)
     const heating = MathUtils.smoothstep(t, SWITCH_CONTACT, 0.69)
-    const failed = failure ? MathUtils.smoothstep(t, 0.75, 1) : 0
-    const chatter = effect === 'regulator' ? Math.sin(t * 94) * heating * (1 - failed) : 0
-    material.current.emissiveIntensity = effect === 'soot' || effect === 'cotton' ? 0 : heating * (3 + chatter * 2.5) * (1 - failed)
-    if (effect === 'melt') {
+    const failed = failure ? MathUtils.smoothstep(t, effect === 'chatter' ? 0.55 : 0.75, 1) : 0
+    const chatter = !motionPref.reduced && (effect === 'regulator' || effect === 'chatter') ? Math.sin(t * (effect === 'chatter' ? 120 : 34)) * heating * (1 - failed) : 0
+    const intensity = effect === 'chatter' ? 1.2 + chatter : (effect === 'flake' ? 5 : 3) + chatter * 2.5
+    material.current.emissiveIntensity = effect === 'soot' || effect === 'cotton' ? 0 : heating * intensity * (1 - failed)
+    if (melts) {
       wire.current.position.y = -failed * 0.15
       wire.current.scale.x = 1 - failed * 0.27
       wire.current.rotation.z = -failed * 0.54
@@ -131,17 +134,17 @@ function PrototypeBurner({ effect, sealed, lit, placed, ramp }: {
       {[-0.125, 0.125].map((x) => <group key={x} position-x={x}><Clamp /></group>)}
       <mesh ref={wire} geometry={effect === 'cotton' ? STRAIGHT_THREAD : SPIRAL} position-y={effect === 'soot' ? -0.042 : 0}
         rotation-z={effect === 'soot' ? 0.34 : 0} scale-x={effect === 'soot' ? 0.82 : 1}>
-        <meshStandardMaterial ref={material} color={carbon ? '#433229' : effect === 'flake' ? '#deceb2' : '#b8b9ba'}
-          emissive="#ff9d47" emissiveIntensity={0} metalness={carbon ? 0.04 : 0.62} />
+        <meshStandardMaterial ref={material} color={carbon ? '#433229' : effect === 'flake' ? oxideColor ?? '#deceb2' : '#b8b9ba'}
+          emissive={effect === 'flake' ? '#fff4db' : '#ff9d47'} emissiveIntensity={0} metalness={carbon ? 0.04 : 0.62} />
       </mesh>
-      {(effect === 'regulator' || effect === 'flake') && <group ref={arm} position={[0.18, -0.16, 0.12]}>
+      {(effect === 'regulator' || effect === 'chatter' || effect === 'shunt-melt' || effect === 'flake') && <group ref={arm} position={[0.18, -0.16, 0.12]}>
         <Block at={[-0.13, 0.015, 0]} size={[0.28, 0.024, 0.043]} color="#a77b45" />
         <Block at={[0, 0, 0]} size={[0.056, 0.062, 0.061]} color="#483c31" />
       </group>}
       {effect === 'flake' && <>
         <pointLight ref={arc} position={[0.12, 0, 0]} color="#c9defc" intensity={0} distance={1.3} />
         <group ref={flakes} visible={false}>{[-0.09, -0.035, 0.047, 0.12].map((x, i) =>
-          <Block key={x} at={[x, -0.02 - i * 0.018, 0.055]} size={[0.027, 0.011, 0.021]} color="#e5d5b9" />)}</group>
+          <Block key={x} at={[x, -0.02 - i * 0.018, 0.055]} size={[0.027, 0.011, 0.021]} color={oxideColor ?? '#e5d5b9'} />)}</group>
       </>}
     </group>
     {effect !== 'melt' && (placed || sealed) && <Globe sealed={sealed} soot={effect === 'soot'} />}
@@ -174,9 +177,9 @@ function Tongs({ motion }: { motion?: RefObject<number> }) {
   </group>
 }
 
-export function FactoryPiece({ part, slot, sealed, lit, ramp, bound = false, toolMotion, prototypeEffect }: {
+export function FactoryPiece({ part, slot, sealed, lit, ramp, bound = false, toolMotion, prototypeEffect, oxideColor, thinGlass }: {
   part: Portable; slot?: SlotId; sealed: boolean; lit: boolean; ramp?: RefObject<number>; bound?: boolean; toolMotion?: RefObject<number>;
-  prototypeEffect?: PrototypeEffect
+  prototypeEffect?: PrototypeEffect; oxideColor?: string; thinGlass?: boolean
 }) {
   switch (part) {
     case 'tongs': return <Tongs motion={toolMotion} />
@@ -191,9 +194,9 @@ export function FactoryPiece({ part, slot, sealed, lit, ramp, bound = false, too
       return <><Block at={[0, 0.021, 0]} size={[0.23, 0.042, 0.073]} color="#a77b45" />
         <Block at={[0.086, 0.053, 0]} size={[0.06, 0.052, 0.08]} color="#55473b" /></>
     case 'oxidePaste':
-      return <mesh position-y={0.055}><cylinderGeometry args={[0.078, 0.062, 0.091, 10]} /><meshStandardMaterial color="#ded0b4" /></mesh>
+      return <mesh position-y={0.055}><cylinderGeometry args={[0.078, 0.062, 0.091, 10]} /><meshStandardMaterial color={oxideColor ?? '#ded0b4'} /></mesh>
     case 'prototype':
-      return <PrototypeBurner effect={prototypeEffect} sealed={sealed} lit={lit && (slot === 'testHolder' || slot === 'carbonOven')} ramp={ramp}
+      return <PrototypeBurner effect={prototypeEffect} sealed={sealed} lit={lit && (slot === 'testHolder' || slot === 'carbonOven')} ramp={ramp} oxideColor={oxideColor}
         placed={slot === 'pumpCradle' || slot === 'testHolder' || slot === 'carbonOven'} />
     case 'platinumA':
     case 'platinumB':
@@ -225,7 +228,7 @@ export function FactoryPiece({ part, slot, sealed, lit, ramp, bound = false, too
         </>
       )
     case 'globe': return <Globe sealed={false} />
-    case 'stem': return <Stem />
+    case 'stem': return <Stem thin={thinGlass} />
     case 'clampA':
     case 'clampB': return <Clamp />
     case 'copperA':
@@ -249,7 +252,7 @@ export function FactoryPiece({ part, slot, sealed, lit, ramp, bound = false, too
     case 'lamp':
       return (
         <>
-          <Stem />
+          <Stem thin={thinGlass} />
           <group position={[0, 0.48, 0]}>
             <group position-x={-0.125}><Clamp /></group>
             <group position-x={0.125}><Clamp /></group>
@@ -541,7 +544,7 @@ export function FactoryProcess({ effect, slot, fraction, reducedMotion }: {
       return (
         <group name="Glass shaping" position={[x, y, z]}>
           <group ref={tool} rotation-z={-Math.PI * 0.48}>
-            <group ref={glass} scale={0.18}><Globe sealed={false} /></group>
+            <group ref={glass} scale={0.18}>{slot === 'stemJig' ? <Stem thin /> : <Globe sealed={false} />}</group>
             <group ref={charge} position={[0.026, 0.16, 0]}>
               <mesh>
                 <sphereGeometry args={[0.105, 12, 10]} />

@@ -17,8 +17,9 @@ import { MathUtils } from 'three'
 import { useFrame, type RootState } from '@react-three/fiber'
 import { liveSim, useExplorer } from '@/lib/explorer-store'
 import { unlockAchievement } from '@/lib/achievements'
+import { leAudio } from '@/lib/explorer-audio'
 import { liveBuild } from '@/lib/store/live'
-import type { OctoberRun } from '@/lib/menlo-progress'
+import { MENLO_ROUGH_AT, menloPumpStage, type OctoberRun } from '@/lib/menlo-progress'
 import {
   HEAT_TIME_CONSTANT,
   equilibriumHeat,
@@ -49,8 +50,10 @@ const MAX_FRAME_TIME = 0.5
 export default function SimulationRunner() {
   const uiAcc = useRef(0)
   const vac = useRef(0)
+  const vacPublished = useRef(0)
   const vacAcc = useRef(0)
   const vacIdle = useRef(0)
+  const dropClock = useRef(0)
   const october = useRef<{ phase: OctoberRun; seconds: number }>({ phase: 'idle', seconds: 0 })
   const lastStep = useRef(-1)
   const stepEnter = useRef(0)
@@ -198,24 +201,34 @@ export default function SimulationRunner() {
 
     // Vacuum pump progression (user-driven experiment, 1879/1904)
     if ((!st.buildActive || st.view === 'lab') && !gasLab) {
+      if (vacPublished.current !== st.vacuumLevel) vac.current = vacPublished.current = st.vacuumLevel
       if (st.vacuumRunning && !st.sealed) {
         vacIdle.current = 0
-        const exhausting = st.view === 'lab' && !st.warmingVacuum
-        const ceiling = exhausting ? Math.max(0.9, st.vacuumLevel) : 1
-        vac.current = Math.min(ceiling, vac.current + dt / (st.warmingVacuum ? 15 : 3.5))
+        const { target, rate } = st.view === 'lab' ? menloPumpStage(st.vacuumLevel, st.warmingVacuum) : { target: 1, rate: 1 / 3.5 }
+        vac.current = Math.min(target, vac.current + rate * dt)
+        if (st.view === 'lab' && st.vacuumLevel >= MENLO_ROUGH_AT) {
+          dropClock.current += dt
+          if (dropClock.current >= 0.32) {
+            dropClock.current = 0
+            leAudio.mercuryTick()
+          }
+        }
         vacAcc.current += dt
         if (vacAcc.current > 0.12) {
           vacAcc.current = 0
+          vacPublished.current = vac.current
           st.setVacuumLevel(vac.current)
-          if (vac.current >= ceiling) st.stopVacuum()
+          if (vac.current >= target) st.stopVacuum()
         }
       } else {
+        dropClock.current = 0
         vacIdle.current += dt
         if (st.view === 'lab' && st.menloProgress.unforgiving && !st.sealed && st.vacuumLevel > 0 && vacIdle.current > 5) {
           vac.current = Math.max(0, vac.current - dt * 0.055)
           vacAcc.current += dt
           if (vacAcc.current > 0.12 || vac.current === 0) {
             vacAcc.current = 0
+            vacPublished.current = vac.current
             st.setVacuumLevel(vac.current)
           }
         } else vac.current = st.vacuumLevel

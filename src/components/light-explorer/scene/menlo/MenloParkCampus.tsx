@@ -1,11 +1,14 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { unlockAchievement } from '@/lib/achievements'
+import { leAudio } from '@/lib/explorer-audio'
+import { branchCircuit, MENLO_SUPPLY, MENLO_LAMP_OHMS } from '@/lib/menlo-circuit'
 import { menloNeedsVacuum } from '@/lib/explorer-physics'
 import { useExplorer } from '@/lib/explorer-store'
 import { menloChapterUnlocked } from '@/lib/menlo-progress'
+import { SEPTEMBER_OXIDES, type TrialCandidate } from '@/data/trial-candidates'
 import BuildPanel from '../../ui/BuildPanel'
 import EdisonTourCard from '../../ui/EdisonTourCard'
 import FilamentTrialsCard from '../../ui/FilamentTrialsCard'
@@ -29,8 +32,8 @@ import MenloFloor, { type MenloTarget } from './MenloFloor'
 import { MenloDialog, MenloMap, MenloRecords, StationActions } from './MenloHud'
 import { INSPECT, INSPECT_NAMES, ROOM_NAMES, START, canWalkMenlo, menloWorkSpot, placeAt, stationRoom, workStand, type MenloFocus, type MenloRoom } from './menlo-layout'
 import { MENLO_SCENARIO } from './menlo-scenario'
-import { MenloCampaign, MenloChapterHud } from './MenloCampaign'
-import { menloMission, menloScenario, nextMenloChapter, type CarbonMethod } from './menlo-campaign'
+import { MenloCampaign, MenloChapterHud, MuffleCharge, OxideCharge, ThermalShunt } from './MenloCampaign'
+import { DECEMBER_BAKE, SHUNT_RESULT, menloMission, menloScenario, muffleOutcome, nextMenloChapter, type CarbonMethod, type MuffleWeight } from './menlo-campaign'
 
 const INSPECTIONS = Object.keys(INSPECT) as MenloFocus[]
 const UPSTAIRS_BENCHES = [
@@ -45,7 +48,7 @@ function completeChapter(id: number) {
 }
 
 function handlesGlass(action: Action) {
-  return action.part === 'globe' || action.effect === 'seal' || action.slot === 'assemblyGlobe' ||
+  return action.part === 'globe' || action.part === 'stem' || action.effect === 'seal' || action.slot === 'assemblyGlobe' ||
     ((action.part === 'lamp' || action.part === 'prototype') && action.verb === 'place')
 }
 
@@ -83,24 +86,43 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
   const [chapterId, setChapterId] = useState(() => nextMenloChapter(useExplorer.getState().menloProgress) ?? 6)
   const [carbonMethod, setCarbonMethod] = useState<CarbonMethod>('staged')
   const [attempted, setAttempted] = useState(false)
-  const [brittleFailure, setBrittleFailure] = useState<string | null>(null)
+  const [brittleFailure, setBrittleFailure] = useState<{ description: string; source: string } | null>(null)
+  const [shuntTask, setShuntTask] = useState<Action | null>(null)
+  const [shuntResult, setShuntResult] = useState<keyof typeof SHUNT_RESULT | null>(null)
+  const shuntAccepted = useRef(false)
+  const [oxideIndex, setOxideIndex] = useState(0)
+  const [weight, setWeight] = useState<MuffleWeight | null>(null)
+  const [warped, setWarped] = useState(false)
+  const [sootSample, setSootSample] = useState(false)
+  const [trialCandidate, setTrialCandidate] = useState<TrialCandidate | null>(null)
   const [lampConnected, setLampConnected] = useState(false)
   const [dynamoOn, setDynamoOn] = useState(false)
+  const [circuit, setCircuit] = useState<'series' | 'parallel'>('parallel')
+  const [switches, setSwitches] = useState([true, true, true])
+  const branches = branchCircuit(circuit, switches, dynamoOn ? MENLO_SUPPLY : 0, MENLO_LAMP_OHMS)
   const [dynamoClicks, setDynamoClicks] = useState(0)
+  const [yardPreview, setYardPreview] = useState(false)
+  const [screwGhost, setScrewGhost] = useState(false)
   const [pins, setPins] = useState(false)
   const [exhibit, setExhibit] = useState<MenloProp | null>(null)
   const [failure, setFailure] = useState(0)
   const [watchSet, setWatchSet] = useState(false)
+  const [basketHint, setBasketHint] = useState(0)
   const basketClicks = useRef(0)
   const spentClicks = useRef(0)
   const matchStrike = useRef(-Infinity)
   const glassHandledAt = useRef(-Infinity)
   const title = useRef<HTMLHeadingElement>(null)
+  const modalOpener = useRef<HTMLElement | null>(null)
+  const exhibitOpener = useRef<HTMLElement | null>(null)
+  const trialsButton = useRef<HTMLButtonElement>(null)
+  const benchOpener = useRef<HTMLElement | null>(null)
   const focus = useExplorer((s) => s.menloFocus)
   const tour = useExplorer((s) => s.tourStep)
   const photo = useExplorer((s) => s.photoMode)
   const clean = useExplorer((s) => s.cleanUI)
   const build = useExplorer((s) => s.buildActive)
+  const trialsOpen = useExplorer((s) => s.trialsGameOn)
   const powered = useExplorer((s) => s.powered)
   const pumping = useExplorer((s) => s.vacuumRunning)
   const progress = useExplorer((s) => s.menloProgress)
@@ -111,26 +133,48 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
   const reducedMotion = useReducedMotion() ?? false
   const area = roomArea(room)
   const mapOpen = mapPosition !== null
-  const startWalk = useCallback(() => { leaveStation(); setExhibit(null) }, [])
+  const startWalk = useCallback(() => { leaveStation(); setExhibit(null); setBasketHint(0); setScrewGhost(false) }, [])
   const walking = useCampusControls<MenloTarget>(START, canWalkTo, startWalk)
   const { controls, walkTo, stopWalking, setMessage } = walking
-  const chapter = menloMission(chapterId, carbonMethod)
-  const scenario = menloScenario(chapter)
+  const oxide = SEPTEMBER_OXIDES[oxideIndex]
+  const selectedMission = menloMission(chapterId, carbonMethod)
+  const chapter = chapterId === 2 && shuntResult ? { ...selectedMission, effect: shuntResult, result: `Simulated · ${SHUNT_RESULT[shuntResult]}` }
+    : chapterId === 3 ? { ...selectedMission, result: `${oxide.name}. ${selectedMission.result}` } : selectedMission
+  const scenario = menloScenario(chapter, chapterId === 3 ? oxide.name : undefined)
   const job = useCampusJob({
     scenario, ...walking, spotFor: menloWorkSpot, workplace: placeAt, open: chapterId > 1,
     isAvailable: (action) => {
       if (action.index < 0) return true
       if (brittleFailure || !menloChapterUnlocked(progress, chapterId)) return false
+      if (chapterId === 2 && action.effect === 'light' && !shuntAccepted.current) {
+        modalOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+        stopWalking()
+        setShuntTask(action)
+        return false
+      }
+      if (chapterId === 6 && action.index === DECEMBER_BAKE) {
+        const outcome = muffleOutcome(weight)
+        if (outcome === 'empty') { setMessage('Choose a muffle weight before heating.'); return false }
+        if (outcome === 'warped') {
+          setWarped(true)
+          leAudio.burnout()
+          return false
+        }
+      }
       if (progress.unforgiving && handlesGlass(action) && performance.now() - glassHandledAt.current < 1250) {
-        const seal = action.effect === 'seal'
-        setBrittleFailure(seal ? 'The glass cracked at the tip. The October notebook records two lamps as “Busted by Bohm.”'
-          : 'The globe broke during fitting. Batchelor marked a December specimen “Busted in putting in.”')
+        const glasshouse = action.slot === 'stemJig' || action.slot === 'blower'
+        setBrittleFailure(glasshouse ? {
+          description: 'Simulated · The glass cracked at the Glass House bench. October Nos. 12–13 were recorded as “Busted by Bohm.”', source: 'rutgers-october-glass',
+        } : {
+          description: 'Simulated · The glass broke during handling. Batchelor marked December No. 145 “Busted in putting in.”', source: 'rutgers-december-muffle',
+        })
         return false
       }
       return true
     },
     onActionCompleted: (action) => {
-      if (handlesGlass(action) || action.effect === 'pump' || action.effect === 'dry') glassHandledAt.current = performance.now()
+      if (handlesGlass(action) || action.effect === 'pump' || action.effect === 'dry' || action.effect === 'blow' || action.effect === 'mercury') glassHandledAt.current = performance.now()
+      if (chapterId === 6 && action.index === DECEMBER_BAKE) setWarped(false)
     },
     onCompleted: () => {
       if (chapterId === 4 && carbonMethod !== 'staged') return
@@ -144,12 +188,27 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
   })
 
   useEffect(() => { title.current?.focus({ preventScroll: true }) }, [focus])
+  useEffect(() => {
+    leAudio.dynamoHum(room === 'shop' && dynamoOn)
+    return () => leAudio.dynamoHum(false)
+  }, [room, dynamoOn])
+
+  const rememberModalFocus = () => {
+    modalOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  }
+  const restoreModalFocus = (event: Event) => {
+    event.preventDefault()
+    const opener = modalOpener.current
+    const target = opener?.isConnected && opener !== document.body && !opener.matches(':disabled') ? opener : title.current
+    target?.focus({ preventScroll: true })
+  }
 
   const visit = useCallback((id: MenloFocus, afterVisit?: () => void) => {
     if (useExplorer.getState().menloFocus === id) {
       afterVisit?.()
       return
     }
+    benchOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     walkTo({ ...INSPECT[id], focus: id, afterVisit })
   }, [walkTo])
 
@@ -163,6 +222,7 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
 
   const changeDynamo = (on: boolean) => {
     setDynamoOn(on)
+    if (on) setYardPreview(true)
     const state = useExplorer.getState()
     if (lampConnected && state.menloSpecimen === 'december') state.setPowered(on)
   }
@@ -175,7 +235,7 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
   })
 
   const showCampaign = (open: boolean) => {
-    if (open) { stopWalking(); setExhibit(null) }
+    if (open) { rememberModalFocus(); stopWalking(); setExhibit(null) }
     setCampaignOpen(open)
   }
 
@@ -191,6 +251,11 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
     setCarbonMethod(method)
     setAttempted(true)
     setBrittleFailure(null)
+    shuntAccepted.current = false
+    setShuntResult(null)
+    setWeight(null)
+    setWarped(false)
+    setOxideIndex(0)
     glassHandledAt.current = -Infinity
     const state = useExplorer.getState()
     state.abandonOctoberTest()
@@ -239,8 +304,11 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
   const inspectProp = (id: MenloProp, fromScene = false) => {
     const state = useExplorer.getState()
     if (state.buildActive || state.photoMode || state.tourStep >= 0 || movementBlocked() || job.disabled || campaignOpen || mapOpen || records) return
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const show = () => {
       stopWalking()
+      exhibitOpener.current = opener
+      setBasketHint(0)
       state.selectComponent(null)
       if (state.menloFocus === 'test' || id === 'battery' || id === 'spent' || id === 'watch' || id === 'match' || id === 'galvanometer') state.setActiveTool('none')
       setExhibit(id)
@@ -248,23 +316,72 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
       if (id === 'watch' && useExplorer.getState().menloSpecimen === 'october') setWatchSet(true)
       if (id === 'match' && state.nightMode && !reducedMotion) matchStrike.current = performance.now()
     }
-    if (id === 'basket' && fromScene && ++basketClicks.current < 3) return
+    if (id === 'basket' && fromScene) {
+      leAudio.basketRustle()
+      if (++basketClicks.current < 3) { setBasketHint(basketClicks.current); return }
+      basketClicks.current = 0
+    }
     if (id === 'battery' || id === 'spent' || id === 'match' || id === 'watch' || id === 'galvanometer') visit('test', show)
     else show()
   }
 
+  const closeExhibit = () => {
+    setExhibit(null)
+    const opener = exhibitOpener.current
+    const target = opener?.isConnected && opener !== document.body && opener.getClientRects().length ? opener : title.current
+    target?.focus({ preventScroll: true })
+  }
+
+  const closeTrials = () => {
+    useExplorer.getState().setTrialsGameOn(false)
+    const opener = trialsButton.current ?? title.current
+    opener?.focus({ preventScroll: true })
+  }
+
+  const onSecret = useEffectEvent((event: Event) => {
+    if (job.disabled || movementBlocked() || records || mapOpen || campaignOpen || useExplorer.getState().buildActive) return
+    if (event.type === 'le:menlo-maryann') {
+      setDynamoClicks(3)
+      visit('generator')
+    } else visit('trials', () => inspectProp('basket'))
+  })
+  useEffect(() => {
+    const reveal = (event: Event) => onSecret(event)
+    window.addEventListener('le:menlo-maryann', reveal)
+    window.addEventListener('le:menlo-mackenzie', reveal)
+    return () => {
+      window.removeEventListener('le:menlo-maryann', reveal)
+      window.removeEventListener('le:menlo-mackenzie', reveal)
+    }
+  }, [])
+
   useCampusKeys({
     controls,
-    blocked: () => records || mapOpen || campaignOpen || movementBlocked() || Boolean(document.querySelector('[role="dialog"][data-state="open"]')),
+    blocked: () => records || mapOpen || campaignOpen || Boolean(shuntTask) || movementBlocked(),
     beforeMove: () => {
       leaveStation()
       setExhibit(null)
       setMessage('')
     },
     onEscape: () => {
-      if (exhibit) { setExhibit(null); return }
+      const details = document.activeElement?.closest('details[open]')
+      if (details) { details.removeAttribute('open'); details.querySelector('summary')?.focus(); return }
+      if (exhibit) { closeExhibit(); return }
       const state = useExplorer.getState()
-      if (!state.selectedId && !state.isolatedId) leaveStation()
+      if (state.trialsGameOn) { closeTrials(); return }
+      if (state.buildActive) { state.stopBuild(); requestAnimationFrame(() => document.getElementById('menlo-build-preview')?.focus()); return }
+      if (!state.selectedId && !state.isolatedId) {
+        const toolOpen = state.menloFocus === 'test' && state.activeTool !== 'none'
+        if (toolOpen) {
+          state.setActiveTool('none')
+          const opener = document.getElementById(`menlo-${state.activeTool}-tool`) ?? title.current
+          opener?.focus({ preventScroll: true })
+          return
+        }
+        leaveStation()
+        const opener = benchOpener.current
+        requestAnimationFrame(() => { if (opener?.isConnected && opener.getClientRects().length) opener.focus({ preventScroll: true }) })
+      }
     },
     onInteract: () => {
       const state = useExplorer.getState()
@@ -279,12 +396,16 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
   })
 
   const showRecords = (open: boolean) => {
-    if (open) stopWalking()
+    if (open) { rememberModalFocus(); stopWalking() }
     setRecords(open)
   }
   const showMap = (open: boolean) => {
-    if (open) stopWalking()
+    if (open) { rememberModalFocus(); stopWalking() }
     setMapPosition(open ? { ...controls.current.position } : null)
+  }
+  const toggleScrewGhost = () => {
+    setScrewGhost(!screwGhost)
+    useExplorer.getState().setFocus(null)
   }
   const chapterComplete = job.done && !octoberPending && progress.completed.includes(chapterId) && (chapterId !== 4 || carbonMethod === 'staged')
   const nextChapterButton = chapterComplete && nextChapter !== undefined && (
@@ -293,6 +414,8 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
   const chapterActions = <>
     {nextChapterButton}
     {octoberPending && <button type="button" className={STATUS_BUTTON} onClick={() => visit('test')}>Replay the October test</button>}
+    {chapterId === 2 && <button type="button" className={STATUS_BUTTON} onClick={() => startChapter(2, carbonMethod, true)}>Try another contact gap</button>}
+    {chapterId === 3 && <button type="button" className={STATUS_BUTTON} onClick={() => startChapter(3, carbonMethod, true)}>Try another oxide</button>}
     {chapterId === 6 && <><button type="button" className={STATUS_BUTTON} onClick={() => inspectTestLamp('december')}>Inspect your lamp</button>
       <button type="button" className={STATUS_BUTTON} onClick={connectLamp}>Connect your lamp to the dynamo</button></>}
     {chapterId === 4 && <button type="button" className={STATUS_BUTTON} onClick={() => startChapter(4, carbonMethod === 'staged' ? 'rapid' : 'staged', true)}>
@@ -304,35 +427,47 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
   return (
     <CampusCanvas place={place} date={date} onRendererError={onRendererError} scene={
       <MenloFloor job={job} scenario={scenario} prototypeEffect={chapter.effect} rapidBake={chapterId === 4 && carbonMethod === 'rapid'} controls={controls} reducedMotion={reducedMotion} room={room}
-        blocked={mapOpen || records || campaignOpen} onRoom={onRoom} onVisit={visit} onArrive={arrive} walk={walkTo}
-        onBench={selectBench} onTongs={() => job.handleTongs(area)} dynamoOn={dynamoOn} onGenerator={inspectGenerator}
-        pins={pins && !clean} onProp={(id) => inspectProp(id, true)} watchSet={watchSet} matchStrike={matchStrike} />
+        blocked={mapOpen || records || campaignOpen || Boolean(shuntTask)} onRoom={onRoom} onVisit={visit} onArrive={arrive} walk={walkTo}
+        onBench={selectBench} onTongs={() => job.handleTongs(area)} dynamoOn={dynamoOn} rackAmps={branches.lamps} onGenerator={inspectGenerator}
+        pins={pins && !clean} onProp={(id) => inspectProp(id, true)} watchSet={watchSet} matchStrike={matchStrike}
+        screwGhost={screwGhost} trialCandidate={trialCandidate} sootSample={sootSample} oxideColor={chapterId === 3 ? oxide.color : undefined}
+        december={chapterId === 6 && job.guided} weight={weight} warped={warped} />
     }>
       <Hud onMap={() => showMap(true)} onReadHistory={() => { stopWalking(); onOpenTextGuide() }} busy={job.disabled} />
       {focus === 'test' && tour < 0 && <>
         <ModeBar onWalk={leaveStation} fittedJob={fittedJob} />
-        <Inspector />
+        <Inspector screwGhost={screwGhost} onScrewGhost={toggleScrewGhost} />
       </>}
-      {build && !clean && <BuildPanel />}
-      {focus && !clean && <StationActions focus={focus} onWalk={leaveStation} openRecords={() => showRecords(true)} />}
+      {build && !clean && <BuildPanel badge={menloChapterUnlocked(progress, 6) ? 'historical sequence' : 'December lamp preview'} />}
+      {focus && !clean && <StationActions focus={focus} onWalk={leaveStation} openRecords={() => showRecords(true)}
+        trialsButton={trialsButton} trialsOpen={trialsOpen} onTrials={() => trialsOpen ? closeTrials() : useExplorer.getState().setTrialsGameOn(true)} />}
       {focus === 'generator' && !clean && tour < 0 && <DynamoCard on={dynamoOn} toggle={() => changeDynamo(!dynamoOn)} lampConnected={lampConnected}
-        nickname={dynamoClicks >= 3} showYard={() => walkTo(START)} />}
-      {exhibit && !clean && tour < 0 && <MenloPropCard exhibit={exhibit} failure={failure} close={() => setExhibit(null)}
+        nickname={dynamoClicks >= 3} showYard={() => { setYardPreview(true); walkTo(START) }} mode={circuit} switches={switches} branches={branches}
+        setMode={setCircuit} toggleBranch={(index) => setSwitches((previous) => previous.map((value, i) => i === index ? !value : value))} />}
+      {exhibit && !clean && tour < 0 && <MenloPropCard exhibit={exhibit} failure={failure} close={closeExhibit}
+        sootSample={sootSample} onSootSample={() => { leAudio.basketRustle(); setSootSample(true) }} onTakeToTrials={() => visit('trials')}
         nextFailure={() => { spentClicks.current = failure + 2; setFailure((failure + 1) % FAILURE_NOTES.length) }} />}
       <PowerPanel onVacuum={() => visit('vacuum')} />
       <VacuumPanel onTestLamp={() => inspectTestLamp()} />
-      <HistoryBar /><EdisonTourCard /><FilamentTrialsCard />
-      <MenloDialog kind="map" open={mapOpen} onOpenChange={showMap}>
+      <HistoryBar screwGhost={screwGhost} onScrewGhost={toggleScrewGhost} /><EdisonTourCard />
+      <FilamentTrialsCard onCandidate={setTrialCandidate} sootSample={sootSample} onClose={closeTrials} covered={Boolean(exhibit)} />
+      <MenloDialog kind="map" open={mapOpen} onOpenChange={showMap} restoreFocus={restoreModalFocus}>
         {mapPosition && <MenloMap room={room} position={mapPosition} navigate={walkTo} focus={visit} onClose={() => showMap(false)} />}
       </MenloDialog>
-      <MenloDialog kind="records" open={records} onOpenChange={showRecords}>
+      <MenloDialog kind="records" open={records} onOpenChange={showRecords} restoreFocus={restoreModalFocus}>
         <MenloRecords room={room} scenario={MENLO_SCENARIO} />
       </MenloDialog>
       {campaignOpen && <MenloCampaign open={campaignOpen} onOpenChange={showCampaign} progress={progress} current={chapterId} currentMethod={carbonMethod}
-        canResume={attempted && (!job.done || octoberPending)} onStart={startChapter} update={(patch) => {
+        canResume={attempted && (!job.done || octoberPending)} onStart={startChapter} restoreFocus={restoreModalFocus} update={(patch) => {
           useExplorer.getState().updateMenloProgress(patch)
           if (job.guided && !menloChapterUnlocked(useExplorer.getState().menloProgress, chapterId)) job.toggleJob()
         }} />}
+      {shuntTask && <ThermalShunt onClose={() => setShuntTask(null)} restoreFocus={restoreModalFocus} onApply={(result) => {
+        shuntAccepted.current = true
+        setShuntResult(result)
+        setShuntTask(null)
+        job.operate(shuntTask)
+      }} />}
       {!(clean || photo || tour >= 0) && <>
         <CampusHeader scenario={job.guided ? scenario : MENLO_SCENARIO} title={focus ? INSPECT_NAMES[focus] : ROOM_NAMES[room]} titleRef={title}
           position="z-30 top-20 has-[details[open]]:z-[45] max-[360px]:top-27 sm:top-19 lg:top-12" compact>
@@ -343,6 +478,8 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
               <button type="button" className={STATUS_BUTTON} disabled={job.disabled} onClick={() => startChapter(resumeChapter, 'staged')}>Continue campaign</button>
             )}
             <button type="button" className={STATUS_BUTTON} onClick={() => showRecords(true)}>Campus records</button>
+            {room === 'yard' && (yardPreview || dynamoOn || lampConnected || fittedJob) && <button type="button" className={`${STATUS_BUTTON} aria-pressed:bg-[#634722]`} aria-pressed={dynamoOn}
+              onClick={() => changeDynamo(!dynamoOn)}>Campus lights</button>}
           </>}
           {!build && UPSTAIRS_BENCHES.some(([id]) => id === focus) && (
             <nav aria-label="Upstairs benches" className="flex flex-wrap gap-1.5">
@@ -368,13 +505,19 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
           </>}
           {room === 'glass' && !focus && <button type="button" className={STATUS_BUTTON} onClick={() => inspectProp('glass')}>Glassblowing records</button>}
           {room === 'carbon' && (!focus || focus === 'carbon') && <button type="button" className={STATUS_BUTTON} onClick={() => inspectProp('soot')}>Soot collection jars</button>}
-          {focus === 'trials' && <button type="button" className={STATUS_BUTTON} onClick={() => inspectProp('basket')}>Trial basket</button>}
+          {focus === 'trials' && <>
+            <button type="button" className={STATUS_BUTTON} onClick={() => inspectProp('basket')}>Trial basket</button>
+            {basketHint > 0 && <span role="status" className="text-xs text-[#ffdfab]">A rustle. {basketHint === 1 ? 'Look a little closer.' : 'One more look.'}</span>}
+          </>}
           {(powered || pumping) && <span role="status" className="self-center rounded-md bg-[#292219]/90 px-2 py-1 text-xs text-[#ffe1af]">
             {[powered ? 'Test lamp on' : '', pumping ? 'Pump running' : ''].filter(Boolean).join(' · ')}
           </span>}
         </CampusHeader>
         {!focus && (job.guided && (chapterId > 1 || job.done || brittleFailure)
           ? <MenloChapterHud chapter={chapter} job={job} brittleFailure={brittleFailure} testing={octoberPending}
+            setup={chapterId === 3 ? <OxideCharge index={oxideIndex} change={setOxideIndex} disabled={job.disabled || !job.shift.inventory.oxidePaste}
+            /> : chapterId === 6 && (job.available.some((task) => task.index === DECEMBER_BAKE) || job.animation?.index === DECEMBER_BAKE) ?
+              <MuffleCharge weight={weight} change={setWeight} warped={warped} disabled={job.disabled} /> : undefined}
             carbonMethod={carbonMethod} onBakeMethod={chapterId === 4 && job.shift.index === 1 && !job.carried ? (method) => {
               if (controls.current.busy) return
               stopWalking()

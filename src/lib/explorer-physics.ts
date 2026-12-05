@@ -154,7 +154,7 @@ export function equilibriumHeat(voltage: number, spec = active): number {
 
   let lo = 0
   let hi = 2.4
-  // heatIn is decreasing in t, heatOut increasing → single crossing.
+  // Radiated power grows faster than electrical power over the modeled range.
   for (let i = 0; i < 40; i++) {
     const mid = (lo + hi) / 2
     if (heatIn(mid) > heatOut(mid)) lo = mid

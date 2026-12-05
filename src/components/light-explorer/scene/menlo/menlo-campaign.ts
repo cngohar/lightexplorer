@@ -6,6 +6,24 @@ import { MENLO_SCENARIO } from './menlo-scenario'
 
 export type CarbonMethod = 'staged' | 'rapid' | 'paper-core' | 'clay'
 export const CARBON_TEST_DEFLECTION = 43
+export const MUFFLE_WEIGHTS = [0, 126, 250, 400] as const
+export type MuffleWeight = (typeof MUFFLE_WEIGHTS)[number]
+export const muffleOutcome = (weight: MuffleWeight | null) => weight === null ? 'empty' : weight === 0 ? 'warped' : 'sound'
+export const DECEMBER_BAKE = 9
+export const DECEMBER_THIN_GLASS = 29
+export const DECEMBER_SPRENGEL = 30
+
+export function shuntEffect(gap: number, voltage: number) {
+  if (gap < (voltage >= 110 ? 37 : 23)) return 'chatter'
+  if (gap > (voltage >= 135 ? 64 : 79)) return 'shunt-melt'
+  return 'regulator'
+}
+
+export const SHUNT_RESULT = {
+  chatter: 'The close-set contact shunted the current too soon. The arm chattered and the light went out.',
+  'shunt-melt': 'The wide gap delayed contact. Current stayed in the spiral until it sagged and melted.',
+  regulator: 'The spiral glowed briefly. The arm diverted current, then reopened as it cooled. Thermal lag ended the steady glow.',
+}
 type MenloMission = {
   id: number
   title: string
@@ -47,7 +65,7 @@ function regulatedOrders(oxide: boolean): Order[] {
     work('Exhaust', 'pumpCradle', 'pump', 'Exhaust the early globe', 'Operated with a simulated early pump.', [mount + 1]),
     work('Exhaust', 'pumpCradle', 'seal', 'Close the exhaust tip', 'Trap the available vacuum.', [mount + 2]),
     move('Test circuit', 'prototype', 'testHolder', 'Fit the regulated burner in the test stand', [mount + 3]),
-    work('Test circuit', 'testSwitch', 'light', 'Test the regulated burner',
+    work('Test circuit', 'testSwitch', 'light', oxide ? 'Test the oxide-coated burner' : 'Calibrate the thermal shunt',
       'Observe the burner as the current rises and the shunt responds.', [mount - 2, mount - 1, mount + 4]),
   )
   return orders
@@ -102,13 +120,16 @@ const cottonOrders = [
 
 // The December work orders already define the model, tool paths and stock.
 const decemberAfter: Record<number, number[]> = {
-  3: [0, 1, 2], 5: [4], 7: [6], 9: [8], 15: [10, 11, 12, 13, 14],
+  3: [0, 1, 2], 5: [4], 7: [6], 9: [8], 10: [DECEMBER_THIN_GLASS], 15: [10, 11, 12, 13, 14],
   17: [16], 18: [28], 19: [18], 22: [19, 20, 21], 23: [22], 24: [22, 23],
   27: [24, 25, 26],
 }
+const decemberRough = work('Vacuum & seal', 'pumpCradle', 'pump', 'Rough out the air with the Geissler pump', 'The percentages are simulated. Start by removing most of the air.', [16])
 const decemberOrders = [
-  ...ORDERS.map((order, i) => ({ ...order, after: decemberAfter[i] })),
-  work('Vacuum & seal', 'pumpCradle', 'dry', 'Warm and degas the December lamp', 'Pump while warming the burner to release residual gases.', [17]),
+  ...ORDERS.map((order, i) => i === 17 ? decemberRough : { ...order, after: decemberAfter[i] }),
+  work('Vacuum & seal', 'pumpCradle', 'dry', 'Warm and degas the December lamp', 'Pump while warming the burner to release residual gases.', [DECEMBER_SPRENGEL]),
+  work('Lead-in wires', 'stemJig', 'blow', 'Blow the inside glass thinner', 'Böhm blew thinner inside glass for lamps 137–140. The shape and hand motions shown here are an interpretive reconstruction.', [3]),
+  work('Vacuum & seal', 'pumpCradle', 'mercury', 'Exhaust with the Sprengel fall-tubes', 'Falling mercury carries away traces of air. The exact pump for this specimen is uncertain.', [17]),
 ]
 
 export const MENLO_MISSIONS: MenloMission[] = [
@@ -132,7 +153,7 @@ export const MENLO_MISSIONS: MenloMission[] = [
     id: 2, title: 'Thermal Regulator', date: 'October 1878–April 1879',
     brief: 'Can a mechanical shunt protect the platinum-iridium spiral? Fit the arm, an early glass globe and pump, then close the test circuit.',
     result: 'The arm shunted current as it heated, then opened again as it cooled. The simulated lamp flickers and overheats as the mechanism lags behind the hot spiral.',
-    sources: ['us-214636', 'rutgers-platinum-filament', 'us-227229'], effect: 'regulator',
+    sources: ['us-214636', 'us-214637', 'rutgers-platinum-filament', 'us-227229'], effect: 'regulator',
     initial: initial({ platinumIridium: 'paper', regulator: 'plateA', globe: 'blower', ...testLeads }),
     orders: regulatedOrders(false),
   },
@@ -140,7 +161,7 @@ export const MENLO_MISSIONS: MenloMission[] = [
     id: 3, title: 'Oxide Burner', date: 'December 1878–September 1879',
     brief: 'Can a refractory charge protect the burner at a brighter test setting? Collect the platinum-iridium burner, oxide charge, regulator and globe.',
     result: 'The simulated burner glows briefly before its brittle refractory coating cracks and flakes. Edison’s patent describes refractory oxides and finely divided platinum or iridium.',
-    sources: ['us-219628', 'rutgers-reel-33'], effect: 'flake',
+    sources: ['us-219628', 'rutgers-september-oxides'], effect: 'flake',
     initial: initial({ platinumIridium: 'paper', regulator: 'plateA', oxidePaste: 'binder', globe: 'blower', ...testLeads }),
     orders: regulatedOrders(true),
   },
@@ -160,8 +181,8 @@ export const MENLO_MISSIONS: MenloMission[] = [
   },
   {
     id: 6, title: 'December 31 Demonstration', date: '31 December 1879',
-    brief: 'Build a Bristol-board horseshoe, carbonize it between cards and seal it in a thin blown globe. Fit the bound neck contacts into the wooden holder and connect the lamp to the demonstration system.',
-    result: MENLO_SCENARIO.result, sources: ['us-223898', 'rutgers-reel-33', 'si-nmah-995925', 'si-nmah-705033'],
+    brief: 'Carbonize a Bristol-board horseshoe between weighted cards and work the inside glass thinner. Exhaust and seal the lamp, then fit the bound contacts into the wooden holder.',
+    result: MENLO_SCENARIO.result, sources: ['us-223898', 'rutgers-december-muffle', 'si-nmah-995925', 'si-nmah-705033'],
     initial: NEW_SHIFT, orders: decemberOrders,
   },
 ]
@@ -176,9 +197,10 @@ export function menloMission(id: number, carbon: CarbonMethod): MenloMission {
   return { ...mission, result: CARBON_RESULTS[carbon], orders: carbonOrders(carbon), effect: 'soot' }
 }
 
-export function menloScenario(mission: MenloMission) {
+export function menloScenario(mission: MenloMission, oxideName?: string) {
   return {
     ...MENLO_SCENARIO, date: mission.date, orders: mission.orders, initial: mission.initial, finish: mission.title,
     result: mission.result, artifact: getSources(mission.sources)[0].url,
+    names: oxideName ? { ...MENLO_SCENARIO.names, oxidePaste: `${oxideName} charge` } : MENLO_SCENARIO.names,
   }
 }

@@ -13,7 +13,7 @@ import { useExplorer } from '@/lib/explorer-store'
 import { menloMaterialLock } from '@/lib/menlo-progress'
 import LampBaseComparison from './LampBaseComparison'
 
-export default function HistoryBar() {
+export default function HistoryBar({ screwGhost, onScrewGhost }: { screwGhost: boolean; onScrewGhost: () => void }) {
   const activeTool = useExplorer((s) => s.activeTool)
   const historyIndex = useExplorer((s) => s.historyIndex)
   const setHistoryIndex = useExplorer((s) => s.setHistoryIndex)
@@ -34,7 +34,7 @@ export default function HistoryBar() {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: 'easeOut' }}
-      className="pointer-events-auto fixed inset-x-3 bottom-[8.35rem] max-h-[55dvh] overflow-y-auto z-40 rounded-2xl border border-[#d8c9a8] bg-[#fffdf6]/95 p-4 shadow-xl backdrop-blur sm:inset-x-auto sm:left-3 sm:w-[340px]"
+      className="pointer-events-auto fixed inset-x-3 bottom-[8.35rem] max-[370px]:bottom-[9.65rem] max-h-[48dvh] overflow-y-auto z-40 rounded-2xl border border-[#d8c9a8] bg-[#fffdf6]/95 p-4 shadow-xl backdrop-blur sm:inset-x-auto sm:left-3 sm:w-[340px]"
     >
       <div className="flex items-center justify-between">
         <h3 className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#5a4a35]">
@@ -104,7 +104,7 @@ export default function HistoryBar() {
           {specimen && station === 'test' && (specimen === 'december' && decemberLock
             ? <p className="mt-2 text-xs font-semibold text-[#624322]">{decemberLock}</p>
             : <button type="button" className="mt-2 min-h-8 rounded border border-[#d6bf94] px-2 text-xs font-semibold text-[#624322]" onClick={() => loadSpecimen(specimen)}>Load this specimen</button>)}
-          {ev.id === 'y1881' && <LampBaseComparison />}
+          {ev.id === 'y1881' && <LampBaseComparison screwGhost={screwGhost} onToggle={station === 'test' ? onScrewGhost : undefined} />}
         </article>
       )}
 

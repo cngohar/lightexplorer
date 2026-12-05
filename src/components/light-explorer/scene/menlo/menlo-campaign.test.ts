@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { TRIAL_CANDIDATES } from '../../../../data/trial-candidates'
+import { SEPTEMBER_OXIDES, TRIAL_CANDIDATES } from '../../../../data/trial-candidates'
+import { getSources } from '../../../../data/sources'
 import { branchCircuit } from '../../../../lib/menlo-circuit'
 import { menloChapterUnlocked, menloMaterialLock } from '../../../../lib/menlo-progress'
 import { finishAction, nextAction, openActions } from '../edison/factory-work'
-import { CARBON_TEST_DEFLECTION, MENLO_MISSIONS, menloMission, nextMenloChapter } from './menlo-campaign'
+import { CARBON_TEST_DEFLECTION, DECEMBER_BAKE, DECEMBER_SPRENGEL, DECEMBER_THIN_GLASS, MENLO_MISSIONS, MUFFLE_WEIGHTS, menloMission, menloScenario, muffleOutcome, nextMenloChapter, shuntEffect } from './menlo-campaign'
 import { START, canWalkMenlo, menloWorkSpot, routeMenlo, segmentWalk } from './menlo-layout'
 
 test('all guided and open recipes have reachable tasks and finish when allowed tasks are taken out of order', () => {
@@ -90,4 +91,31 @@ test('an open switch stops the series string and only its own parallel branch', 
   assert.deepEqual(branchCircuit('series', [true, false, true], 120, 120), { lamps: [0, 0, 0], total: 0, watts: 0 })
   assert.deepEqual(branchCircuit('parallel', [true, false, true], 120, 120), { lamps: [1, 0, 1], total: 2, watts: 240 })
   assert.equal(branchCircuit('series', [true, true, true], 120, 120).total, 1 / 3)
+})
+
+test('September screening uses the same seven source-linked coats in both entries', () => {
+  const oxides = TRIAL_CANDIDATES.filter(({ profile }) => profile === 'oxide')
+  assert.deepEqual(oxides.map(({ id }) => id), SEPTEMBER_OXIDES.map(({ id }) => id))
+  assert.ok(oxides.every(({ benchmarkNote, sourceRefs }) => /No historical burn time/.test(benchmarkNote) && getSources(sourceRefs).length === 2))
+  const scenario = menloScenario(menloMission(3, 'staged'), 'Chromium oxide')
+  assert.equal(openActions(scenario.initial, scenario.orders, scenario.names).find(({ part }) => part === 'oxidePaste')?.label, 'Pick up chromium oxide charge')
+})
+
+test('the shunt setting changes the outcome as voltage rises', () => {
+  assert.equal(shuntEffect(76, 85), 'regulator')
+  assert.equal(shuntEffect(76, 135), 'shunt-melt')
+  assert.equal(shuntEffect(30, 135), 'chatter')
+  assert.equal(shuntEffect(52, 135), 'regulator')
+})
+
+test('December requires the weighted bake, thin glass and both pump stages before sealing', () => {
+  assert.deepEqual([muffleOutcome(null), ...MUFFLE_WEIGHTS.map(muffleOutcome)], ['empty', 'warped', 'sound', 'sound', 'sound'])
+  const { orders } = menloMission(6, 'staged')
+  assert.deepEqual(orders[15].after, [10, 11, 12, 13, 14])
+  const bake = orders[DECEMBER_BAKE]
+  assert.ok(bake.kind === 'work' && bake.output?.carbon === 'carbonOven')
+  assert.deepEqual(orders[10].after, [DECEMBER_THIN_GLASS])
+  assert.deepEqual(orders[DECEMBER_SPRENGEL].after, [17])
+  assert.deepEqual(orders[28].after, [DECEMBER_SPRENGEL])
+  assert.deepEqual(orders[18].after, [28])
 })

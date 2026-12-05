@@ -12,8 +12,7 @@
  * - One shared AudioContext + master gain (~0.5) → destination. Muting ramps
  *   the master gain smoothly (no clicks).
  * - Per-play nodes are always stopped and disconnected (onended cleanup) —
- *   no leaks. The vacuum pump is the only looping voice; `pumpStop` fades it
- *   out and disconnects, and `pumpStart` never stacks a second loop.
+ *   no leaks. The vacuum pump and dynamo each use one fading loop.
  */
 
 type AudioContextCtor = new () => AudioContext
@@ -36,6 +35,7 @@ let ctx: AudioContext | null = null
 let master: GainNode | null = null
 let muted = false
 let pump: PumpVoice | null = null
+let dynamo: { oscillator: OscillatorNode; gain: GainNode } | null = null
 let whiteNoise: AudioBuffer | null = null
 let brownNoise: AudioBuffer | null = null
 
@@ -313,6 +313,47 @@ export const leAudio = {
     } catch {
       /* audio is best-effort */
     }
+  },
+
+  mercuryTick(): void {
+    try {
+      const g = graph()
+      if (!g || muted || g.c.state !== 'running') return
+      noiseBurst(g.c, g.m, g.c.currentTime, { freq: 590, q: 6, peak: 0.19, decay: 0.038, dur: 0.05 })
+    } catch { /* audio is best-effort */ }
+  },
+
+  dynamoHum(running: boolean): void {
+    try {
+      const g = graph()
+      if (!g) return
+      const now = g.c.currentTime
+      if (!running && dynamo) {
+        const { oscillator, gain } = dynamo
+        dynamo = null
+        gain.gain.setTargetAtTime(SILENCE, now, 0.05)
+        oscillator.stop(now + 0.25)
+        cleanupOnEnd([oscillator], [gain])
+      } else if (running && !dynamo) {
+        const oscillator = g.c.createOscillator()
+        const gain = g.c.createGain()
+        oscillator.type = 'sine'
+        oscillator.frequency.value = 94
+        gain.gain.value = SILENCE
+        oscillator.connect(gain).connect(g.m)
+        oscillator.start(now)
+        gain.gain.setTargetAtTime(0.038, now, 0.16)
+        dynamo = { oscillator, gain }
+      }
+    } catch { /* audio is best-effort */ }
+  },
+
+  basketRustle(): void {
+    try {
+      const g = graph()
+      if (!g || muted || !ready(g.c)) return
+      noiseBurst(g.c, g.m, g.c.currentTime, { freq: 1550, q: 0.8, peak: 0.16, decay: 0.12, dur: 0.14 })
+    } catch { /* audio is best-effort */ }
   },
 
   /**

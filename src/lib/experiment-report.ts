@@ -6,6 +6,10 @@
 
 import { currentAt, powerAt, resistanceAt, kelvinAt, filamentHeatPercent, NOMINAL_VOLTAGE } from '@/lib/explorer-physics'
 import { filamentDef } from '@/data/filament-materials'
+import { DECEMBER_NTC_OHMS, TRIAL_CANDIDATES } from '@/data/trial-candidates'
+import { getSources } from '@/data/sources'
+import { MENLO_MISSIONS, CARBON_TEST_DEFLECTION } from '@/components/light-explorer/scene/menlo/menlo-campaign'
+import { formatBurnHours, loadTrialsRecord } from '@/lib/filament-trials'
 import { liveSim, useExplorer } from '@/lib/explorer-store'
 
 export function buildExperimentReport(): string {
@@ -19,6 +23,23 @@ export function buildExperimentReport(): string {
   const heatPct = Math.round(filamentHeatPercent(liveSim.heat))
   const stressPct = Math.round(liveSim.stress * 100)
   const coldStart = NOMINAL_VOLTAGE / mat.spec.rCold
+  const trials = loadTrialsRecord()
+  const campaign = MENLO_MISSIONS.filter(({ id }) => st.menloProgress.completed.includes(id))
+  const completed = campaign.map(({ id, title }) => `  Chapter ${id} · ${title}`)
+  const evidence = [
+    ...(st.menloProgress.completed.includes(4) ? [`  21 Oct · Nine Condit & Hanson cells gave a ${CARBON_TEST_DEFLECTION}° galvanometer deflection.`, `    ${getSources(['rutgers-batchelor-1830'])[0].url}`] : []),
+    ...(st.menloProgress.completed.includes(5) ? ['  22 Oct · 18 cells, roughly ½ candle for 13½ h. Recorded resistance 113 Ω → ≈140 Ω.', `    ${getSources(['rutgers-batchelor-1831'])[0].url}`] : []),
+    ...(st.menloProgress.completed.includes(6) ? [`  8 Dec · Nos. 141–142 measured ${DECEMBER_NTC_OHMS.map((pair) => `${pair.join(' → ')} Ω`).join(' and ')} before and after heating.`, `    ${getSources(['rutgers-december-muffle'])[0].url}`] : []),
+  ]
+  const candidateResults = TRIAL_CANDIDATES.flatMap((candidate) => {
+    const entry = trials.byMaterial[candidate.id]
+    if (!entry) return []
+    const setup = entry.voltage !== null ? `${entry.voltage} V · ${formatBurnHours(entry.hours)}` : entry.hours > 0 ? formatBurnHours(entry.hours) : 'Screened before electrical test'
+    const outcome = [entry.grade, entry.failureReason].filter(Boolean).join(' · ').replace(/\s+/g, ' ')
+    const sourceNotes = candidate.profile && candidate.profile !== 'oxide' ? [`    [HISTORICAL] ${candidate.benchmarkNote}`] : []
+    return [`  ${candidate.name} · ${candidate.year}`, `    [SIMULATED] ${setup}${outcome ? ` · ${outcome}` : ''}`,
+      ...sourceNotes, ...getSources(candidate.sourceRefs).map((source) => `    ${source.title} · ${source.url}`)]
+  })
 
   const lines: string[] = [
     'LIGHT EXPLORER — EXPERIMENT REPORT',
@@ -43,6 +64,14 @@ export function buildExperimentReport(): string {
     `  Current: ${i.toFixed(3)} A · Power: ${p.toFixed(1)} W · Resistance: ${r.toFixed(0)} Ω`,
     `  Filament heat: ${heatPct}% · Filament stress: ${stressPct}%`,
     `  Light color: ≈${Math.round(kelvin / 10) * 10} K (blackbody approximation)`,
+    '',
+    'MENLO PARK CAMPAIGN & TRIALS SUMMARY',
+    `  Campaign progress: ${completed.length} of ${MENLO_MISSIONS.length} chapters completed`,
+    ...completed,
+    ...(evidence.length ? ['', '  RECORDED BENCHMARKS [HISTORICAL]', ...evidence] : []),
+    '',
+    `  TRIALS LOGBOOK · ${trials.testsRun} electrical tests · ${trials.burnouts} burnouts [SIMULATED]`,
+    ...(candidateResults.length ? candidateResults : ['  No screening results recorded yet.']),
     '',
     'NOTES',
     '  V = I × R · P = V × I. The physics is a deterministic educational',
