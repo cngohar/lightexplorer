@@ -45,8 +45,8 @@ export function practiceAt(area: CampusArea, practices = PRACTICES, stations: Ca
   return practices.filter(({ action }) => stations[SLOTS[action.slot].station].building === area)
 }
 
-export function demoFor(action: Action | null, practices = PRACTICES, toolTrial = TONGS_TRIAL) {
-  return action?.index === -1 ? (action === toolTrial.action ? toolTrial : practices.find((demo) => demo.action === action)) : undefined
+export function demoFor(action: Action | null, practices = PRACTICES, toolTrial: Practice | null = TONGS_TRIAL) {
+  return action?.index === -1 ? (action === toolTrial?.action ? toolTrial : practices.find((demo) => demo.action === action)) : undefined
 }
 
 export function tongsAction(slot: TongsSlot, take: boolean, toolName = 'glassworking tongs'): Action {

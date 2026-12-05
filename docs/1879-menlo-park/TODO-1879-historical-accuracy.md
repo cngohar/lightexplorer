@@ -34,7 +34,7 @@ Likely code locations: `README.md` and `src/data/trial-candidates.ts`.
 ### 3. Decide how to represent the Menlo Park site
 
 - [x] Use the later composite for the broad campus layout and label reconstructed positions in the Campus Records.
-- [x] See the source-annotated campus plans in `docs/menlo-park-1879-layout.md` and the claim-level sources in the Campus Records.
+- [x] See the source-annotated campus plans in `menlo-park-1879-layout.md` and the claim-level sources in the Campus Records.
 - [x] Keep furnace, bench, and instrument positions labeled as gameplay adaptations; the scene makes no claim about exact historical coordinates.
 - [x] Keep the distinction between the original laboratory's earlier internal machine shop and the later separate machine-shop building.
 - [x] Do not treat Henry Ford's Menlo Park reconstruction as a single-period 1879 plan; The Henry Ford notes that it combines arrangements from different periods.

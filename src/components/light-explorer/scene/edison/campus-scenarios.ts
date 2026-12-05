@@ -3,31 +3,35 @@ import { getSources } from '@/data/sources'
 import { FLUORESCENT_SOURCES } from '@/data/fluorescent-era'
 import { HALOGEN_SOURCES } from '@/data/halogen-era'
 import { BUILDINGS, type CampusBuildings } from './campus-layout'
-import { PRACTICES, TONGS_TRIAL, type CampusStations, type Practice } from './campus-work'
-import { NEW_SHIFT, ORDERS, PARTS, STATIONS, type Effect, type Inventory, type Order, type PartId, type Shift, type SlotId } from './factory-work'
+import { TONGS_TRIAL, type CampusStations, type Practice } from './campus-work'
+import { PARTS, STATIONS, type Effect, type Inventory, type Order, type PartId, type Shift, type SlotId } from './factory-work'
 
-export type CampusScenario = {
+export type CampusJobScenario = {
   era: EraId
   year: number
   place: string
   date: string
-  yard: string
   finish: string
   result: string
-  upstairs: boolean
-  buildings: CampusBuildings
-  mapLabels: Record<keyof CampusBuildings, string>
   stations: CampusStations
   names: Record<PartId, string>
   toolName: string
-  toolTrial: Practice
+  toolTrial: Practice | null
   practices: Practice[]
   orders: Order[]
   initial: Shift
+  artifact: string
+}
+
+export type CampusScenario = CampusJobScenario & {
+  yard: string
+  upstairs: boolean
+  buildings: CampusBuildings
+  mapLabels: Record<keyof CampusBuildings, string>
+  toolTrial: Practice
   notebook: string
   notes: string[]
   sources: [label: string, href: string][]
-  artifact: string
 }
 
 const move = (phase: string, part: PartId, destination: SlotId, placement: string): Order =>
@@ -81,9 +85,9 @@ function practice(order: Order, note: string, input?: PartId, output?: PartId): 
 function modern(era: 'tungsten' | 'langmuir' | 'incandescent-era'): CampusScenario {
   const gas = era !== 'tungsten'
   const doubleCoil = era === 'incandescent-era'
-  const workshop = gas ? 'Wire & Tool Shop' : 'Filament Shop'
-  const annex = gas ? 'Glass & Exhaust Wing' : 'Glass & Vacuum Wing'
-  const research = gas ? 'GE Research Laboratory' : 'Assembly & Test Hall'
+  const workshop = gas ? 'Wire & Tool Shop' : 'Lamp Works'
+  const annex = gas ? 'Glass & Exhaust Wing' : 'Glass, Sealing & Vacuum'
+  const research = gas ? 'GE Research Laboratory' : 'Photometry Hall'
   const place = gas ? 'Schenectady' : 'Újpest'
   const preparation = gas ? 'Drawn wire' : 'Paste-forming'
   const orders: Order[] = gas ? [
@@ -130,43 +134,45 @@ function modern(era: 'tungsten' | 'langmuir' | 'incandescent-era'): CampusScenar
     return sample ? [practice(order, ...sample)] : []
   })
   return {
-    era, year: gas ? 1913 : 1904, place, date: gas ? '1913' : '1904–1906', yard: place + ' works yard',
+    era, year: gas ? 1913 : 1904, place, date: gas ? '1913' : '1904 · Váci út', yard: gas ? place + ' works yard' : 'Egyesült Villamossági Rt.',
     finish: gas ? 'First light in Schenectady' : 'First light in Újpest',
     result: gas ? 'The single tungsten helix glows inside its nitrogen-filled globe.' : 'The brittle tungsten arches glow in series inside the evacuated bulb.',
     upstairs: false,
     buildings: {
-      lab: { ...BUILDINGS.lab, name: research, wall: gas ? '#856a56' : '#a68065', trim: '#574e42' },
-      glass: { ...BUILDINGS.glass, name: annex, wall: '#987a64', trim: gas ? '#43554e' : '#635445' },
-      shop: { ...BUILDINGS.shop, name: workshop, wall: '#986652', trim: gas ? '#4d5d58' : '#664438' },
+      lab: { ...BUILDINGS.lab, name: research, wall: gas ? '#856a56' : '#c7ab72', trim: '#574e42' },
+      glass: { ...BUILDINGS.glass, name: annex, wall: gas ? '#987a64' : '#cbb07a', trim: gas ? '#43554e' : '#635445' },
+      shop: { ...BUILDINGS.shop, name: workshop, wall: gas ? '#986652' : '#c5a56d', trim: gas ? '#4d5d58' : '#664438' },
     },
-    mapLabels: { lab: gas ? 'LAB' : 'TEST', glass: 'GLASS', shop: gas ? 'WIRE' : 'PASTE' },
+    mapLabels: { lab: gas ? 'LAB' : 'PHOTOMETRY', glass: 'GLASS', shop: gas ? 'WIRE' : 'LAMP WORKS' },
     stations: {
       ...STATIONS,
       stores: { ...STATIONS.stores, name: 'Materials & tools' },
       filament: { ...STATIONS.filament, building: 'shop', name: gas ? 'Mandrel winding bench' : 'Paste press & furnace' },
       stem: { ...STATIONS.stem, name: 'Stem press' },
       glass: { ...STATIONS.glass, name: 'Envelope rack' },
-      vacuum: { ...STATIONS.vacuum, building: 'glass', name: gas ? 'Exhaust oven & nitrogen manifold' : 'Vacuum manifold' },
-      assembly: { ...STATIONS.assembly, name: 'Mounting & neck seal' },
+      vacuum: { ...STATIONS.vacuum, building: 'glass', name: gas ? 'Exhaust oven & nitrogen manifold' : 'Vacuum bench' },
+      assembly: { ...STATIONS.assembly, building: gas ? 'lab' : 'glass', name: 'Mounting & neck seal' },
       test: { ...STATIONS.test, name: gas ? 'Photometry bench' : 'Basing & test bench' },
     },
-    names: { ...PARTS, tube: 'Glass stem tube', globe: gas ? 'Round glass envelope' : 'Elongated glass envelope', lamp: gas ? 'Langmuir lamp' : 'Just–Hanaman lamp' },
+    names: { ...PARTS, tube: 'Glass stem tube', globe: gas ? 'Round glass envelope' : 'Elongated glass envelope', lamp: gas ? 'Langmuir lamp' : 'Just lamp · c. 1908 reference' },
     toolName: 'glassworking tongs',
     toolTrial: {
       action: { ...TONGS_TRIAL.action, label: 'Use tongs at the envelope rack' },
       input: 'globe', output: 'globe', note: 'Grip the neck of the glass envelope with the tool you carried over.',
     },
     practices, orders, initial: { index: 0, held: null, inventory },
-    artifact: gas ? 'https://americanhistory.si.edu/collections/object/nmah_995747?form=FUNPYRYGFFP' : 'https://www.americanhistory.si.edu/lighting/IMAGES/just2.jpg',
-    notebook: gas ? '1913 · Schenectady, New York · General Electric Research Laboratory' : '1904–1906 · Újpest, Austria-Hungary · Just & Hanaman',
+    artifact: gas ? 'https://americanhistory.si.edu/collections/object/nmah_995747?form=FUNPYRYGFFP' : 'https://americanhistory.si.edu/collections/object/nmah_751122',
+    notebook: gas ? '1913 · Schenectady, New York · General Electric Research Laboratory' : 'Váci út, Újpest · Patent and production records, 1900–1912',
     notes: gas ? [
       'Langmuir filed for his gas-filled lamp in April 1913. Figure 3 shows a spherical bulb with a single V-shaped helix near the center on long tungsten leads. The job uses drawn tungsten wire and the early nitrogen fill.',
       'His patent describes heating the bulb during prolonged exhaust to remove moisture, filling the cooled bulb with carefully dried nitrogen, then sealing it. Nitrogen slowed tungsten evaporation. Coiling concentrated the wire and limited the extra heat loss to the gas.',
       'The three rooms, basing fixture, and test setup are reconstructions for play. The exact bench locations and working times are adapted.',
     ] : [
-      'Hungarian patent 34,541 was published in 1904. It described replacing a carbon filament with tungsten. The guided job follows the later paste-formed, sintered route used to make early commercial lamps around 1906.',
-      'The paste was extruded, baked, and sintered. The resulting tungsten was brittle and had to be mounted in sections. A surviving Just lamp has four single arches in series. Its exhaust tube was sealed under vacuum.',
-      'The elongated glass outline follows the Smithsonian’s photograph of a 1906 lamp. The three work areas and their equipment placement are reconstructed for play. The lamp job compresses firing, cooling, exhaust, and test times.',
+      'The company bought about 4.85 hectares on Váci út in 1900. Jenő Exler designed the early works with Emil Vidor assisting. The permit records an administration building, lamp and mechanical works, engine and boiler houses, gasworks, and the director’s villa. Yellow brick, lintels and parapets follow the local historical description.',
+      'The factory was operating in 1901 and its 380 m industrial tramway spur was complete by 1902. The in-yard route, building placements, room boundaries, bench positions and equipment models are reconstructions.',
+      'The Lamp Works has a separate 1904 exhibit for the Hungarian vapor-deposition patent. The guided shift uses the later paste process. The U.S. application dates to 1905, the first Újpest trial lines to 1906, and József Pintér’s local paste method to 1909.',
+      'The test lamp is based on the c. 1908 Just lamp with four arches. A company illustration shows three, and a separate c. 1908 GE licensed lamp has five. The 1910–1912 comparison shows the transition to drawn wire.',
+      'Published performance reports differ: the company history gives 7.85 lm/W and 800 hours. The brand history gives 7.5 lm/W and 600 hours.',
     ],
     sources: gas ? [
       ['Langmuir · 1913 patent application and drawings', 'https://patents.google.com/patent/US1180159A/en'],
@@ -174,14 +180,10 @@ function modern(era: 'tungsten' | 'langmuir' | 'incandescent-era'): CampusScenar
       ['Smithsonian · 1913 lamp photograph', 'https://repository.si.edu/server/api/core/bitstreams/e978b3b5-b4b9-4e4f-9fc5-7a37334a9189/content'],
       ['Library of Congress · 1907 Schenectady Works panorama', 'https://www.loc.gov/item/2007661113/'],
       ['miSci · General Electric Research Laboratory photographs', 'https://ftp.nyheritage.org/node/16526'],
-    ] : [
-      ['Hungarian Patent Office · Original 1904 patent scan in Tungsram 140', 'https://mek.oszk.hu/08800/08856/08856.pdf'],
-      ['Just & Hanaman · Filament patent filed 1905', 'https://patents.google.com/patent/US1018502A/en'],
-      ['Smithsonian · Just sintered tungsten filament lamp', 'https://americanhistory.si.edu/collections/object/nmah_751122'],
-      ['Smithsonian · 1906 Just–Hanaman lamp photograph', 'https://www.americanhistory.si.edu/lighting/IMAGES/just2.jpg'],
-      ['Smithsonian · Non-ductile Tungsten Lamp and paste process', 'https://americanhistory.si.edu/collections/object/nmah_1248859'],
-      ['Újpest local history archive · The Váci Road works', 'https://ujpest.hu/galeria/intezmenyek/helytorteneti_ertesito/uhe-199605.pdf'],
-    ],
+    ] : getSources([
+      'lamptech-tungsram-history', 'patent-us1018502a', 'si-nmah-751122', 'si-nmah-1248859',
+      'si-nmah-704238', 'ujpest-works-1900', 'ujpest-tramway', 'tungsram-brand-history',
+    ]).map(({ title, url }) => [title, url]),
   }
 }
 
@@ -386,7 +388,7 @@ const halogen: CampusScenario = {
   artifact: 'https://patents.google.com/patent/US2883571A/en',
 }
 
-export const CAMPUS_SCENARIOS: Record<Exclude<EraId, 'edison-1879'>, CampusScenario> = {
+export const CAMPUS_SCENARIOS: Record<Exclude<EraId, 'edison-1879' | 'hid' | 'cfl'>, CampusScenario> = {
   tungsten: modern('tungsten'),
   langmuir: modern('langmuir'),
   'incandescent-era': incandescent,

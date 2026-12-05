@@ -26,6 +26,8 @@ import type { LightEra } from '@/data/types'
 import { LIGHT_EXPLORER_SEO } from '@/data/seo'
 
 const MenloParkCampus = lazy(() => import('@/components/light-explorer/scene/menlo/MenloParkCampus'))
+const HidCampus = lazy(() => import('@/components/light-explorer/scene/hid/HidCampus'))
+const CflCampus = lazy(() => import('@/components/light-explorer/scene/cfl/CflCampus'))
 const CampusGame = lazy(() => import('@/components/light-explorer/scene/edison/EdisonFactory'))
 
 /** Warm full-screen sweep between timeline and a laboratory. */
@@ -48,7 +50,8 @@ function TransitionOverlay() {
           : target === 'incandescent-era' ? '1936 — Lamp Engineering Works'
           : target === 'fluorescent' ? '1938 — Nela Park'
           : target === 'halogen' ? '1959 — Nela Park · Quartzline Lab'
-          : 'The Timeline of the Electric Light'
+          : target === 'hid' ? '1962–1965 — Nela Park · HID Lamps'
+          : target === 'cfl' ? '1980–1989 — Philips Terneuzen · Compact Fluorescent' : 'The Timeline of the Electric Light'
   return (
     <AnimatePresence>
       {transitioning && (
@@ -98,7 +101,8 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
           : view === 'incandescent-era' ? 'Coiled-Coil Incandescent Lamp 1936 · Light Explorer'
           : view === 'fluorescent' ? 'Commercial Fluorescent Lamp 1938 · Light Explorer'
           : view === 'halogen' ? 'GE Quartzline Lamp 1959 · Light Explorer'
-          : LIGHT_EXPLORER_SEO.title
+          : view === 'hid' ? '1960s HID Lamps · Light Explorer'
+          : view === 'cfl' ? '1980 Philips SL-18 CFL · Light Explorer' : LIGHT_EXPLORER_SEO.title
     document.title = brokenLamp
       ? `${base} · filament failed`
       : powered
@@ -120,7 +124,7 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
 
   // Offer the first-visit briefing when the player chooses free exploration.
   useEffect(() => {
-    if (view === 'gateway' || !entered || useExplorer.getState().buildActive) return
+    if (view === 'gateway' || view === 'hid' || view === 'cfl' || !entered || useExplorer.getState().buildActive) return
     if (view === 'tungsten' && useExplorer.getState().benchFocus !== 0) return
     const key =
       view === 'tungsten'
@@ -256,7 +260,7 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
           else st.startVacuum()
         }
       } else if (e.key === ' ') {
-        if (st.view === 'lab' && st.menloFocus !== 'test') return
+        if (st.view === 'hid' || st.view === 'cfl' || (st.view === 'lab' && st.menloFocus !== 'test')) return
         if (target?.closest('button, a, [role="button"]')) return
         // Space also drives the mini games' hold-to-feed buttons (and the
         // tour card is a modal story), so the knife switch must not throw
@@ -274,6 +278,7 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
         ) {
           e.preventDefault()
           if (st.view === 'fluorescent') st.stepFluorescentStarter()
+          else if (st.view === 'langmuir') window.dispatchEvent(new Event('le:langmuir-test-switch'))
           else {
             st.setActiveTool('power')
             st.setPowered(!st.powered)
@@ -317,13 +322,15 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
             exit={{ opacity: 0, scale: 1.02 }}
             transition={{ duration: 0.4 }}
           >
-            <TimelineGateway initialEraId={lastEraId} onSelectEra={selectEra} />
+            <TimelineGateway initialEraId={lastEraId} onSelectEra={selectEra} onOpenTextGuide={onOpenTextGuide} />
           </motion.div>
         ) : (
           <motion.div key={view} className="fixed inset-0" initial={{ opacity: 1 }}>
             <Suspense fallback={<LoadingScreen onReadHistory={onReadHistory} />}>
               {view === 'lab' ? <MenloParkCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
-                : <CampusGame era={view} onRendererError={onReadHistory} />}
+                : view === 'hid' ? <HidCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
+                : view === 'cfl' ? <CflCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
+                : <CampusGame era={view} onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />}
             </Suspense>
           </motion.div>
         )}

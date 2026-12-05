@@ -12,9 +12,8 @@
  * coil that traps a pocket of hot gas and presents far less surface.
  *
  * ACCURACY GUARDRAILS (era discipline, mirroring the 1904 rules):
- *  · 1913 fills are NITROGEN — argon-filled lamps are a 1920s development
- *    (cheap argon needed the Claude process); argon appears only in
- *    "later" copy.
+ *  · The 1913 commercial fill was nitrogen. The patent disclosed argon,
+ *    which became more widely available for lamps around 1918.
  *  · the 1913 filament is a SINGLE helix coil; the coiled-coil geometry
  *    is a later (1930s) refinement — mentioned only as "later".
  *  · ductile drawn tungsten (Coolidge 1910) is the ENABLING material —
@@ -30,7 +29,6 @@
  *  VISUAL RECONSTRUCTION — appearance rebuilt, evidence unavailable
  */
 
-import type { FilamentSpec } from '@/lib/explorer-physics'
 import { TUNGSTEN_1904_SPEC } from './tungsten-era'
 import { EVIDENCE_META, type EvidenceKind } from './tungsten-era'
 import {
@@ -105,7 +103,7 @@ export const GAS_INFO = {
   vacuumLabel: 'evacuated (1904 practice)',
   /** Educational note on why nitrogen (not argon) in 1913. */
   gasNote:
-    'Nitrogen — inert, and the only noble-adjacent gas available industrially in 1913. Cheap argon came in the 1920s (the Claude process) and argon fills are a LATER development.',
+    'The first 750 W and 1,000 W Mazda C lamps used dry nitrogen. Langmuir disclosed argon in his 1913 filing, and commercial argon–nitrogen fills expanded around 1918.',
 } as const
 
 // ── Lamp components ─────────────────────────────────────────
@@ -292,24 +290,24 @@ export const LANGMUIR_TIMELINE: LangmuirTimelineEntry[] = [
     label: '1913',
     period: '1913',
     title: 'Langmuir — the gas-filled lamp',
-    body: 'Filling the bulb with inert nitrogen slowed evaporation to a trickle. The fill alone ran dimmer — his heat-loss measurements explained why — and the pairing with a coiled, drawn-tungsten filament turned the fill into a better lamp: brighter, whiter, and long-lived.',
-    sourceRefs: ['aip-langmuir', 'lamptech-gasfilled'],
+    body: 'Langmuir filed US 1,180,159 on April 19, 1913. Dry nitrogen slowed tungsten loss, and coiling the drawn wire reduced heat loss to the gas. The patent was granted April 18, 1916.',
+    sourceRefs: ['patent-us1180159a', 'patent-us1082933a'],
   },
   {
     id: 'measurement-1913',
     label: '1913',
     period: '1913',
     title: 'Measurement as method',
-    body: 'Langmuir\'s edge was systematic measurement: heat loss from hot wires in gases, surface films, evaporation rates. The gas-filled lamp was not an accident — it fell out of the data.',
-    sourceRefs: ['aip-langmuir', 'sci-history-langmuir'],
+    body: 'In October 1913, Langmuir and J. A. Orange reported practical gas-filled tungsten lamps lasting more than 1,000 hours at about 0.5 W per mean horizontal candle.',
+    sourceRefs: ['aiee-langmuir-orange'],
   },
   {
     id: 'commercial-1915',
-    label: '1913–1920s',
-    period: '1913 onward',
-    title: 'The commodity lamp',
-    body: 'Gas-filled lamps reached the market and set the pattern for the incandescent century: coiled filaments, inert fills, standardized bases. Cheap argon (1920s) and the coiled-coil (1930s) refined the recipe further.',
-    sourceRefs: ['lamptech-gasfilled', 'doe-history'],
+    label: '1913–c. 1918',
+    period: '1913–c. 1918',
+    title: 'The commercial Mazda C',
+    body: 'The first Mazda C lamps used nitrogen and were rated at 750 W and 1,000 W. Smaller nitrogen-filled ratings followed. Commercial use of argon–nitrogen mixtures expanded around 1918.',
+    sourceRefs: ['bright-lamp-industry', 'patent-us1180159a'],
   },
   {
     id: 'nobel-1932',
@@ -401,8 +399,8 @@ export const LANGMUIR_BUILD_STEPS: LangmuirBuildStep[] = [
     code: 'BURN',
     title: 'Burn test',
     description:
-      'Power applied: the coil glows hot and white — and for the first time the lamp that runs hot does not blacken its glass. The rack will hold it there for a hundred hours.',
-    sourceRefs: ['aip-langmuir', 'lamptech-gasfilled'],
+      'The coil glows and the bench records the lamp’s performance. Langmuir and Orange reported about 0.5 W per mean horizontal candle and lifetimes above 1,000 hours. The campus rack and its 100-hour challenge are teaching reconstructions.',
+    sourceRefs: ['aiee-langmuir-orange'],
   },
 ]
 
@@ -412,7 +410,7 @@ export const LANGMUIR_NOMINAL_VOLTAGE = 110
 
 export const LANGMUIR_NOTEBOOK = {
   history:
-    'Vacuum tungsten lamps worked — and died slowly: evaporated tungsten settled on the glass as a brown film that dimmed every lamp month by month. At GE\'s new research laboratory in Schenectady, Irving Langmuir began with that failure: why do the bulbs blacken? His measurements of heat loss from hot wires in gases led him to the counter-intuitive move — fill the bulb with an inert gas. The fill alone ran dim (gas conducts heat away), but it also all but stopped the evaporation; paired with a coiled, drawn-tungsten filament, it became a lamp that ran hotter, whiter and far longer than vacuum ever allowed.',
+    'Irving Langmuir joined GE’s Schenectady Research Laboratory in 1909 and studied hot tungsten in vacuum and in gases. A gas fill reduced tungsten loss but carried heat away. A thick or tightly coiled drawn-tungsten filament reduced this penalty and could run hotter.',
   inventors: [
     {
       name: 'Irving Langmuir',
@@ -429,10 +427,15 @@ export const LANGMUIR_NOTEBOOK = {
     'The laboratory is shown as the GE Research Laboratory, Schenectady — founded 1900, the first industrial laboratory of its kind in the United States. Room details are reconstructions of the TYPE of research space, not the documented surviving room.',
   patents: [
     {
-      title: 'Gas-filled incandescent lamp (1913)',
+      title: 'Gas-filled incandescent lamp · US 1,180,159',
       detail:
-        'Langmuir\'s nitrogen-filled lamp work was patented by General Electric in 1913. This era carries the documented PRINCIPLE (inert fill + coiled filament); no patent number is quoted in copy to avoid inventing a citation.',
-      refs: ['aip-langmuir', 'lamptech-gasfilled'],
+        'Filed April 19, 1913 and granted April 18, 1916 to Irving Langmuir, assigned to General Electric. The worked example uses dry, purified nitrogen and the specification also names argon.',
+      refs: ['patent-us1180159a'],
+    },
+    {
+      title: 'Ductile tungsten · US 1,082,933',
+      detail: 'William D. Coolidge filed June 19, 1912 and the patent was granted December 30, 1913. Swaging and die drawing produced ductile filament stock.',
+      refs: ['patent-us1082933a'],
     },
   ],
   manufacturing:
@@ -440,12 +443,12 @@ export const LANGMUIR_NOTEBOOK = {
   terminology: [
     { term: 'Gas-filled lamp', meaning: 'A lamp whose bulb contains a measured fill of inert gas rather than a vacuum — the 1913 turn.' },
     { term: 'Conduction / convection loss', meaning: 'Heat the gas carries away from the filament. Langmuir measured it; coiling the filament minimizes it.' },
-    { term: 'Blackening', meaning: 'The brown tungsten film evaporated metal deposits on the inside of the glass — the visible symptom of a lamp dying.' },
+    { term: 'Blackening', meaning: 'Tungsten deposits darken the glass. Residual water vapor can transport tungsten through a tungsten–water–hydrogen cycle.' },
     { term: 'Coiled filament', meaning: 'A single helix of drawn wire. The coiled-COIL (a helix of helix) is a 1930s refinement — never shown here.' },
-    { term: 'Nitrogen fill', meaning: 'The 1913 fill gas. Cheap argon arrived in the 1920s; argon-filled lamps are a LATER development in this story.' },
+    { term: 'Nitrogen fill', meaning: GAS_INFO.gasNote },
   ],
   uncertainties: [
-    'No exact electrical rating is claimed for the 1913 lamp; every voltage/current/efficacy figure in the experiment panels is an educational model calibrated to qualitative history.',
+    'The original commercial Mazda C ratings were 750 W and 1,000 W. The interactive bench uses educational voltage, current, and efficacy values.',
     'The laboratory is an evidence-based reconstruction of the TYPE of research room the work required — not a documented surviving room.',
     'Langmuir\'s exact test-lamp geometry is not drawn from a specific surviving object; the single-helix coil follows the documented principle.',
     'Commercial gas-filled lamps reached the market over several years; this era centers on the 1913 breakthrough without implying instant production.',

@@ -103,7 +103,7 @@ function WhyTungstenCompare() {
       accent: '#8a5a20',
     },
     {
-      name: 'Tungsten (1904)',
+      name: 'Early tungsten',
       value: compare.tungsten,
       accent: '#5a7a6a',
     },
@@ -202,7 +202,7 @@ export default function TungstenPowerPanel() {
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: -28 }}
       transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-      className="pointer-events-auto fixed z-40 w-[calc(100vw-1.5rem)] sm:w-[330px] inset-x-3 bottom-[4.25rem] sm:inset-x-auto sm:bottom-auto sm:left-3 sm:top-16 max-h-[68dvh] overflow-y-auto rounded-2xl border border-[#d8c9a8] bg-[#fffdf6]/95 p-4 shadow-xl backdrop-blur"
+      className="pointer-events-auto fixed z-40 w-[calc(100vw-1.5rem)] sm:w-[330px] inset-x-3 bottom-[4.25rem] sm:inset-x-auto sm:left-3 max-h-[50dvh] sm:max-h-[calc(100dvh-14.5rem)] overflow-y-auto rounded-2xl border border-[#d8c9a8] bg-[#fffdf6]/95 p-4 shadow-xl backdrop-blur"
     >
       <div className="flex items-start justify-between gap-2">
         <div>
@@ -320,8 +320,7 @@ export default function TungstenPowerPanel() {
 
       <p className="mt-2 rounded-lg border border-[#eadcbc] bg-[#faf4e2] px-3 py-2 text-[10px] leading-relaxed text-[#8a7a62]">
         <span className="font-bold uppercase tracking-[0.14em] text-[#a08248]">Educational model</span>{' '}
-        — P = V·I = I²·R with a thermal equilibrium curve. No historical voltage or wattage is
-        documented for the 1904 lamp, so none is claimed here.
+        · Readings use P = V·I = I²·R and a thermal equilibrium curve. These values are simulated.
       </p>
     </motion.section>
   )

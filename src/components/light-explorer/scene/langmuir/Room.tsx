@@ -74,7 +74,7 @@ function WallPlaster({
     [],
   )
   return (
-    <mesh position={pos} rotation={[0, rotY, 0]} receiveShadow>
+    <mesh position={pos} rotation={[0, rotY, 0]} material={mat} receiveShadow>
       <planeGeometry args={[w, h]} />
     </mesh>
   )
@@ -323,7 +323,7 @@ export function CurvesChart() {
     x.fillText('HEAT LOSS FROM HOT WIRES', 92, 348)
     x.font = '13px Georgia, serif'
     x.fillStyle = '#8a7a62'
-    x.fillText('measured at the research laboratory — Schenectady', 92, 368)
+    x.fillText('Illustrative curves · Schenectady research', 92, 368)
     const t = new THREE.CanvasTexture(c)
     t.colorSpace = THREE.SRGBColorSpace
     return t

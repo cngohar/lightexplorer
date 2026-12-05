@@ -185,15 +185,15 @@ export function plasterTexture(seed = 11): THREE.CanvasTexture {
  * recessed mortar joints, per-brick tonal variation and a soot bloom
  * that darkens the lower half toward the door mouth.
  */
-export function brickTexture(seed = 5): THREE.CanvasTexture {
-  return cached(`brick-${seed}`, () => {
+export function brickTexture(seed = 5, yellow = false): THREE.CanvasTexture {
+  return cached(`brick-${seed}-${yellow}`, () => {
     const W = 512
     const H = 384
     const { canvas, canvasCtx: ctx } = makeCanvas(W, H)
     const rnd = mulberry(seed)
 
     // mortar bed
-    ctx.fillStyle = '#b5a58e'
+    ctx.fillStyle = yellow ? '#b3a184' : '#b5a58e'
     ctx.fillRect(0, 0, W, H)
 
     const rows = 6
@@ -204,10 +204,10 @@ export function brickTexture(seed = 5): THREE.CanvasTexture {
       const offset = r % 2 === 0 ? 0 : -bw / 2
       for (let cx = offset; cx < W; cx += bw + gap) {
         const heat = 1 - r / rows // upper bricks stay cleaner
-        const tone = 0.72 + rnd() * 0.5
-        const rr = Math.floor(158 * tone)
-        const gg = Math.floor(92 * tone * (0.9 + heat * 0.12))
-        const bb = Math.floor(64 * tone)
+        const tone = yellow ? 0.88 + rnd() * 0.24 : 0.72 + rnd() * 0.5
+        const rr = Math.floor((yellow ? 195 : 158) * tone)
+        const gg = Math.floor((yellow ? 162 : 92) * tone * (0.9 + heat * 0.12))
+        const bb = Math.floor((yellow ? 104 : 64) * tone)
         ctx.fillStyle = `rgb(${rr},${gg},${bb})`
         ctx.fillRect(cx + gap / 2, r * bh + gap / 2, bw, bh - gap)
         // inner shading — aged, chipped corners
@@ -226,13 +226,15 @@ export function brickTexture(seed = 5): THREE.CanvasTexture {
         }
       }
     }
-    // soot bloom rising from the bottom center (door area)
-    const soot = ctx.createRadialGradient(W / 2, H, 20, W / 2, H, H * 0.85)
-    soot.addColorStop(0, 'rgba(24,18,12,0.78)')
-    soot.addColorStop(0.5, 'rgba(30,22,14,0.34)')
-    soot.addColorStop(1, 'rgba(30,22,14,0)')
-    ctx.fillStyle = soot
-    ctx.fillRect(0, 0, W, H)
+    if (!yellow) {
+      // soot bloom rising from the bottom center (door area)
+      const soot = ctx.createRadialGradient(W / 2, H, 20, W / 2, H, H * 0.85)
+      soot.addColorStop(0, 'rgba(24,18,12,0.78)')
+      soot.addColorStop(0.5, 'rgba(30,22,14,0.34)')
+      soot.addColorStop(1, 'rgba(30,22,14,0)')
+      ctx.fillStyle = soot
+      ctx.fillRect(0, 0, W, H)
+    }
     return toTexture(canvas)
   })
 }

@@ -27,7 +27,8 @@ export function configureCampusCanvas({ gl, scene, camera }: RootState) {
   gl.localClippingEnabled = true
   gl.toneMapping = THREE.ACESFilmicToneMapping
   gl.toneMappingExposure = 1.18
-  if (useExplorer.getState().view !== 'lab') scene.fog = new THREE.Fog('#24221f', 17, 46)
+  const { view } = useExplorer.getState()
+  if (view !== 'lab' && view !== 'hid' && view !== 'cfl') scene.fog = new THREE.Fog('#24221f', 17, 46)
   registerCaptureTarget({ gl, scene, camera })
   const debug = window as unknown as { __leScene?: THREE.Scene; __leCamera?: THREE.Camera }
   debug.__leScene = scene

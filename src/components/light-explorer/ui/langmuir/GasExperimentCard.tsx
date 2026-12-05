@@ -124,7 +124,7 @@ export default function GasExperimentCard() {
       className="w-[calc(100vw-1.5rem)] sm:w-[400px] inset-x-3 bottom-[8.75rem] sm:inset-x-auto sm:right-3 sm:bottom-[5.75rem] max-h-[72dvh] overflow-y-auto"
     >
       <CardHeader
-        tag="Life test · GE research laboratory"
+        tag="Simulated life test · reconstructed rack"
         title="The 100-hour burn"
         onClose={close}
         closeLabel="Close the life-test challenge"
@@ -133,8 +133,7 @@ export default function GasExperimentCard() {
       {phase === 'setup' && (
         <>
           <CardProse>
-            The rack burns lamps for a hundred hours and reads the glass. Fit a filament, choose
-            the atmosphere — and see which recipe survives.
+            Fit a filament and choose the atmosphere for a simulated 100-hour run. Compare how much light each recipe keeps as the glass darkens.
           </CardProse>
 
           <div className="mt-2.5 space-y-2.5">

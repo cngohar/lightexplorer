@@ -121,6 +121,22 @@ describe('filament & gas physics', () => {
 })
 
 describe('persisted mini-game records', () => {
+  test('elapsed time carries rounded seconds into the next minute', () => {
+    assert.equal(formatSinterTime(59.94), '59.9 s')
+    assert.equal(formatSinterTime(59.95), '1 m 00 s')
+    assert.equal(formatSinterTime(119.49), '1 m 59 s')
+    assert.equal(formatSinterTime(119.5), '2 m 00 s')
+  })
+
+  test('an invalid timed result preserves the saved best and completion count', () => {
+    restoreWindow = installMockStorage()
+    const { record } = recordWindingWin(16.5)
+    for (const seconds of [0, -1, NaN, Infinity]) {
+      assert.deepEqual(recordWindingWin(seconds), { record, isBest: false })
+    }
+    assert.deepEqual(loadWindingRecord(), record)
+  })
+
   test('corrupt or out-of-range localStorage recovers safely and tracks best runs', () => {
     restoreWindow = installMockStorage({
       'le-sinter-record': '{bad-json',
@@ -208,6 +224,28 @@ test('the source-linked electrical trial profiles give distinct readings and eff
 })
 
 describe('achievements', () => {
+  test('restores legacy progress and preserves independent discoveries from stale tabs', async () => {
+    restoreWindow = installMockStorage({
+      'le-achievements': JSON.stringify({ 'coil-wound': 100, 'visit-1879': 200, 'read-glass': -1 }),
+    })
+    const modulePath = './achievements.ts'
+    const first: typeof import('./achievements') = await import(`${modulePath}?first-tab`)
+    const second: typeof import('./achievements') = await import(`${modulePath}?second-tab`)
+    assert.equal(first.isAchievementUnlocked('coil-wound'), true)
+    assert.equal(second.isAchievementUnlocked('visit-1879'), true)
+    assert.equal(first.isAchievementUnlocked('read-glass'), false)
+    assert.equal(first.unlockAchievement('night-watch'), true)
+    assert.equal(second.isAchievementUnlocked('night-watch'), false)
+    assert.equal(second.unlockAchievement('night-watch'), false)
+    assert.equal(second.unlockAchievement('brittle'), true)
+    assert.equal(second.recordEraVisit('hid'), false)
+
+    const reloaded: typeof import('./achievements') = await import(`${modulePath}?reloaded-tab`)
+    for (const id of ['coil-wound', 'visit-1879', 'night-watch', 'brittle', 'visit-1962']) {
+      assert.equal(reloaded.isAchievementUnlocked(id), true, id)
+    }
+  })
+
   test('unlocks dedupe, drain toasts, and traveled-light requires every playable era', () => {
     restoreWindow = installMockStorage()
     drainPendingAchievementToasts()
@@ -218,9 +256,9 @@ describe('achievements', () => {
     assert.equal(isAchievementUnlocked('coil-wound'), true)
     assert.deepEqual(drainPendingAchievementToasts(), ['coil-wound'])
 
-    for (const view of ['lab', 'tungsten', 'langmuir', 'incandescent-era', 'fluorescent']) {
+    for (const view of ['lab', 'tungsten', 'langmuir', 'incandescent-era', 'fluorescent', 'halogen']) {
       assert.equal(recordEraVisit(view), false)
     }
-    assert.equal(recordEraVisit('halogen'), true)
+    assert.equal(recordEraVisit('hid'), true)
   })
 })

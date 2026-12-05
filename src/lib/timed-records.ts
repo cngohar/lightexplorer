@@ -46,9 +46,9 @@ export function recordTimedWin(
   seconds: number,
 ): { record: TimedRecord; isBest: boolean } {
   const r = loadTimedRecord(storageKey, countField)
-  const safe = Number.isFinite(seconds) && seconds > 0 ? seconds : 0
-  const isBest = r.bestSeconds === null || safe < r.bestSeconds
-  if (isBest) r.bestSeconds = safe
+  if (!Number.isFinite(seconds) || seconds <= 0) return { record: r, isBest: false }
+  const isBest = r.bestSeconds === null || seconds < r.bestSeconds
+  if (isBest) r.bestSeconds = seconds
   r.count += 1
   saveTimedRecord(storageKey, countField, r)
   return { record: r, isBest }
@@ -56,10 +56,8 @@ export function recordTimedWin(
 
 /** "41.2 s" under a minute, "1 m 03 s" above — compact and friendly. */
 export function formatElapsedTime(seconds: number): string {
-  if (seconds >= 60) {
-    const m = Math.floor(seconds / 60)
-    const s = Math.round(seconds - m * 60)
-    return `${m} m ${String(s).padStart(2, '0')} s`
-  }
-  return `${seconds.toFixed(1)} s`
+  const tenths = Math.round(seconds * 10)
+  if (tenths < 600) return `${(tenths / 10).toFixed(1)} s`
+  const rounded = Math.round(seconds)
+  return `${Math.floor(rounded / 60)} m ${String(rounded % 60).padStart(2, '0')} s`
 }

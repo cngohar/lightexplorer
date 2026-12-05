@@ -2,9 +2,9 @@
 
 **Implementation status** · **Done.** The remaining v2 mechanics are playable alongside the first-pass progression fixes. Part I records the historical evidence and the implemented mechanics. Part II tracks bench, interface, and report changes.
 
-The campaign builds on [`EDISON-1879-IMPROVEMENTS.md`](../../EDISON-1879-IMPROVEMENTS.md) (commit `8e586f6`) and uses the accuracy contracts in [`TODO-1879-historical-accuracy.md`](../../TODO-1879-historical-accuracy.md) and [`PLAN-1879-MENLO-PARK-CAMPUS.md`](../../PLAN-1879-MENLO-PARK-CAMPUS.md).
+The campaign builds on [`EDISON-1879-IMPROVEMENTS.md`](./EDISON-1879-IMPROVEMENTS.md) (commit `8e586f6`) and uses the accuracy contracts in [`TODO-1879-historical-accuracy.md`](./TODO-1879-historical-accuracy.md) and [`PLAN-1879-MENLO-PARK-CAMPUS.md`](./PLAN-1879-MENLO-PARK-CAMPUS.md).
 
-**Verification** · `bun test src` passed 42 tests on the published snapshot. TypeScript and ESLint on the changed code passed. During development, Chromium checks covered the guided shunt, oxide, and December chapters through their test results. The December run included the unweighted muffle failure, the 126-grain retry, thin glass, both exhaust stages, and sealing. Browser checks also covered 320-pixel panel and focus behavior, Trials filters and the No. 40 result, the dynamo rack, soot collection, and downloading the report. The first pass verified both Chapter 4 bake outcomes, both Chapter 5 entry routes, and campaign resume.
+**Verification** · `bun test src` passed 56 tests. TypeScript and ESLint on the changed code passed. In Chromium, the guided shunt, oxide, and December chapters reached their test results. The December run included the unweighted muffle failure, the 126-grain retry, thin glass, both exhaust stages, and sealing. Browser checks also covered 320-pixel panel and focus behavior, Trials filters and the No. 40 result, the dynamo rack, soot collection, and downloading the report. The first pass verified both Chapter 4 bake outcomes, both Chapter 5 entry routes, and campaign resume.
 
 **Core v2 Goal:** Convert the remaining documented 1879 notebook entries, patents, and apparatus records from passive text blurbs into **authentic, playable interactive mechanics**—while fixing v1 progression bugs and **never altering or inventing historical records**.
 

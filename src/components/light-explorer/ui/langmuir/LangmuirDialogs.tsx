@@ -30,6 +30,8 @@ import {
 } from '@/components/ui/dialog'
 import { useExplorer } from '@/lib/explorer-store'
 import { getSources } from '@/data/sources'
+import { SCHENECTADY_ARCHIVE } from '@/data/langmuir-evidence'
+import { SchenectadyLedger } from '../../scene/edison/CampusHud'
 import {
   EVIDENCE_META,
   LANGMUIR_NOTEBOOK,
@@ -37,14 +39,6 @@ import {
 } from '@/data/langmuir-era'
 
 const LM_BRIEFING_KEY = 'le-lm-briefing-seen'
-
-function lmBriefingSeen(): boolean {
-  try {
-    return window.localStorage.getItem(LM_BRIEFING_KEY) === '1'
-  } catch {
-    return false
-  }
-}
 
 function markLmBriefingSeen() {
   try {
@@ -150,6 +144,7 @@ export function LangmuirWelcomeDialog() {
 // ── Help ────────────────────────────────────────────────────
 
 const HELP_ROWS: { icon: React.ComponentType<{ className?: string }>; text: string }[] = [
+  { icon: Search, text: 'Use WASD, arrow keys, or click to walk. Press E near a station or pick a stop from the Campus Map.' },
   { icon: Search, text: 'Click a part of the lamp to inspect it — evidence class and all' },
   { icon: Wrench, text: 'Double-click a part to focus the camera' },
   { icon: Wind, text: 'Gas panel — pump out, fill with nitrogen, swap the filament' },
@@ -289,9 +284,10 @@ export function LangmuirNotebookDialog() {
 
           <NotebookSection icon={FileText} title="The principle & patents">
             {nb.patents.map((p) => (
-              <p key={p.title}>
+              <div key={p.title}>
                 <span className="font-semibold text-[#4a3a20]">{p.title}</span> — {p.detail}
-              </p>
+                {getSources([...p.refs]).map(({ id, url }) => <p key={id}><a href={url} target="_blank" rel="noreferrer" className="underline underline-offset-2">Read the patent</a></p>)}
+              </div>
             ))}
           </NotebookSection>
 
@@ -329,6 +325,10 @@ export function LangmuirNotebookDialog() {
                 </li>
               ))}
             </ul>
+          </NotebookSection>
+
+          <NotebookSection icon={History} title="Schenectady archive · 1900–1955">
+            <SchenectadyLedger claims={SCHENECTADY_ARCHIVE} />
           </NotebookSection>
 
           <NotebookSection icon={FileText} title="Sources">

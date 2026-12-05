@@ -190,7 +190,7 @@ export function PeriodPiece({ part, gas, doubleCoil, slot, sealed, lit, ramp, bo
     case 'base':
       return <ScrewCap />
     case 'lamp':
-      return <group name={doubleCoil ? 'Coiled-coil incandescent lamp' : gas ? 'Langmuir nitrogen lamp' : 'Just–Hanaman vacuum lamp'}>
+      return <group name={doubleCoil ? 'Coiled-coil incandescent lamp' : gas ? 'Langmuir nitrogen lamp' : 'Just vacuum lamp · c. 1908 reference'}>
         {bound && <ScrewCap />}
         <GlassEnvelope gas={gas} doubleCoil={doubleCoil} sealed={sealed} />
         <Stem gas={gas} mounted />

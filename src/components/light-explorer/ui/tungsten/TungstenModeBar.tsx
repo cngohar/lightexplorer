@@ -1,30 +1,35 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { Hammer, Wind, Zap, FlaskConical, Flame, Orbit, Gamepad2, Map, Sparkles } from 'lucide-react'
-import { useExplorer, type ToolId } from '@/lib/explorer-store'
-import { MODE_BAR_BTN, ModeBarDivider, ModeBarShell } from '../ModeBar'
+import { Hammer, Wind, Zap, FlaskConical, Flame, Orbit, Gamepad2, Map, Sparkles, Atom } from 'lucide-react'
+import { useExplorer, type ExploreMode } from '@/lib/explorer-store'
+import { TOUR_STOPS } from '@/data/tungsten-tour'
+import { PASTE_BUILD_BENCHES, TUNGSTEN_BENCHES, currentTungstenBench, type TungstenBench } from '../../scene/tungsten/tungsten-campus'
+import { CAMPUS_MODE_BUTTON, MODE_BAR_BTN, ModeBarDivider, ModeBarShell } from '../ModeBar'
 
-const TOOLS: { id: ToolId; label: string; icon: ReactNode }[] = [
-  { id: 'power', label: 'Power', icon: <Zap className="h-3.5 w-3.5" /> },
-  { id: 'vacuum', label: 'Vacuum', icon: <Wind className="h-3.5 w-3.5" /> },
+const TOOLS: { id: 'power' | 'vacuum'; bench: TungstenBench; label: string; icon: ReactNode }[] = [
+  { id: 'power', bench: 0, label: 'Power', icon: <Zap className="h-3.5 w-3.5" /> },
+  { id: 'vacuum', bench: 4, label: 'Vacuum', icon: <Wind className="h-3.5 w-3.5" /> },
 ]
 
-const BENCHES: { id: 0 | 1 | 2 | 3; label: string; icon: ReactNode }[] = [
-  { id: 1, label: 'Prep bench', icon: <FlaskConical className="h-3.5 w-3.5" /> },
-  { id: 0, label: 'Overview', icon: <Orbit className="h-3.5 w-3.5" /> },
-  { id: 3, label: 'Furnace bay', icon: <Flame className="h-3.5 w-3.5" /> },
-  { id: 2, label: '1910 corner', icon: <Sparkles className="h-3.5 w-3.5" /> },
+const BENCHES: { id: TungstenBench; icon: ReactNode }[] = [
+  { id: 5, icon: <Atom className="h-3.5 w-3.5" /> },
+  { id: 1, icon: <FlaskConical className="h-3.5 w-3.5" /> },
+  { id: 0, icon: <Orbit className="h-3.5 w-3.5" /> },
+  { id: 3, icon: <Flame className="h-3.5 w-3.5" /> },
+  { id: 4, icon: <Wind className="h-3.5 w-3.5" /> },
+  { id: 2, icon: <Sparkles className="h-3.5 w-3.5" /> },
 ]
 
-export default function TungstenModeBar() {
+export default function TungstenModeBar({ onBench, disabled }: {
+  onBench: (bench: TungstenBench, onArrival: () => void) => void
+  disabled: boolean
+}) {
   const activeTool = useExplorer((s) => s.activeTool)
   const setActiveTool = useExplorer((s) => s.setActiveTool)
   const startBuild = useExplorer((s) => s.startBuild)
   const visitBench = useExplorer((s) => s.visitBench)
-  const benchFocus = useExplorer((s) => s.benchFocus)
-  const entered = useExplorer((s) => s.entered)
-  const intro = useExplorer((s) => s.intro)
+  const benchFocus = useExplorer((s) => s.entered ? currentTungstenBench(s) : undefined)
   const buildActive = useExplorer((s) => s.buildActive)
   const cleanUI = useExplorer((s) => s.cleanUI)
   const sinterGameOn = useExplorer((s) => s.sinterGameOn)
@@ -33,34 +38,42 @@ export default function TungstenModeBar() {
   const startTour = useExplorer((s) => s.startTour)
   const endTour = useExplorer((s) => s.endTour)
 
-  if (!entered || intro || buildActive || cleanUI) return null
+  if (buildActive || cleanUI) return null
+
+  const inspectLamp = (mode: ExploreMode) => onBench(0, () => {
+    const state = useExplorer.getState()
+    const currentBench = currentTungstenBench(state)
+    if (currentBench !== 0 && currentBench !== 4) {
+      setActiveTool('none')
+      visitBench(0)
+    }
+    state.setMode(mode)
+  })
 
   return (
-    <ModeBarShell>
+    <ModeBarShell campus disabled={disabled} viewActive={benchFocus === 0 || benchFocus === 4} onMode={inspectLamp}>
       <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label="Experiments">
         <button
           type="button"
-          onClick={startBuild}
-          aria-label="How it was made — the documented manufacturing sequence"
-          title="How it was made — the documented manufacturing sequence"
-          className="flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-medium tracking-wide text-[#5a4a35] transition hover:bg-[#f3e9d2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#3f6e8c]"
+          disabled={disabled}
+          onClick={() => onBench(PASTE_BUILD_BENCHES[0], startBuild)}
+          aria-label="Explore the later paste-forming process"
+          title="Explore the later paste-forming process"
+          className={`${MODE_BAR_BTN} ${CAMPUS_MODE_BUTTON}`}
         >
           <Hammer className="h-3.5 w-3.5" />
-          <span className="hidden lg:inline">How made</span>
+          <span className="hidden lg:inline">Paste process</span>
         </button>
         {TOOLS.map((t) => (
           <button
             key={t.id}
             type="button"
+            disabled={disabled}
             aria-pressed={activeTool === t.id}
             aria-label={`${t.label} experiment`}
             title={`${t.label} experiment`}
-            onClick={() => setActiveTool(activeTool === t.id ? 'none' : t.id)}
-            className={`${MODE_BAR_BTN} ${
-              activeTool === t.id
-                ? 'bg-[#b08d57] text-white shadow-sm'
-                : 'text-[#5a4a35] hover:bg-[#f3e9d2]'
-            }`}
+            onClick={() => onBench(t.bench, () => setActiveTool(activeTool === t.id ? 'none' : t.id))}
+            className={`${MODE_BAR_BTN} ${CAMPUS_MODE_BUTTON}`}
           >
             {t.icon}
             <span className="hidden lg:inline">{t.label}</span>
@@ -68,55 +81,50 @@ export default function TungstenModeBar() {
         ))}
         <button
           type="button"
+          disabled={disabled}
           aria-pressed={sinterGameOn}
           aria-label="Sintering challenge — optional mini game at the furnace"
           title="Sintering challenge — optional mini game at the furnace"
-          onClick={() => setSinterGameOn(!sinterGameOn)}
-          className={`${MODE_BAR_BTN} ${
-            sinterGameOn
-              ? 'bg-[#a86a2a] text-white shadow-sm'
-              : 'text-[#5a4a35] hover:bg-[#f3e9d2]'
-          }`}
+          onClick={() => onBench(3, () => setSinterGameOn(!sinterGameOn))}
+          className={`${MODE_BAR_BTN} ${CAMPUS_MODE_BUTTON}`}
         >
           <Gamepad2 className="h-3.5 w-3.5" />
           <span className="hidden lg:inline">Sinter game</span>
         </button>
         <button
           type="button"
+          disabled={disabled}
           aria-pressed={tourStep >= 0}
-          aria-label="Guided tour — from brittle wire to OSRAM"
-          title="Guided tour — from brittle wire to OSRAM"
-          onClick={() => (tourStep >= 0 ? endTour() : startTour())}
-          className={`${MODE_BAR_BTN} ${
-            tourStep >= 0
-              ? 'bg-[#5a7a6a] text-white shadow-sm'
-              : 'text-[#5a4a35] hover:bg-[#f3e9d2]'
-          }`}
+          aria-label="Guided tour — 1904 patent to drawn tungsten"
+          title="Guided tour — 1904 patent to drawn tungsten"
+          onClick={() => onBench(TOUR_STOPS[0].bench, () => (tourStep >= 0 ? endTour() : startTour()))}
+          className={`${MODE_BAR_BTN} ${CAMPUS_MODE_BUTTON}`}
         >
           <Map className="h-3.5 w-3.5" />
           <span className="hidden lg:inline">Guided tour</span>
         </button>
       </div>
 
-      <ModeBarDivider />
+      <ModeBarDivider campus />
 
       <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label="Visit a work bench">
         {BENCHES.map((b) => (
           <button
             key={b.id}
             type="button"
+            disabled={disabled}
             aria-pressed={benchFocus === b.id}
-            aria-label={`Go to the ${b.label}`}
-            title={`Go to the ${b.label}`}
-            onClick={() => visitBench(b.id)}
-            className={`${MODE_BAR_BTN} ${
-              benchFocus === b.id
-                ? 'bg-[#5a7a6a] text-white shadow-sm'
-                : 'text-[#5a4a35] hover:bg-[#f3e9d2]'
-            }`}
+            aria-label={`Go to the ${TUNGSTEN_BENCHES[b.id].label}`}
+            title={`Go to the ${TUNGSTEN_BENCHES[b.id].label}`}
+            onClick={() => onBench(b.id, () => {
+              setActiveTool('none')
+              visitBench(b.id)
+              if (b.id === 2) useExplorer.getState().setDuctileOpen(true)
+            })}
+            className={`${MODE_BAR_BTN} ${CAMPUS_MODE_BUTTON}`}
           >
             {b.icon}
-            <span className="hidden xl:inline">{b.label}</span>
+            <span className="hidden xl:inline">{TUNGSTEN_BENCHES[b.id].label}</span>
           </button>
         ))}
       </div>

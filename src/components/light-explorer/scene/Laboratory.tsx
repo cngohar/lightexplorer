@@ -32,10 +32,6 @@ export function LampBench({ showLamp, benchZ, visit, jobSwitch, platinumTest, re
 }) {
   const build = useExplorer((s) => s.buildActive)
   const october = useExplorer((s) => s.menloSpecimen === 'october')
-  const flash = useRef<PointLight>(null)
-  useFrame(() => {
-    if (flash.current) flash.current.intensity = Math.max(0, 1 - (performance.now() - matchStrike.current) / 1100) * 5
-  })
   const grain = useMemo(() => makePlankGrainTexture(), [])
   return <>
     <group onClick={(e) => { e.stopPropagation(); if (e.delta <= 2) visit() }}>
@@ -52,8 +48,7 @@ export function LampBench({ showLamp, benchZ, visit, jobSwitch, platinumTest, re
       <BenchProp inspect={() => inspect('spent')}><SpentLamp /></BenchProp>
       <NotebookProp /><Inkwell /><WireCoil />
       <BenchProp inspect={() => inspect('watch')}><PocketWatch octoberTime={watchSet && october} /></BenchProp>
-      <BenchProp inspect={() => inspect('match')}><Matchbox1879 /></BenchProp>
-      <pointLight ref={flash} position={[-0.55, 1.17, -0.48]} color="#ffd18b" intensity={0} distance={2.5} />
+      <BenchProp inspect={() => inspect('match')}><Matchbox1879 strike={matchStrike} /></BenchProp>
       <BenchWear />
     </group>
     {showLamp && <group onClick={(e) => { e.stopPropagation(); if (e.delta <= 2 && !useExplorer.getState().menloFocus) visit() }}><EdisonLamp benchZ={benchZ} pins={pins} /><LampGlowLight /><NightMoth /></group>}

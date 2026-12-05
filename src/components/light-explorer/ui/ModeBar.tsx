@@ -32,11 +32,15 @@ const MODES: { id: ExploreMode; label: string; icon: ReactNode }[] = [
 export const MODE_BAR_BTN =
   'flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-medium tracking-wide transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#3f6e8c] active:scale-95'
 
-export function ModeBarDivider() {
-  return <span className="mx-1 hidden h-6 w-px shrink-0 bg-[#e0d3b4] md:block" aria-hidden />
+export const CAMPUS_MODE_BUTTON = 'text-[#f3dfbb] hover:bg-[#503a28] focus-visible:outline-[#ffd48d] disabled:opacity-50 aria-pressed:bg-[#ffd48d] aria-pressed:text-[#292219]'
+
+export function ModeBarDivider({ campus = false }: { campus?: boolean }) {
+  return <span className={`mx-1 hidden h-6 w-px shrink-0 md:block ${campus ? 'bg-[#aa8a62]/50' : 'bg-[#e0d3b4]'}`} aria-hidden />
 }
 
-export function ModeBarShell({ children }: { children: ReactNode }) {
+export function ModeBarShell({ children, campus = false, disabled, viewActive = true, onMode }: {
+  children: ReactNode; campus?: boolean; disabled?: boolean; viewActive?: boolean; onMode?: (mode: ExploreMode) => void
+}) {
   const mode = useExplorer((s) => s.mode)
   const setMode = useExplorer((s) => s.setMode)
   return (
@@ -45,21 +49,23 @@ export function ModeBarShell({ children }: { children: ReactNode }) {
       initial={{ opacity: 0, y: 22 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-      className="pointer-events-auto fixed bottom-3 left-1/2 z-40 flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-nowrap items-center gap-1 overflow-x-auto rounded-2xl border border-[#d8c9a8] bg-[#fffdf6]/90 p-1.5 shadow-lg backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className={`pointer-events-auto fixed bottom-3 left-1/2 z-40 flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-nowrap items-center gap-1 overflow-x-auto rounded-2xl border p-1.5 shadow-lg backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+        campus ? 'border-[#c8aa77]/60 bg-[#211a14]/95' : 'border-[#d8c9a8] bg-[#fffdf6]/90'
+      }`}
     >
       <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label="View mode">
         {MODES.map((m) => (
           <button
             key={m.id}
             type="button"
-            aria-pressed={mode === m.id}
+            aria-pressed={viewActive && mode === m.id}
+            disabled={disabled}
             aria-label={`${m.label} view`}
             title={`${m.label} view`}
-            onClick={() => setMode(m.id)}
-            className={`${MODE_BAR_BTN} ${
-              mode === m.id
-                ? 'bg-[#3b3226] text-[#f6efe0] shadow-sm'
-                : 'text-[#5a4a35] hover:bg-[#f3e9d2]'
+            onClick={() => (onMode ?? setMode)(m.id)}
+            className={`${MODE_BAR_BTN} ${campus
+              ? CAMPUS_MODE_BUTTON
+              : mode === m.id ? 'bg-[#3b3226] text-[#f6efe0] shadow-sm' : 'text-[#5a4a35] hover:bg-[#f3e9d2]'
             }`}
           >
             {m.icon}
@@ -67,7 +73,7 @@ export function ModeBarShell({ children }: { children: ReactNode }) {
           </button>
         ))}
       </div>
-      <ModeBarDivider />
+      <ModeBarDivider campus={campus} />
       {children}
     </motion.nav>
   )
@@ -132,6 +138,7 @@ export default function ModeBar({ onWalk, fittedJob }: { onWalk: () => void; fit
         {TOOLS.map((t) => (
           <button
             key={t.id}
+            id={`menlo-${t.id}-tool`}
             type="button"
             aria-pressed={activeTool === t.id}
             aria-label={`${t.label} experiment`}

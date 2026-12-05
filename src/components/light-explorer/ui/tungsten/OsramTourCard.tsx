@@ -10,5 +10,5 @@ import TourCard from '../TourCard'
 import { TOUR_STOPS } from '@/data/tungsten-tour'
 
 export default function OsramTourCard() {
-  return <TourCard stops={TOUR_STOPS} ariaLabel="Guided tour — from brittle wire to OSRAM" />
+  return <TourCard stops={TOUR_STOPS} ariaLabel="Guided tour — 1904 patent to drawn tungsten" />
 }

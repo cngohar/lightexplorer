@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import type { Transition, Variants } from 'framer-motion'
 import { ArrowRight, ChevronLeft, ChevronRight, Lock, MousePointerClick, Sparkles } from 'lucide-react'
+import { hasOpenDialog } from '@/components/ui/dialog'
 import { LIGHT_ERAS } from '@/data/eras'
 import { LIGHT_EXPLORER_SEO } from '@/data/seo'
 import type { EraStatus, LightEra } from '@/data/types'
@@ -32,6 +33,8 @@ const STAGE_BULB: Record<LightEra['visual'], { mobile: string; desktop: string }
   'incandescent-era': { mobile: 'w-[clamp(96px,16vh,124px)]', desktop: 'md:w-[clamp(142px,22vh,196px)]' },
   fluorescent: { mobile: 'w-[clamp(150px,25vh,210px)]', desktop: 'md:w-[clamp(210px,32vh,290px)]' },
   halogen: { mobile: 'w-[clamp(150px,25vh,210px)]', desktop: 'md:w-[clamp(210px,32vh,290px)]' },
+  hid: { mobile: 'w-[clamp(134px,22vh,172px)]', desktop: 'md:w-[clamp(174px,28vh,234px)]' },
+  cfl: { mobile: 'w-[clamp(96px,16vh,124px)]', desktop: 'md:w-[clamp(140px,22vh,194px)]' },
   led: { mobile: 'w-[clamp(84px,14vh,110px)]', desktop: 'md:w-[clamp(120px,18vh,170px)]' },
 }
 
@@ -47,6 +50,8 @@ const ERA_TINT: Record<LightEra['visual'], string> = {
   'incandescent-era': 'radial-gradient(1000px 560px at 50% 32%, rgba(217,154,43,0.09), transparent 70%)',
   fluorescent: 'radial-gradient(1000px 560px at 50% 32%, rgba(148,178,152,0.10), transparent 70%)',
   halogen: 'radial-gradient(1000px 560px at 50% 32%, rgba(242,196,112,0.12), transparent 70%)',
+  hid: 'radial-gradient(1000px 560px at 50% 32%, rgba(211,157,66,0.17), transparent 70%)',
+  cfl: 'radial-gradient(1000px 560px at 50% 32%, rgba(164,196,204,0.13), transparent 70%)',
   led: 'radial-gradient(1000px 560px at 50% 32%, rgba(138,168,182,0.10), transparent 70%)',
 }
 
@@ -108,7 +113,11 @@ function StatusBadge({ era, rm, delay, compact = false }: { era: LightEra; rm: b
 
 /* --------------------------------- component -------------------------------- */
 
-export default function TimelineGateway({ initialEraId, onSelectEra }: { initialEraId?: string; onSelectEra: (era: LightEra) => void }) {
+export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextGuide }: {
+  initialEraId?: string
+  onSelectEra: (era: LightEra) => void
+  onOpenTextGuide: () => void
+}) {
   const rm = useReducedMotion() ?? false
   const [index, setIndex] = useState(() => Math.max(0, LIGHT_ERAS.findIndex((era) => era.id === initialEraId)))
   const [dir, setDir] = useState(1)
@@ -165,6 +174,7 @@ export default function TimelineGateway({ initialEraId, onSelectEra }: { initial
   // Keyboard navigation: ← → to browse, Enter/Space on the bulb to enter.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || hasOpenDialog()) return
       if (e.key === 'ArrowLeft') {
         e.preventDefault()
         if (!launching) paginate(-1)
@@ -512,7 +522,7 @@ export default function TimelineGateway({ initialEraId, onSelectEra }: { initial
 
       {/* ---- footer ---- */}
       <motion.footer
-        className="relative z-10 flex shrink-0 justify-center px-6 pb-4 pt-1 text-center md:px-10 md:pb-5"
+        className="relative z-10 flex shrink-0 flex-wrap items-center justify-center gap-x-4 px-6 pb-4 pt-1 text-center md:px-10 md:pb-5"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={tr(1.4, 0.8)}
@@ -522,6 +532,10 @@ export default function TimelineGateway({ initialEraId, onSelectEra }: { initial
           <span className="sm:hidden">Tap a bulb to travel to its era</span>
           <span className="hidden sm:inline">Click a bulb or press Enter to travel</span>
         </p>
+        <button type="button" onClick={onOpenTextGuide}
+          className="px-2 py-1.5 text-xs font-medium text-[#5a4a35] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[#3f6e8c]">
+          Text guide
+        </button>
       </motion.footer>
 
       {/* ---- edge vignette ---- */}

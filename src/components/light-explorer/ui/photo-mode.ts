@@ -26,7 +26,7 @@ export function canEnterPhotoMode(): boolean {
   // all hold live state the photo frame must never hide or Space-toggle
   // underneath.
   return (
-    st.entered &&
+    (st.entered || st.view === 'langmuir') &&
     st.tourStep < 0 &&
     !st.buildActive &&
     !st.sinterGameOn &&

@@ -26,7 +26,7 @@ export const LANGMUIR_TOUR_STOPS: LangmuirTourStop[] = [
   {
     title: 'The gas cabinet',
     tag: 'Nitrogen station',
-    text: 'His experiment sounds like sabotage: pump the air out, then let gas back in. A cylinder of nitrogen — inert, dry, industrially available — stands ready with its regulator and line to the processing stand. Colleagues expect the lamp to be ruined.',
+    text: 'Langmuir heated bulbs during exhaust to drive moisture from the glass. In special exhaust experiments, a liquid-air trap removed condensable vapors upstream of the pump. The patent describes a separate dryer for the nitrogen fill.',
     pose: [-1.5, 1.72, 0.4, -2.8, 1.05, -1.5],
   },
   {
@@ -38,19 +38,19 @@ export const LANGMUIR_TOUR_STOPS: LangmuirTourStop[] = [
   {
     title: 'Coiling the answer',
     tag: 'Filament geometry',
-    text: 'The fix is geometry. Coolidge\'s drawn tungsten — the wire the 1910 corner in Budapest pointed to — can be wound into a tight helix. The turns trap a pocket of hot gas that insulates the filament; the thick short wire presents far less surface to evaporate. Dim lamp, meet bright filament.',
+    text: 'Coolidge’s ductile drawn tungsten could be wound into a single tight helix. The hot gas layer around the coil limits heat loss compared with a long, thin straight wire.',
     pose: [0.55, 1.55, 1.55, 0, 1.5, 0.42],
   },
   {
     title: 'The comparison rack',
     tag: 'Life tests',
-    text: 'On the rack: a blackened vacuum lamp, a clear gas-filled one, and a bank of lamps burning hour after hour — the hundred-hour tests that turned a laboratory insight into a product. The gas-filled lamp wins by lasting.',
+    text: 'This reconstructed rack compares a blackened vacuum lamp with a nitrogen-filled lamp. The optional 100-hour challenge models light loss as the glass darkens. Langmuir and Orange reported practical gas-filled lamps lasting more than 1,000 hours.',
     pose: [1.85, 1.72, 1.5, 3.0, 1.05, -0.5],
   },
   {
     title: 'Measurement as a method',
     tag: 'The plotting desk',
-    text: 'Heat loss from hot wires in gases, surface films, evaporation rates — the curves on this desk ARE the invention. In 1932 the same surface chemistry earns Langmuir the Nobel Prize: the first industrial laboratory scientist so honored.',
+    text: 'Langmuir and J. A. Orange measured heat loss, light output, and lamp life. Their October 1913 paper reported about 0.5 watts per mean horizontal candle for high-efficiency lamps. Langmuir’s later Nobel Prize recognized discoveries in surface chemistry.',
     pose: [-2.4, 1.85, -0.5, -1.0, 1.1, -2.5],
   },
 ]

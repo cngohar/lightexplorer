@@ -52,7 +52,7 @@ export default function LangmuirGasPanel() {
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: -28 }}
       transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-      className="pointer-events-auto fixed z-40 w-[calc(100vw-1.5rem)] sm:w-[320px] inset-x-3 bottom-[4.25rem] sm:inset-x-auto sm:bottom-auto sm:left-3 sm:top-16 max-h-[68dvh] overflow-y-auto rounded-2xl border border-[#d8c9a8] bg-[#fffdf6]/95 p-4 shadow-xl backdrop-blur"
+      className="pointer-events-auto fixed z-40 w-[calc(100vw-1.5rem)] max-h-[44dvh] sm:w-[320px] sm:max-h-[60dvh] inset-x-3 bottom-[4.25rem] sm:inset-x-auto sm:bottom-auto sm:left-3 sm:top-36 overflow-y-auto rounded-2xl border border-[#d8c9a8] bg-[#fffdf6]/95 p-4 shadow-xl backdrop-blur"
     >
       <div className="flex items-start justify-between gap-2">
         <div>
@@ -72,8 +72,7 @@ export default function LangmuirGasPanel() {
       </div>
 
       <p className="mt-2 text-[12.5px] leading-relaxed text-[#4a4033]">
-        Pump the air out, then let nitrogen in — the experiment that looked like sabotage.
-        Watch what the fill does to the light, to the glass, and to the lamp&apos;s life.
+        Pump the air out, then let nitrogen in. The educational model shows how the fill changes brightness, blackening, and lamp life.
       </p>
 
       {/* fill level */}
@@ -124,7 +123,7 @@ export default function LangmuirGasPanel() {
         <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8a7a62]">
           <span>Regulator</span>
           <span className="font-mono tabular-nums text-[#3b3226]">
-            {Math.round(gasRegulator * 760)} Hg mm
+            {Math.round(gasRegulator * 760)} mm Hg
           </span>
         </div>
         <input

@@ -1,6 +1,6 @@
 # 1879 Menlo Park campus migration plan
 
-**Status:** Implemented in the Menlo Park campus route. See [the source-annotated layout](docs/menlo-park-1879-layout.md) and the in-app Campus Records.  
+**Status:** Implemented in the Menlo Park campus route. See [the source-annotated layout](menlo-park-1879-layout.md) and the in-app Campus Records.  
 **Snapshot:** Menlo Park at the 31 December 1879 public demonstration.  
 **Scope:** The Edison 1879 era. The 1904, 1913, 1936, and 1938 campuses and Free Labs keep their current behavior.
 

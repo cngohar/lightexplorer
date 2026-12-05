@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import * as THREE from 'three'
 import { MathUtils } from 'three'
 import { useFrame } from '@react-three/fiber'
@@ -8,7 +8,7 @@ import { useExplorer } from '@/lib/explorer-store'
 import { useQualityAtLeast, useQualityRank } from '@/lib/explorer-quality'
 import { motionPref } from '@/lib/motion-preference'
 import { setSceneCursor } from '@/lib/safe-canvas-events'
-import { makeNotebookPageTexture } from '@/lib/scene-textures'
+import { makeNotebookPageTexture, makeSoftDiscTexture } from '@/lib/scene-textures'
 import { useBenchMaterial } from './bench-materials'
 
 const damp = MathUtils.damp
@@ -389,38 +389,76 @@ export function PocketWatch({ octoberTime = false }: { octoberTime?: boolean }) 
   )
 }
 
-/** Matches by the pump — burners and the sealing torch are lit by hand. */
-export function Matchbox1879() {
+export function Matchbox1879({ strike }: { strike: RefObject<number> }) {
   const sleeve = useBenchMaterial('#8a5a2e', 0, 0.8)
   const tray = useBenchMaterial('#a87840', 0, 0.85)
   const striker = useBenchMaterial('#3a322c', 0, 0.95)
   const wood2 = useBenchMaterial('#d8c8a0', 0, 0.85)
   const char = useBenchMaterial('#2a2622', 0, 0.9)
+  const drawer = useRef<THREE.Group>(null)
+  const flame = useRef<THREE.Group>(null)
+  const smoke = useRef<THREE.Sprite>(null)
+  const light = useRef<THREE.PointLight>(null)
+  const haze = useMemo(() => makeSoftDiscTexture(), [])
+
+  useFrame(({ clock }) => {
+    if (!drawer.current || !flame.current || !smoke.current || !light.current) return
+    const t = motionPref.reduced ? Infinity : (performance.now() - strike.current) / 1000
+    drawer.current.position.x = -0.04 * MathUtils.smoothstep(t, 0, 0.16) * (1 - MathUtils.smoothstep(t, 0.69, 1.12))
+    const burn = MathUtils.smoothstep(t, 0.18, 0.26) * (1 - MathUtils.smoothstep(t, 0.72, 0.98))
+    const flicker = 1 + Math.sin(clock.elapsedTime * 27) * 0.11
+    flame.current.visible = burn > 0.008
+    flame.current.scale.set(0.78 + burn * 0.22, burn * flicker, 0.78 + burn * 0.22)
+    flame.current.rotation.z = Math.sin(clock.elapsedTime * 20) * 0.12
+    light.current.intensity = burn * flicker * 0.45
+    const rise = MathUtils.smoothstep(t, 0.86, 2.1)
+    smoke.current.visible = rise > 0 && rise < 1
+    smoke.current.position.set(-0.098 + Math.sin(rise * 5) * 0.038, 0.031 + rise * 0.14, 0.067 - rise * 0.028)
+    smoke.current.scale.set(0.03 + rise * 0.071, 0.051 + rise * 0.085, 1)
+    smoke.current.material.opacity = Math.sin(rise * Math.PI) * 0.38
+  })
+
   return (
-    <group position={[-0.55, 1.0, -0.48]} rotation={[0, 0.35, 0]}>
-      <mesh position={[0, 0.021, 0]} material={sleeve} castShadow>
-        <boxGeometry args={[0.096, 0.024, 0.06]} />
-      </mesh>
-      <mesh position={[0.05, 0.02, 0]} material={striker}>
-        <boxGeometry args={[0.004, 0.019, 0.054]} />
-      </mesh>
-      <mesh position={[-0.014, 0.022, 0]} material={tray}>
-        <boxGeometry args={[0.068, 0.018, 0.054]} />
-      </mesh>
-      {[-0.012, 0.006].map((z, i) => (
-        <mesh key={i} position={[-0.014, 0.0331, z]} rotation={[0, 0, Math.PI / 2]} material={wood2}>
-          <cylinderGeometry args={[0.0021, 0.0021, 0.048, 6]} />
+    <group name="Matchbox" position={[-0.55, 1.0, -0.48]} rotation={[0, 0.35, 0]}>
+      {[0.003, 0.032].map((y) => <mesh key={y} position-y={y} material={sleeve} castShadow>
+        <boxGeometry args={[0.104, 0.006, 0.062]} />
+      </mesh>)}
+      {[-0.029, 0.029].map((z) => <mesh key={z} position={[0, 0.017, z]} material={z > 0 ? striker : sleeve}>
+        <boxGeometry args={[0.104, 0.026, 0.005]} />
+      </mesh>)}
+      <group ref={drawer} name="Matchbox drawer">
+        <mesh position={[-0.008, 0.009, 0]} material={tray}>
+          <boxGeometry args={[0.087, 0.007, 0.05]} />
         </mesh>
-      ))}
+        <mesh position={[-0.052, 0.017, 0]} material={tray}>
+          <boxGeometry args={[0.005, 0.021, 0.05]} />
+        </mesh>
+        {[-0.015, 0, 0.014].map((z) => <group key={z} position={[-0.009, 0.015, z]}>
+          <mesh rotation-z={Math.PI / 2} material={wood2}><cylinderGeometry args={[0.0021, 0.0021, 0.069, 6]} /></mesh>
+          <mesh position-x={-0.033}><sphereGeometry args={[0.0034, 8, 6]} /><meshStandardMaterial color="#7e3827" /></mesh>
+        </group>)}
+      </group>
       {/* one burnt match dropped on the bench */}
-      <group position={[-0.085, 0.004, 0.05]} rotation={[0, -0.6, 0]}>
-        <mesh material={char}>
+      <group position={[-0.085, 0.004, 0.05]} rotation-y={-0.6}>
+        <mesh rotation-x={Math.PI / 2} material={char}>
           <cylinderGeometry args={[0.0021, 0.0021, 0.048, 6]} />
         </mesh>
         <mesh position={[0, 0.001, 0.026]} material={char}>
           <sphereGeometry args={[0.0033, 8, 6]} />
         </mesh>
       </group>
+      <group ref={flame} name="Match flame" position={[-0.099, 0.008, 0.071]} visible={false}>
+        <mesh position-y={0.022} scale={[0.009, 0.025, 0.009]}>
+          <sphereGeometry args={[1, 10, 8]} /><meshBasicMaterial color="#ffb052" transparent opacity={0.77} depthWrite={false} toneMapped={false} />
+        </mesh>
+        <mesh position-y={0.011} scale={[0.005, 0.012, 0.005]}>
+          <sphereGeometry args={[1, 10, 8]} /><meshBasicMaterial color="#fff2c4" toneMapped={false} />
+        </mesh>
+        <pointLight ref={light} position-y={0.025} color="#ffc878" intensity={0} distance={0.9} />
+      </group>
+      <sprite ref={smoke} name="Match smoke" visible={false}>
+        <spriteMaterial map={haze} color="#b0b3ad" transparent opacity={0} depthWrite={false} />
+      </sprite>
     </group>
   )
 }

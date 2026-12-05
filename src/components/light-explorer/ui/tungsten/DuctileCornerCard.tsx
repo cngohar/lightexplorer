@@ -1,18 +1,5 @@
 'use client'
 
-/**
- * DuctileCornerCard — the story card behind the "Next Chapter · 1910"
- * display in the workshop's front corner. Tells the Coolidge ductile-
- * tungsten story (hot-swaging → diamond-die drawing → the 1910 Mazda
- * lamp) with a four-step "walk the process" demo that animates the
- * corner table in the scene: sintered bar → hot-swaged → drawn wire →
- * the little demonstration bulb lighting its coiled filament.
- *
- * Guardrail (same as the brittle lesson): none of this belongs to the
- * 1904 lamp — it is deliberately kept a "note from the future".
- * Chrome comes from the shared card kit.
- */
-
 import { AnimatePresence } from 'framer-motion'
 import { ChevronLeft, ChevronRight, RotateCcw, Sparkles } from 'lucide-react'
 import { useExplorer } from '@/lib/explorer-store'
@@ -28,20 +15,20 @@ import {
 
 const STAGES: { title: string; text: string }[] = [
   {
-    title: 'As sintered — this workshop\u2019s metal',
-    text: 'The bar on the dish is sintered tungsten, exactly like the 1904 lamp on the test bench: hard, dense — and so brittle it snaps if you bend it. That brittleness is why the lamp needs short straight sections and an elaborate support cage.',
+    title: 'As sintered — brittle tungsten',
+    text: 'The sintered bar represents the brittle tungsten used in early paste-filament lamps. Several short arches and their supports let the lamp carry current without bending the material.',
   },
   {
     title: 'Hot-swaged — Coolidge\u2019s key',
-    text: 'At General Electric\u2019s Schenectady lab, William D. Coolidge spends years asking one question: what if the metal is worked HOT? Above roughly 1,000 °C tungsten finally yields. Passed through dies and annealed again and again, the bar slims down and its grains realign. Watch the die tap the glowing bar.',
+    text: 'At General Electric in Schenectady, William D. Coolidge worked the sintered bar while hot. Successive swaging passes reduced its diameter. The display illustrates the action of a swaging die.',
   },
   {
     title: 'Drawn to wire',
-    text: 'The swaged rod is pulled through diamond dies, thinner with every pass — down to wire finer than a hair, strong enough to bend at room temperature. Ductile at last: tungsten you can wind, not just clamp.',
+    text: 'Drawing the swaged rod through successively smaller dies produced fine, flexible wire.',
   },
   {
-    title: 'The 1910 lamp',
-    text: 'Drawn wire coils into a tight helix — stronger, needing far less support, and running hotter for the same life. Lamps with drawn-wire filaments reach customers in 1910. The little bulb on the display is doing it right now.',
+    title: 'Early Mazda B · c. 1911',
+    text: 'GE sold Mazda lamps from 1910. This study follows a c. 1911 Mazda B with one drawn filament, six upper and five lower copper hooks. The museum specimen also has Needham’s getter.',
   },
 ]
 
@@ -66,15 +53,14 @@ export default function DuctileCornerCard() {
         >
           <CardHeader
             icon={Sparkles}
-            tag="The next chapter · 1910"
+            tag="Comparison exhibit · 1910–1912"
             title="Ductile tungsten — drawn wire"
             onClose={() => setDuctileOpen(false)}
             closeLabel="Close the 1910 corner story"
           />
 
           <CardProse>
-            This corner is a note from six years in the future. In 1904 nobody — not Just, not
-            Hanaman — can bend tungsten. What follows is the process that changes that.
+            Coolidge’s hot-working process made flexible tungsten wire possible. Újpest licensed the technology in 1912.
           </CardProse>
 
           {/* walk-the-process */}
@@ -127,9 +113,8 @@ export default function DuctileCornerCard() {
           </div>
 
           <NoteBox className="mt-3">
-            <span className="font-semibold text-[#4a4033]">History guard:</span> none of this
-            belongs to the 1904 lamp on the test bench — that one is sintered, non-ductile
-            tungsten. Gas-filled lamps come even later (1913) — another era entirely.
+            The early Mazda B study is a reconstruction based on the Smithsonian’s c. 1911 specimen.
+            Langmuir’s nitrogen-filled lamp followed in 1913.
           </NoteBox>
         </PeriodCard>
       )}

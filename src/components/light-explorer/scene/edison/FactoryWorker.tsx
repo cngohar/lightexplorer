@@ -18,8 +18,8 @@ export default function FactoryWorker({ era, pose, action, progress, grip, held,
   era: EraId; pose: RefObject<{ stride: number; moving: boolean }>; action: Action | null; progress: RefObject<number>; grip: RefObject<Group | null>
   held: Portable | null; reducedMotion: boolean; children: ReactNode
 }) {
-  const vest = era === 'tungsten' ? '#4f5156' : era === 'langmuir' ? '#455b5b' : VEST
-  const shirt = era === 'langmuir' ? '#d2c9b6' : SHIRT
+  const vest = era === 'tungsten' ? '#4f5156' : era === 'langmuir' ? '#455b5b' : era === 'cfl' ? '#425b70' : VEST
+  const shirt = era === 'langmuir' ? '#d2c9b6' : era === 'cfl' ? '#d8dde0' : SHIRT
   const torso = useRef<Group>(null!)
   const head = useRef<Group>(null!)
   const leftArm = useRef<Group>(null!)

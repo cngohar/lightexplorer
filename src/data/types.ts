@@ -32,6 +32,8 @@ export interface LightEra {
     | 'incandescent-era'
     | 'fluorescent'
     | 'halogen'
+    | 'hid'
+    | 'cfl'
     | 'led'
   route: string | null
   sceneId: string | null

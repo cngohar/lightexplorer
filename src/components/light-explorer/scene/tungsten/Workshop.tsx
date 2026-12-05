@@ -1,128 +1,101 @@
 'use client'
 
-/**
- * TungstenWorkshop — the 1904 environment: an evidence-based
- * reconstruction of the TYPE of workshop the Just–Hanaman process
- * required (era plan §5, §6). Five stations:
- *   A. Filament preparation bench  (powder, binder, mixing, balance…)
- *   B. Forming station             (die press — paste through a die)
- *   C. Heating / sintering station (muffle furnace + gas)
- *   D. Vacuum / lamp processing    (hand pump, bell jar, gauges)
- *   E. Electrical test bench       (hero lamp, switch, source, meter)
- *
- * Nothing here claims to be the surviving room: the wall card labels
- * the scene "Historical reconstruction".
- *
- * Implementation note: the room is split into per-station modules under
- * `workshop/` — this root is only the composition. Station groups own
- * their internals; cross-station primitives (materials, wire helpers)
- * live in `workshop/shared`.
- */
-
+import { Block } from '../WorkshopAvatar'
+import { FactorySign } from '../edison/FactoryProps'
+import type { Building } from '../edison/campus-layout'
+import JustHanamanLamp, { TungstenLampGlowLight } from './JustHanamanLamp'
+import BrittleSample from './BrittleSample'
 import { Bench } from './workshop/Bench'
-import {
-  Floor,
-  Walls,
-  WindowView,
-  LightShaft,
-  SceneLabel,
-  FilamentBlueprint,
-} from './workshop/RoomShell'
-import {
-  PowderJar,
-  BinderStation,
-  MortarPestle,
-  Balance,
-  SampleTrays,
-  DiePress,
-  PrepNotebooks,
-} from './workshop/PrepBench'
-import { Furnace, GasLine, FurnaceScrap } from './workshop/FurnaceStation'
-import { VacuumStation, ExhaustHose } from './workshop/VacuumStation'
-import {
-  TestSwitch,
-  SourceBox,
-  TestMeter,
-  TestWiring,
-  LampHolder,
-  TestNotebook,
-} from './workshop/TestBench'
-import {
-  SpareLamps,
-  Stool,
-  HangingWorkLamp,
-  WallClock,
-  ToolBoard,
-  TimingWatch,
-  SlateBoard,
-  FireSandBucket,
-  Matchbox,
-  WireClippings,
-  InkWell,
-  FilamentVial,
-  WorkshopDust,
-} from './workshop/Atmosphere'
+import { Balance, BinderStation, DiePress, MortarPestle, PowderJar, PrepNotebooks, SampleTrays } from './workshop/PrepBench'
+import { Furnace, FurnaceScrap } from './workshop/FurnaceStation'
+import { ExhaustHose, VacuumStation } from './workshop/VacuumStation'
+import { LampHolder, SourceBox, TestMeter, TestNotebook, TestSwitch, TestWiring } from './workshop/TestBench'
+import { FireSandBucket, SpareLamps, Stool, TimingWatch } from './workshop/Atmosphere'
+import { CurvedWire, useMetal } from './workshop/shared'
 import OsramSign from './workshop/OsramSign'
 import DuctileCorner from './workshop/DuctileCorner'
-import { WorkshopGrounding } from './workshop/Grounding'
+import { TUNGSTEN_ROOM_OFFSET } from './tungsten-campus'
 
-export { WorkshopLights } from './workshop/WorkshopLights'
+function DepositionBench({ stage }: { stage: number }) {
+  const filament = useMetal(stage === 2 ? '#a4abb5' : '#303030')
+  return <group name="1904 vapor deposition exhibit" position-z={2.2}>
+    <Bench position={[0, 0, 0]} w={1.58} d={0.77} />
+    <Block at={[0, 1.04, 0]} size={[0.72, 0.08, 0.43]} color="#645248" />
+    <mesh position={[0, 1.31, 0]}>
+      <cylinderGeometry args={[0.19, 0.19, 0.46, 24, 1, true]} />
+      <meshStandardMaterial color="#b6d6cb" roughness={0.22} transparent opacity={0.2} depthWrite={false} side={2} />
+    </mesh>
+    {[1.09, 1.54].map((y) => <mesh key={y} position={[0, y, 0]}>
+      <cylinderGeometry args={[0.193, 0.193, 0.028, 24]} />
+      <meshStandardMaterial color="#9e8152" metalness={0.65} roughness={0.37} />
+    </mesh>)}
+    <CurvedWire points={[[-0.095, 1.11, 0], [-0.095, 1.36, 0], [0, 1.43, 0], [0.095, 1.36, 0], [0.095, 1.11, 0]]}
+      radius={0.014} material={filament} />
+    {stage === 1 && <>
+      <pointLight position={[0, 1.32, 0.12]} intensity={1.6} distance={1} color="#ff9a54" />
+      {Array.from({ length: 12 }, (_, i) => <mesh key={i} position={[0.15 * Math.cos(i * 2.4), 1.15 + i * 0.025, 0.15 * Math.sin(i * 2.4)]}>
+        <sphereGeometry args={[0.01, 8, 6]} /><meshBasicMaterial color="#e6c987" />
+      </mesh>)}
+    </>}
+    <FactorySign name="1904 · Vapor deposition" color="#f1c984" at={[0, 1.78, 0]} size={[1.64, 0.23]} />
+  </group>
+}
 
-export default function TungstenWorkshop() {
-  return (
-    <group>
-      <Floor />
-      <Walls />
-      <WindowView />
-      <LightShaft />
-      <SceneLabel />
-      <FilamentBlueprint />
-      {/* Station E — test bench (hero) */}
-      <Bench position={[0, 0, 0.35]} w={2.6} d={1.1} />
-      <LampHolder />
-      <TestSwitch />
-      <SourceBox />
-      <TestMeter />
-      <TestWiring />
-      <SpareLamps />
-      <TestNotebook />
-      <Stool />
-      <FilamentVial />
-      <TimingWatch />
-      <Matchbox />
-      <WireClippings />
-      <InkWell />
-      <HangingWorkLamp />
-      {/* Station A + B — preparation & forming */}
-      <Bench position={[-2.75, 0, -0.75]} rotation={0.5} w={2.2} d={0.95} />
-      <PowderJar />
-      <BinderStation />
-      <MortarPestle />
-      <Balance />
-      <SampleTrays />
-      <PrepNotebooks />
-      <DiePress />
-      {/* Station C + D — furnace & vacuum */}
-      <Bench position={[2.85, 0, -0.45]} rotation={-0.35} w={2.2} d={0.95} />
-      <Furnace />
-      <VacuumStation />
-      {/* stage-08-only exhaust line (lamp tip → station stopcock) */}
-      <ExhaustHose />
-      <FurnaceScrap />
-      <FireSandBucket />
-      <GasLine />
-      {/* Room dressing */}
-      <WallClock />
-      <ToolBoard />
-      <SlateBoard />
-      {/* painted OSRAM wordmark + its three-click charm (the typed
-          "osram" spell lives in the app's keyboard layer) */}
-      <OsramSign />
-      {/* "The Next Chapter · 1910" display — ductile tungsten kept
-          honestly OUTSIDE the 1904 story, as a corner teaser */}
-      <DuctileCorner />
-      <WorkshopGrounding />
-      <WorkshopDust />
+function ArchStudy({ count, x, label }: { count: number; x: number; label: string }) {
+  const tungsten = useMetal('#a8a4a0')
+  const width = count === 3 ? 0.09 : 0.065
+  return <group name={label} position={[x, 0, 0]}>
+    <Block at={[0, 1.01, 0]} size={[0.6, 0.07, 0.3]} color="#483b33" />
+    {Array.from({ length: count }, (_, i) => {
+      const a = (i - count / 2) * width
+      return <CurvedWire key={i} points={[[a, 1.05, 0], [a, 1.23, 0], [a + width / 2, 1.28, 0], [a + width, 1.23, 0], [a + width, 1.05, 0]]}
+        radius={0.006} material={tungsten} />
+    })}
+    <FactorySign name={label} color="#e6c897" at={[0, 1.01, 0.18]} size={[0.63, 0.115]} />
+  </group>
+}
+
+function PhotometryDisplay() {
+  return <group position={[2.1, 0, -0.08]}>
+    <Bench position={[0, 0, 0]} w={1.74} d={0.75} />
+    <ArchStudy count={3} x={-0.42} label="3 · Dr. Just illustration" />
+    <ArchStudy count={5} x={0.42} label="5 · GE, c. 1908" />
+    <group position={[0, 0, 0.31]} name="Illustrative comparison photometer">
+      <Block at={[0, 1.02, 0]} size={[1.34, 0.055, 0.09]} color="#4b4843" />
+      <Block at={[0, 1.14, 0]} size={[0.255, 0.2, 0.09]} color="#cbb695" />
+      {[-0.56, 0.56].map((x) => <Block key={x} at={[x, 1.11, 0]} size={[0.09, 0.15, 0.085]} color="#9a7650" />)}
     </group>
-  )
+  </group>
+}
+
+export default function TungstenWorkshop({ room, inspection, depositionStage }: {
+  room: Building; inspection: boolean; depositionStage: number
+}) {
+  return <group position={TUNGSTEN_ROOM_OFFSET[room]}>
+    {room === 'shop' ? <>
+      <Bench position={[-2.75, 0, -0.75]} rotation={0.5} w={2.2} d={0.95} />
+      <PowderJar /><BinderStation /><MortarPestle /><Balance /><SampleTrays /><PrepNotebooks /><DiePress />
+      <Bench position={[2.85, 0, -0.45]} rotation={-0.35} w={2.2} d={0.95} />
+      <Furnace /><FurnaceScrap /><FireSandBucket />
+      <DepositionBench stage={depositionStage} />
+    </> : <>
+      <Bench position={[0, 0, 0.35]} w={room === 'lab' ? 2.6 : 1.7} d={1.1} />
+      <LampHolder />
+      {(room === 'lab' || inspection) && <JustHanamanLamp />}
+      {inspection && <TungstenLampGlowLight />}
+      {room === 'glass' ? <>
+        <Bench position={[2.85, 0, -0.45]} rotation={-0.35} w={2.2} d={0.95} />
+        <VacuumStation /><ExhaustHose />
+      </> : <>
+        <TestSwitch /><SourceBox /><TestMeter /><TestWiring /><SpareLamps /><TestNotebook /><TimingWatch /><Stool />
+        <BrittleSample /><PhotometryDisplay /><DuctileCorner />
+        <FactorySign name="Just lamp · c. 1908" color="#e6c897" at={[0, 1.02, 0.91]} size={[1.02, 0.13]} />
+        {inspection && <group position={[-0.4, -0.28, 1.3]}>
+          <Block at={[-0.14, 2.67, -3.32]} size={[1.64, 0.61, 0.055]} color="#504336" />
+          <OsramSign />
+          <FactorySign name="German mark · 1906" color="#e6c897" at={[-0.12, 2.5, -3.29]} size={[1.08, 0.15]} />
+        </group>}
+      </>}
+    </>}
+  </group>
 }

@@ -47,7 +47,7 @@ export default function TungstenInspector() {
 
   const rows: { key: 'why' | 'problem' | 'later'; label: string; body?: string }[] = [
     { key: 'why', label: 'Why this?', body: comp.why },
-    { key: 'problem', label: 'The 1904 problem', body: comp.problem },
+    { key: 'problem', label: 'Manufacturing problem', body: comp.problem },
     { key: 'later', label: 'Later development', body: comp.later },
   ]
 
@@ -57,12 +57,12 @@ export default function TungstenInspector() {
       initial={{ opacity: 0, x: 28 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ type: 'spring', stiffness: 280, damping: 26 }}
-      className="pointer-events-auto fixed z-40 w-[calc(100vw-1.5rem)] max-h-[68dvh] overflow-y-auto sm:w-[330px] sm:max-h-none sm:overflow-visible inset-x-3 bottom-[4.25rem] sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-16 rounded-2xl border border-[#d8c9a8] bg-[#fffdf6]/95 p-4 shadow-xl backdrop-blur"
+      className="pointer-events-auto fixed z-40 w-[calc(100vw-1.5rem)] max-h-[50dvh] sm:max-h-[calc(100dvh-14.5rem)] overflow-y-auto sm:w-[330px] inset-x-3 bottom-[4.25rem] sm:inset-x-auto sm:right-3 rounded-2xl border border-[#d8c9a8] bg-[#fffdf6]/95 p-4 shadow-xl backdrop-blur"
     >
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#b08d57]">
-            Component · 1904 lamp
+            Component · Just lamp, c. 1908
           </p>
           <h3 className="mt-0.5 text-base font-semibold text-[#3b3226]">{comp.name}</h3>
           <p className="mt-1 text-[11px] font-medium text-[#8a7a62]">{comp.role}</p>

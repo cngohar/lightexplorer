@@ -1,7 +1,7 @@
 import { useRef, useState, type RefObject } from 'react'
 import { useExplorer } from '@/lib/explorer-store'
 import { leAudio } from '@/lib/explorer-audio'
-import type { CampusScenario } from '../edison/campus-scenarios'
+import type { CampusJobScenario } from '../edison/campus-scenarios'
 import type { CampusArea } from '../edison/campus-layout'
 import { demoFor, practiceAt, tongsAction, type TongsLocation } from '../edison/campus-work'
 import { finishAction, matchesAction, nextAction, openActions, SLOTS, type Action, type Shift, type StationId } from '../edison/factory-work'
@@ -9,7 +9,7 @@ import { nearWork, type CampusPoint } from './campus-position'
 import type { CampusControls, WalkTarget } from './useCampusControls'
 
 export function useCampusJob({ scenario, controls, walkTo, message, setMessage, spotFor, workplace, onCompleted, isAvailable, open = false, onActionCompleted }: {
-  scenario: CampusScenario
+  scenario: CampusJobScenario
   controls: RefObject<CampusControls>
   walkTo: (target: WalkTarget) => void
   message: string
@@ -53,9 +53,10 @@ export function useCampusJob({ scenario, controls, walkTo, message, setMessage, 
       if (tongs === 'hand' || !availableFor(liveShift.current).some((candidate) => matchesAction(candidate, requested))) return
     } else if (guided) return
     else if (requested.part === 'tongs') {
+      if (!toolTrial) return
       if (requested.verb === 'take' && (requested.slot !== tongs || liveShift.current.held)) return
       if (requested.verb === 'place' && tongs !== 'hand') return
-    } else if (!demoFor(requested, practices, toolTrial) || (requested === toolTrial.action && tongs !== 'hand')) return
+    } else if (!demoFor(requested, practices, toolTrial) || (requested === toolTrial?.action && tongs !== 'hand')) return
     if (isAvailable?.(requested) === false) return
     input.busy = true
     input.target = null
@@ -68,7 +69,7 @@ export function useCampusJob({ scenario, controls, walkTo, message, setMessage, 
   const request = () => { if (action) queue(action) }
 
   const handleTongs = (area: CampusArea) => {
-    if (disabled) return
+    if (disabled || !toolTrial) return
     if (guided) { setMessage('Pause the lamp job to borrow practice tools.'); return }
     if (shift.held) { setMessage('Place the lamp part before picking up another tool.'); return }
     queue(tongs === 'hand'
@@ -85,8 +86,10 @@ export function useCampusJob({ scenario, controls, walkTo, message, setMessage, 
       return
     }
     const candidates = practiceAt(area, practices, stations).map(({ action: practice }) => practice)
-    if (tongs === 'hand') candidates.unshift(toolTrial.action)
-    else if (!liveShift.current.held) candidates.unshift(tongsAction(tongs, true, toolName))
+    if (toolTrial) {
+      if (tongs === 'hand') candidates.unshift(toolTrial.action)
+      else if (!liveShift.current.held) candidates.unshift(tongsAction(tongs, true, toolName))
+    }
     const closest = candidates.map((candidate) => {
       const spot = spotFor(candidate)
       return { candidate, distance: nearWork(position, spot) ? Math.hypot(spot.x - position.x, spot.z - position.z) : Infinity }

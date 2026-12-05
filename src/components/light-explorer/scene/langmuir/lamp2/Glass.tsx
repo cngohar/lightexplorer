@@ -21,6 +21,12 @@ import { mulberry32 } from '../../tungsten/lamp/primitives'
 /** Lamp-local heights the other parts align to. */
 export const LM_GLASS_TOP = 0.622
 const pearProfileScale = (height: number) => 0.71 + 0.45 * MathUtils.smoothstep(height, 0.11, 0.48)
+const SPHERICAL_PROFILE = [
+  [0.048, 0], [0.058, 0.037], [0.06, 0.148], [0.074, 0.177],
+  [0.117, 0.192], [0.161, 0.225], [0.195, 0.268], [0.217, 0.324],
+  [0.226, 0.396], [0.215, 0.465], [0.181, 0.53], [0.132, 0.578],
+  [0.071, 0.611], [0, LM_GLASS_TOP],
+]
 
 /**
  * The envelope: a slightly rounder hand-blown bulb than the 1904 slim
@@ -28,6 +34,7 @@ const pearProfileScale = (height: number) => 0.71 + 0.45 * MathUtils.smoothstep(
  * wobble keeps it hand-blown, not lathe-perfect.
  */
 export function LmGlassEnvelope({ incandescent = false }: { incandescent?: boolean }) {
+  const envelope = useRef<THREE.Mesh>(null)
   const mat = useGlassMaterial()
   const clipPlane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 0, -1), 0.012), [])
   const CLIP_PLANES = useMemo(() => [clipPlane], [clipPlane])
@@ -53,7 +60,7 @@ export function LmGlassEnvelope({ incandescent = false }: { incandescent?: boole
       [0.0, 0.622],
     ]
     const rnd = mulberry32(4711)
-    const pts = profile.map(([r, y], i) => {
+    const pts = (incandescent ? profile : SPHERICAL_PROFILE).map(([r, y], i) => {
       const wobble = i > 1 && i < profile.length - 2 ? 1 + (rnd() - 0.5) * 0.03 : 1
       return new THREE.Vector2(r * (incandescent ? pearProfileScale(y) : wobble), y)
     })
@@ -67,12 +74,16 @@ export function LmGlassEnvelope({ incandescent = false }: { incandescent?: boole
     const cutaway = mode === 'cutaway'
     if (lastCutaway.current === cutaway) return
     lastCutaway.current = cutaway
+    if (cutaway && envelope.current) {
+      envelope.current.updateWorldMatrix(true, false)
+      clipPlane.constant = 0.012 + envelope.current.matrixWorld.elements[14]
+    }
     mat.clippingPlanes = cutaway ? CLIP_PLANES : null
     mat.clipShadows = cutaway
     mat.side = cutaway ? THREE.DoubleSide : THREE.FrontSide
   })
 
-  return <mesh geometry={geo} material={mat} castShadow />
+  return <mesh ref={envelope} geometry={geo} material={mat} castShadow />
 }
 
 /**
@@ -119,7 +130,8 @@ export function LmBlackeningShell({ incandescent = false }: { incandescent?: boo
       [0.04, 0.585],
       [0.0, 0.6],
     ]
-    const pts = profile.map(([r, y]) => new THREE.Vector2(r * (incandescent ? pearProfileScale(y) : 1), y))
+    const pts = incandescent ? profile.map(([r, y]) => new THREE.Vector2(r * pearProfileScale(y), y))
+      : SPHERICAL_PROFILE.map(([r, y]) => new THREE.Vector2(r * 0.925, y * 0.977))
     return new THREE.LatheGeometry(pts, 40)
   }, [incandescent])
 

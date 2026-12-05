@@ -28,6 +28,7 @@ export default function TimelineRail({
   mobileTitle: string
 }) {
   const cleanUI = useExplorer((s) => s.cleanUI)
+  const showOnRight = useExplorer((s) => s.activeTool === 'gas' || s.activeTool === 'power')
   const [activeId, setActiveId] = useState<string | null>(null)
   const [mobileOpen, setMobileOpen] = useState(false)
 
@@ -37,7 +38,7 @@ export default function TimelineRail({
     <>
       <nav
         aria-label="Historical timeline"
-        className="pointer-events-auto fixed left-3 top-1/2 z-40 hidden -translate-y-1/2 flex-col gap-2 lg:flex"
+        className={`pointer-events-auto fixed top-1/2 z-40 hidden -translate-y-1/2 flex-col gap-2 lg:flex ${showOnRight ? 'right-3 items-end' : 'left-3'}`}
       >
         {entries.map((t, i) => {
           const isActive = t.id === highlightId
@@ -66,7 +67,7 @@ export default function TimelineRail({
               </button>
               <AnimatePresence>
                 {activeId === t.id && (
-                  <div className="absolute left-full top-1/2 z-50 ml-2 -translate-y-1/2">
+                  <div className={`absolute top-1/2 z-50 -translate-y-1/2 ${showOnRight ? 'right-full mr-2' : 'left-full ml-2'}`}>
                     <motion.div
                       key={t.id}
                       initial={{ opacity: 0, y: 6 }}
@@ -93,7 +94,7 @@ export default function TimelineRail({
         type="button"
         onClick={() => setMobileOpen(true)}
         aria-label="Open the historical timeline"
-        className="pointer-events-auto fixed bottom-[4.6rem] left-3 z-40 flex items-center gap-1.5 rounded-full border border-[#d8c9a8] bg-[#fffdf6]/90 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#5a4a35] shadow-sm backdrop-blur transition hover:bg-[#fff3d8] lg:hidden"
+        className="pointer-events-auto fixed right-3 top-28 z-40 flex items-center gap-1.5 rounded-full border border-[#d8c9a8] bg-[#fffdf6]/90 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#5a4a35] shadow-sm backdrop-blur transition hover:bg-[#fff3d8] sm:right-6 sm:top-36 lg:hidden"
       >
         <History className="h-3.5 w-3.5" /> Timeline
       </button>

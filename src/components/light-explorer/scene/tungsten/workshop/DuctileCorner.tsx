@@ -1,27 +1,6 @@
 'use client'
 
-/**
- * DuctileCorner — "The Next Chapter · 1910" display (menu item #4).
- *
- * The 1904 story deliberately ends at non-ductile tungsten (guardrail:
- * Coolidge's drawn-wire process is a LATER milestone), so the future
- * appears the honest way — as a display someone set up in the front
- * corner of the shop: a plaque dated 1910, a sintered bar, a swaging
- * die, a spool of fine wire and a small demonstration lamp with a
- * coiled filament.
- *
- * Clicking the display opens the story card (ui/tungsten). The card's
- * "walk the process" steps animate THIS table through four stages:
- *   0 as-sintered  — cold brittle bar on the dish
- *   1 hot-swaged   — the die glides over, taps twice, the bar slims
- *                    under a cherry-red heat (audio ticks on contact)
- *   2 drawn wire   — the sample draws out to a hair; the spool winds
- *   3 the 1910 lamp — the demonstration bulb's coiled filament lights
- *
- * Every transition is damped or timeline-eased — no cuts. The card's
- * close resets the table to stage 0 (same contract as the sinter
- * challenge: closed display = untouched corner).
- */
+// Later comparison exhibit. The swaging and drawing props illustrate the process.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
@@ -83,7 +62,7 @@ function makePlaqueTexture() {
   x.fillText('THE NEXT CHAPTER', 256, 58)
   x.fillStyle = ink
   x.font = 'bold 64px Georgia, serif'
-  x.fillText('1910', 256, 128)
+  x.fillText('1910–1912', 256, 128)
   x.font = 'bold 27px Georgia, serif'
   x.fillText('DUCTILE TUNGSTEN', 256, 172)
   x.fillStyle = '#6a5a42'
@@ -163,7 +142,11 @@ export default function DuctileCorner() {
 
   // ── geometry (built once) ──────────────────────────────────
   const tubeCoilGeo = useMemo(() => helixGeometry(0.0038, 0.014, 6, 0.07, 0.014), [])
-  const bulbCoilGeo = useMemo(() => helixGeometry(0.0026, 0.01, 5, 0.03, 0.008), [])
+  const mazdaHooks = useMemo(() => Array.from({ length: 11 }, (_, i): [number, number, number] => {
+    const rotation = (i - 5) * Math.PI / 6
+    return [Math.sin(rotation) * 0.025, i % 2 === 0 ? 0.129 : 0.063, Math.cos(rotation) * 0.025]
+  }), [])
+  const copper = useMetal('#a57655', 0.86, 0.4)
 
   // ── refs animated by the frame loop ────────────────────────
   const rodRef = useRef<THREE.Mesh>(null!)
@@ -216,7 +199,7 @@ export default function DuctileCorner() {
 
     // ── die timeline (stage 1 only, forward) ────────────────
     // rest: on its stand behind the dish · work: above the dish
-    let dieX = -0.42
+    const dieX = -0.42
     let dieZ = -0.15
     let dieY = 1.002
     if (stage === 1 && !reduced && t1 < 1.85) {
@@ -318,6 +301,7 @@ export default function DuctileCorner() {
     const st = useExplorer.getState()
     if (!st.entered || st.buildActive) return
     st.hideHint()
+    st.setBenchFocus(2)
     st.setDuctileOpen(true)
   }
   const onOver = (e: ThreeEvent<PointerEvent>) => {
@@ -471,8 +455,8 @@ export default function DuctileCorner() {
         <mesh geometry={tubeCoilGeo} position={[0, 0.026, 0]} material={glowMat} />
       </group>
 
-      {/* ── demonstration bulb — lights at stage 3 ── */}
-      <group position={[0.45, 0.98, 0.02]}>
+      {/* The Mazda B study uses six upper and five lower supports. */}
+      <group name="Mazda B study · c. 1911" position={[0.42, 0.98, 0.02]} scale={1.4}>
         <mesh material={brass} castShadow>
           <cylinderGeometry args={[0.042, 0.048, 0.012, 16]} />
         </mesh>
@@ -480,13 +464,15 @@ export default function DuctileCorner() {
           <cylinderGeometry args={[0.008, 0.012, 0.03, 10]} />
         </mesh>
         {/* mini envelope */}
-        <mesh position={[0, 0.088, 0]} material={glass} scale={[1, 1.18, 1]}>
-          <sphereGeometry args={[0.036, 16, 14]} />
+        <mesh position={[0, 0.098, 0]} material={glass} scale={[1, 1.6, 1]}>
+          <sphereGeometry args={[0.038, 16, 14]} />
         </mesh>
         <mesh position={[0, 0.036, 0]} material={brass}>
           <cylinderGeometry args={[0.012, 0.014, 0.018, 12]} />
         </mesh>
-        <mesh geometry={bulbCoilGeo} position={[0, 0.058, 0]} material={glowMat} />
+        <CurvedWire points={[[-0.007, 0.044, 0], ...mazdaHooks, [0.007, 0.044, 0]]} radius={0.0014} material={glowMat} />
+        {mazdaHooks.map((hook, i) => <CurvedWire key={i} points={[[0, i % 2 === 0 ? 0.123 : 0.068, 0], hook]}
+          radius={0.0019} material={copper} />)}
       </group>
 
       {/* the demonstration lamp's own light — parked when dark */}

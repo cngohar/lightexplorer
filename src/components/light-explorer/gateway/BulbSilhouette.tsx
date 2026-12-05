@@ -383,6 +383,85 @@ function LedBulbSvg({ className, live }: { className?: string; live?: boolean })
   )
 }
 
+function HidBulbsSvg({ className, live }: { className?: string; live?: boolean }) {
+  return <svg viewBox="0 0 146 133" className={className} aria-hidden="true" focusable="false">
+    <path d="M40 8C20 9 9 25 10 47c0 20 11 34 19 41v15h23V88c9-8 19-23 19-42C71 24 61 9 40 8Z" fill="#e4e7dc" fillOpacity=".66" stroke={INK} strokeWidth="2" />
+    <path d="M108 13c-16 0-26 17-26 39 0 19 7 32 16 40v12h21V91c8-8 15-20 15-39 0-23-10-39-26-39Z" fill="#f6db9c" fillOpacity=".5" stroke={INK} strokeWidth="2" />
+    {live && <motion.g animate={{ opacity: [0.35, 0.76, 0.35] }} transition={{ duration: 3.1, repeat: Infinity, ease: 'easeInOut' }} style={{ filter: 'blur(4px)' }}>
+      <path d="M40 33V77" stroke="#aab9f0" strokeWidth="12" />
+      <path d="M108 34V79" stroke="#f9a83e" strokeWidth="11" />
+    </motion.g>}
+    <path d="M40 27v12m0 37v28m68-77v10m0 41v26M48 33h9v63m55-65h11v67" fill="none" stroke={INK_SOFT} strokeWidth="1.55" />
+    <rect x="34.3" y="38" width="11.4" height="38" rx="4" fill="#d4e4df" stroke={COOL} strokeWidth="1.5" />
+    <rect x="104.3" y="36" width="7.4" height="42" rx="2" fill="#eccc90" stroke={BRASS_DEEP} strokeWidth="1.5" />
+    <path d="M40 42v29m68-30v32" stroke="#fff8d6" strokeWidth="2.1" strokeLinecap="round" />
+    {[40, 108].map((x) => <g key={x} transform={`translate(${x} 0)`}>
+      <rect x="-12" y="103" width="24" height="21" rx="2.5" fill={BRASS} stroke={INK} strokeWidth="1.65" />
+      <path d="m-11 110 22-3m-22 9 22-3m-21 9 20-3" stroke={BRASS_DEEP} strokeWidth="1.3" />
+      <path d="M-5 125h10l-3 4h-4Z" fill={INK} />
+    </g>)}
+  </svg>
+}
+
+function CflBulbSvg({ className, live }: { className?: string; live?: boolean }) {
+  return (
+    <svg viewBox="0 0 100 128" className={className} aria-hidden="true" focusable="false">
+      {/* Philips SL-18 outer diffuser envelope (not a spiral) */}
+      <path
+        d="M31 74 L29 28 C29 14 38 9 50 9 C62 9 71 14 71 28 L69 74 Z"
+        fill="#eef2ec"
+        fillOpacity="0.65"
+        stroke={INK}
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      {live && (
+        <motion.path
+          d="M39 70 L39 27 C39 18 45 18 45 27 L45 64 M55 64 L55 27 C55 18 61 18 61 27 L61 70"
+          fill="none"
+          stroke="#fff3cf"
+          strokeWidth="9"
+          strokeLinecap="round"
+          style={{ filter: 'blur(3px)' }}
+          animate={{ opacity: [0.35, 0.78, 0.35] }}
+          transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      )}
+      {/* folded double-U fluorescent tube inside the diffuser */}
+      <path
+        d="M39 72 L39 27 C39 18 46 18 46 27 L46 66 C46 70 54 70 54 66 L54 27 C54 18 61 18 61 27 L61 72"
+        fill="none"
+        stroke="#fff9ea"
+        strokeWidth="5.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M39 72 L39 27 C39 18 46 18 46 27 L46 66 C46 70 54 70 54 66 L54 27 C54 18 61 18 61 27 L61 72"
+        fill="none"
+        stroke={COOL}
+        strokeOpacity="0.55"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* integral control-gear housing collar (choke & starter inside) */}
+      <path
+        d="M30 74 L70 74 L63 97 L37 97 Z"
+        fill="#d8d3c2"
+        stroke={INK}
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path d="M35 81 L65 81 M37 88 L63 88" stroke={INK_SOFT} strokeOpacity="0.45" strokeWidth="1.2" />
+      {/* E27 / B22 household screw cap */}
+      <rect x="39" y="97" width="22" height="17" rx="2.2" fill={BRASS} stroke={INK} strokeWidth="1.6" />
+      <path d="M40 103 L60 100 M40 109 L60 106 M41 114 L59 112" stroke={BRASS_DEEP} strokeWidth="1.2" />
+      <path d="M45 114 H55 L52 119 H48 Z" fill={INK} />
+    </svg>
+  )
+}
+
 export function BulbSilhouette({ visual, className, live }: { visual: LightEra['visual']; className?: string; live?: boolean }) {
   switch (visual) {
     case 'edison-1879':
@@ -397,6 +476,10 @@ export function BulbSilhouette({ visual, className, live }: { visual: LightEra['
       return <FluorescentTubeSvg className={className} live={live} />
     case 'halogen':
       return <HalogenQuartzSvg className={className} live={live} />
+    case 'hid':
+      return <HidBulbsSvg className={className} live={live} />
+    case 'cfl':
+      return <CflBulbSvg className={className} live={live} />
     case 'led':
       return <LedBulbSvg className={className} live={live} />
   }

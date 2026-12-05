@@ -30,14 +30,6 @@ import { EVIDENCE_META, TUNGSTEN_NOTEBOOK, TUNGSTEN_TIMELINE } from '@/data/tung
 
 const TUNGSTEN_BRIEFING_KEY = 'le-tw-briefing-seen'
 
-function tungstenBriefingSeen(): boolean {
-  try {
-    return window.localStorage.getItem(TUNGSTEN_BRIEFING_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
 function markTungstenBriefingSeen() {
   try {
     window.localStorage.setItem(TUNGSTEN_BRIEFING_KEY, '1')
@@ -60,17 +52,17 @@ const FIRST_STEPS = [
   {
     icon: Lightbulb,
     title: 'Examine the lamp',
-    text: 'Look inside: four single-arch tungsten sections in an elaborate cage of supports. That complexity IS the story.',
+    text: 'At the photometry bench, look for the four brittle arches held by the support cage.',
   },
   {
     icon: Search,
     title: 'Power it',
-    text: 'Throw the switch (or press Space). The filament glows whiter and brighter than any carbon lamp — at less power.',
+    text: 'Throw the switch or press Space to compare tungsten with carbon at the same supply voltage.',
   },
   {
     icon: Wrench,
     title: 'Take it apart',
-    text: 'Try Cutaway, Disassemble and X-Ray — then "How made" to watch the paste become a filament, step by step.',
+    text: 'Try Cutaway, Disassemble and X-Ray — then choose Paste process to watch the paste become a filament, step by step.',
   },
 ]
 
@@ -87,14 +79,12 @@ export function TungstenWelcomeDialog() {
       <DialogContent className="flex max-h-[88dvh] max-w-md flex-col gap-4 overflow-hidden rounded-2xl border-[#c9a86a] bg-[#faf1da] text-[#3b3226] shadow-2xl">
         <DialogHeader className="shrink-0">
           <p className="text-[10px] font-bold uppercase tracking-[0.26em] text-[#b08d57]">
-            ElectraSim · Laboratory 1904 · Budapest
+            Újpest · Váci út works
           </p>
           <DialogTitle className="font-serif text-xl text-[#4a3a20]">Why tungsten?</DialogTitle>
           <DialogDescription className="text-[12.5px] leading-relaxed text-[#6a5a42]">
-            Carbon lit the world — but it glowed dull and wasted power. Just &amp; Hanaman&apos;s
-            1904 tungsten filament ran hotter, whiter, on less electricity. It nearly couldn&apos;t
-            be made at all. This workshop is a <strong>historical reconstruction</strong> — the
-            experiment will show you why it mattered.
+            Just and Hanaman’s 1904 patent deposited tungsten on carbon. Explore the patent bench,
+            then try the later paste process and test a c. 1908 lamp in the reconstructed works.
           </DialogDescription>
         </DialogHeader>
 
@@ -129,7 +119,7 @@ export function TungstenWelcomeDialog() {
           >
             And when you feel ready — try to <strong>bend the tungsten sample</strong> on the
             test bench. It will teach you why the lamp looks the way it does. Then visit the
-            “1910 corner” display by the left wall — it shows what finally solved the problem.
+            “1910–1912” display by the left wall — it shows what finally solved the problem.
           </motion.p>
 
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[10.5px] text-[#8a7a62]">
@@ -172,8 +162,7 @@ export function TungstenHelpDialog() {
             1904 · Tungsten workshop
           </DialogTitle>
           <DialogDescription className="text-[13px] leading-relaxed text-[#6a5a42]">
-            A historical reconstruction of the Just–Hanaman tungsten-lamp workshop, Budapest c.
-            1904. Everything on the benches can be investigated.
+            Walk the reconstructed Újpest works and inspect the patent, manufacturing, vacuum, and photometry benches.
           </DialogDescription>
         </DialogHeader>
         <ul className="mt-1">
@@ -194,10 +183,10 @@ export function TungstenHelpDialog() {
           </li>
           <li className="flex items-start gap-2.5 border-b border-[#f0e6cc] py-2 text-[12px] text-[#4a4033]">
             <span className="mt-0.5 text-[#b08d57]">☾</span> Sun / moon button — daylight or a
-            lamplit night · guided tour button — seven stops from brittle wire to OSRAM
+            lamplit night · guided tour — from the 1904 patent to drawn wire
           </li>
           <li className="flex items-start gap-2.5 border-b border-[#f0e6cc] py-2 text-[12px] text-[#4a4033]">
-            <span className="mt-0.5 text-[#b08d57]">✦</span> The “1910 corner” display by the
+            <span className="mt-0.5 text-[#b08d57]">✦</span> The “1910–1912” display by the
             left wall — a note from the future: tap it and walk the ductile-tungsten story
           </li>
           <li className="flex items-start gap-2.5 border-b border-[#f0e6cc] py-2 text-[12px] text-[#4a4033]">
@@ -287,6 +276,8 @@ export function TungstenNotebookDialog() {
                 <li key={p.title} className="text-[11.5px] leading-relaxed">
                   <span className="font-semibold text-[#3b3226]">{p.title}</span>
                   <span className="block text-[#6a5a42]">{p.detail}</span>
+                  {getSources([...p.refs]).map((source) => <a key={source.id} href={source.url} target="_blank" rel="noreferrer"
+                    className="mt-1 block text-[10.5px] underline">{source.title}</a>)}
                 </li>
               ))}
             </ul>
@@ -339,7 +330,8 @@ export function TungstenNotebookDialog() {
                     <span className="block text-[#6a5a42]">{t.body}</span>
                     {sources.length > 0 && (
                       <span className="mt-0.5 block text-[10px] text-[#8a7a62]">
-                        {sources.map((s) => s.organization.split(' — ')[0]).join(' · ')}
+                        {sources.map((source) => <a key={source.id} href={source.url} target="_blank" rel="noreferrer"
+                          className="mr-2 inline-block underline">{source.title}</a>)}
                       </span>
                     )}
                   </li>

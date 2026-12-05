@@ -13,7 +13,7 @@
 import { AnimatePresence } from 'framer-motion'
 import { RotateCcw } from 'lucide-react'
 import { useExplorer } from '@/lib/explorer-store'
-import { PeriodCard, CardHeader, NoteBox, CardButton } from '../card-kit'
+import { PeriodCard, CardHeader, CardButton } from '../card-kit'
 
 export default function BrittleLessonCard() {
   const brittleSnapped = useExplorer((s) => s.brittleSnapped)
@@ -41,14 +41,12 @@ export default function BrittleLessonCard() {
 
           <ol className="mt-2.5 space-y-2 text-[11.5px] leading-relaxed text-[#6a5a42]">
             <li className="rounded-lg border border-[#eadcbc] bg-[#faf4e2] px-2.5 py-2">
-              <span className="font-semibold text-[#4a4033]">1904 · non-ductile tungsten</span> →
-              multiple straight sections → support structure → complicated mounting. That is the
-              lamp on this bench.
+              <span className="font-semibold text-[#4a4033]">Early non-ductile tungsten</span> →
+              multiple arches wired in series and held by a support cage, as in the c. 1908 Just lamp.
             </li>
             <li className="rounded-lg border border-[#eadcbc] bg-[#faf4e2] px-2.5 py-2">
               <span className="font-semibold text-[#4a4033]">Later · ductile tungsten</span> →
-              drawable wire → simpler construction → new lamp designs. Coolidge&apos;s process came
-              years AFTER 1904 — a later milestone, not part of this invention.
+              flexible wire could be drawn to length. Coolidge’s process led to GE’s Mazda lamps from 1910.
             </li>
           </ol>
 

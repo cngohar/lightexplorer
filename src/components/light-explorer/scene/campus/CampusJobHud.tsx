@@ -1,7 +1,7 @@
 import type { ReactNode, RefObject } from 'react'
 import { ArrowRight, Check, Hand, LampDesk, MapPin, RotateCcw } from 'lucide-react'
 import type { CampusArea } from '../edison/campus-layout'
-import type { CampusScenario } from '../edison/campus-scenarios'
+import type { CampusJobScenario } from '../edison/campus-scenarios'
 import { practiceAt } from '../edison/campus-work'
 import { SLOTS, type StationId } from '../edison/factory-work'
 import type { CampusJob } from './useCampusJob'
@@ -10,7 +10,7 @@ export const STATUS_BUTTON = 'inline-flex min-h-10 items-center gap-2 rounded-md
 const WORK_BUTTON = 'inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#ffd08a] px-4 text-sm font-bold text-[#2f2015] shadow-md transition hover:bg-[#ffdfa9] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#ffd08a] aria-disabled:cursor-wait aria-disabled:opacity-65 sm:w-auto'
 
 export function CampusHeader({ scenario, title, titleRef, position, children, map, compact = false }: {
-  scenario: CampusScenario
+  scenario: CampusJobScenario
   title: string
   titleRef: RefObject<HTMLHeadingElement | null>
   position: string
@@ -37,18 +37,20 @@ export function CampusHeader({ scenario, title, titleRef, position, children, ma
   )
 }
 
-export function JobButton({ year, job }: { year: number; job: CampusJob }) {
+export function JobButton({ year, job, label, inspecting, onClick }: {
+  year: number; job: CampusJob; label?: string; inspecting?: boolean; onClick?: () => void
+}) {
   const { disabled, toggleJob, guided, intro, done } = job
   return (
-    <button type="button" className={STATUS_BUTTON} disabled={disabled} onClick={toggleJob}>
+    <button type="button" className={STATUS_BUTTON} disabled={disabled} onClick={onClick ?? toggleJob}>
       <LampDesk className="size-4 shrink-0" aria-hidden="true" />
-      {guided ? 'Explore & practice' : intro ? 'Build the ' + year + ' lamp' : done ? 'View completed job' : 'Resume lamp job'}
+      {guided ? (inspecting ? 'Resume lamp job' : 'Explore & practice') : intro ? label ?? 'Build the ' + year + ' lamp' : done ? 'View completed job' : 'Resume lamp job'}
     </button>
   )
 }
 
 export function CampusJobHud({ scenario, job, area, workLocation, stationHere, onYard, children }: {
-  scenario: CampusScenario
+  scenario: CampusJobScenario
   job: CampusJob
   area: CampusArea
   workLocation: (station: StationId) => string
@@ -66,12 +68,12 @@ export function CampusJobHud({ scenario, job, area, workLocation, stationHere, o
   })
 
   return (
-    <footer className="pointer-events-none absolute inset-x-0 bottom-0 p-2.5 sm:p-5 lg:px-10">
+    <footer className={`pointer-events-none absolute inset-x-0 p-2.5 sm:p-5 lg:px-10 ${era === 'tungsten' || era === 'langmuir' ? 'bottom-14' : 'bottom-0'}`}>
       {guided && action && station && order ? (
         <section aria-label={year + ' lamp job'} className="pointer-events-auto mx-auto grid max-w-3xl gap-2 rounded-xl border border-[#c49b63]/75 bg-[#272017]/95 px-3.5 py-2.5 shadow-2xl sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-5 sm:px-5 sm:py-3">
           <div className="min-w-0">
             <p className="flex items-center justify-between gap-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[#ffd48d] sm:text-xs">
-              <span>Lamp job · {order.phase}</span><span className="tabular-nums">{shift.index + 1} / {orders.length}</span>
+              <span>{era === 'tungsten' ? 'Later paste-process job' : 'Lamp job'} · {order.phase}</span><span className="tabular-nums">{shift.index + 1} / {orders.length}</span>
             </p>
             <div className="mt-1 h-1 overflow-hidden rounded bg-[#68533a]" aria-hidden="true">
               <div className="h-full rounded bg-[#ffca79]" style={{ width: `${100 * shift.index / orders.length}%` }} />
@@ -81,7 +83,7 @@ export function CampusJobHud({ scenario, job, area, workLocation, stationHere, o
               <span className="inline-flex items-center gap-1"><MapPin className="size-3" aria-hidden="true" />{workLocation(station)} · {stations[station].name}</span>
               {carried && <span className="inline-flex items-center gap-1"><Hand className="size-3" aria-hidden="true" />Carrying {carried.toLowerCase()}</span>}
             </p>
-            {order.kind === 'work' && <p className={era === 'fluorescent' ? 'mt-1 text-xs text-[#e0c7a7]' : 'mt-1 hidden text-xs text-[#e0c7a7] sm:block'}>{order.description}</p>}
+            {order.kind === 'work' && <p className={`mt-1 text-xs text-[#e0c7a7] ${era === 'fluorescent' || era === 'hid' || era === 'cfl' ? '' : 'hidden sm:block'}`}>{order.description}</p>}
             <p role="status" className="mt-1 text-[11px] text-[#efcd9c]">{message || (animation ? 'Working…' : 'WASD, arrows, or tap to walk · E or tap at the work spot')}</p>
           </div>
           <button type="button" aria-disabled={disabled} className={WORK_BUTTON} onClick={request} aria-label={action.label}>
@@ -90,29 +92,29 @@ export function CampusJobHud({ scenario, job, area, workLocation, stationHere, o
         </section>
       ) : guided && done ? (
         <section aria-label="Shift complete" className="pointer-events-auto mx-auto max-w-lg rounded-xl border border-[#d5a66b] bg-[#272017]/95 px-5 py-4 shadow-2xl">
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#ffd48d]"><Check className="size-4" aria-hidden="true" /> Lamp test passed</p>
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#ffd48d]"><Check className="size-4" aria-hidden="true" /> {era === 'hid' || era === 'cfl' ? 'Lamp job complete' : 'Lamp test passed'}</p>
           <h2 aria-live="polite" className="mt-1 font-serif text-2xl">{scenario.finish}</h2>
           <p className="mt-1 text-sm text-[#ebd4b5]">{scenario.result}</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button type="button" onClick={playAgain} className={STATUS_BUTTON}><RotateCcw className="size-4" aria-hidden="true" /> Build another</button>
-            <a className={STATUS_BUTTON} href={scenario.artifact} target="_blank" rel="noreferrer"><LampDesk className="size-4" aria-hidden="true" /> {era === 'incandescent-era' ? 'See the patent drawing' : era === 'fluorescent' ? 'See the Mazda F sales kit' : 'See the historical lamp'}</a>
+            <a className={STATUS_BUTTON} href={scenario.artifact} target="_blank" rel="noreferrer"><LampDesk className="size-4" aria-hidden="true" /> {era === 'cfl' ? 'See the Philips 1980 sheet' : era === 'incandescent-era' || era === 'hid' ? 'See the patent drawing' : era === 'fluorescent' ? 'See the Mazda F sales kit' : 'See the historical lamp'}</a>
           </div>
         </section>
       ) : (
         <section aria-label="Free roam and practice" className="pointer-events-auto mx-auto max-w-3xl rounded-xl border border-[#c49b63]/65 bg-[#272017]/95 px-3.5 py-2.5 shadow-xl sm:px-5 sm:py-3">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <h2 className="font-serif text-lg">{selected ? stations[selected].name : area === 'yard' ? 'Explore the campus' : 'Practice at a bench'}</h2>
+            <h2 className="font-serif text-lg">{selected ? stations[selected].name : area === 'yard' ? 'Explore the campus' : era === 'hid' || era === 'cfl' ? 'Visit a station' : 'Practice at a bench'}</h2>
             {carried && <span className="inline-flex items-center gap-1 text-xs text-[#ffd48d]"><Hand className="size-3" aria-hidden="true" />Carrying {carried.toLowerCase()}</span>}
             {selected && <button className="min-h-8 px-1 text-xs underline underline-offset-2" type="button" onClick={() => setSelected(null)}>All benches</button>}
           </div>
-          <p role="status" className="mt-0.5 text-[11px] text-[#efcd9c]">{message || (animation ? 'Working…' : area === 'yard' ? 'Walk to any door or choose a building on the map.' : 'Tap a bench or choose a tool to practice.')}</p>
-          {(onYard || tongs === 'hand') && (
+          <p role="status" className="mt-0.5 text-[11px] text-[#efcd9c]">{message || (animation ? 'Working…' : area === 'yard' ? 'Walk to any door or choose a building on the map.' : era === 'hid' || era === 'cfl' ? 'Choose a station to inspect its equipment.' : 'Tap a bench or choose a tool to practice.')}</p>
+          {(onYard || tongs === 'hand' || ((era === 'langmuir' || era === 'hid' || era === 'cfl') && children)) && (
             <div className="mt-2 flex max-h-[26dvh] flex-wrap gap-1.5 overflow-y-auto">
               {children}
               {practice.map(({ action: demo }) => <button key={demo.label} type="button" className={STATUS_BUTTON} disabled={disabled} onClick={() => queue(demo)}>{demo.label}</button>)}
-              {(tongs === 'hand' || (tongs === 'shopTongs' && area === 'shop') || (tongs === 'glassTongs' && area === 'glass')) &&
+              {toolTrial && (tongs === 'hand' || (tongs === 'shopTongs' && area === 'shop') || (tongs === 'glassTongs' && area === 'glass')) &&
                 <button type="button" className={STATUS_BUTTON} disabled={disabled} onClick={() => handleTongs(area)}>{tongs === 'hand' ? 'Set down the ' + toolName : 'Pick up ' + toolName}</button>}
-              {tongs === 'hand' && <button type="button" className={STATUS_BUTTON} disabled={disabled} onClick={() => queue(toolTrial.action)}>{toolTrial.action.label}</button>}
+              {toolTrial && tongs === 'hand' && <button type="button" className={STATUS_BUTTON} disabled={disabled} onClick={() => queue(toolTrial.action)}>{toolTrial.action.label}</button>}
               {sample && <button type="button" className={STATUS_BUTTON} disabled={disabled} onClick={clearSample}>Clear sample</button>}
               {onYard && <button type="button" className={STATUS_BUTTON} disabled={disabled} onClick={onYard}>Return to the yard</button>}
             </div>

@@ -1,6 +1,6 @@
 /**
  * 1959 GE Quartzline Tungsten-Halogen Era — data, catalog ratings,
- * inspectable parts, and guided tour (anchored to HALOGEN-ERA-RESEARCH.md).
+ * inspectable parts, and guided tour (anchored to docs/1959-halogen/HALOGEN-ERA-RESEARCH.md).
  */
 
 export type HalogenMode = 'baseline' | 'iodine'

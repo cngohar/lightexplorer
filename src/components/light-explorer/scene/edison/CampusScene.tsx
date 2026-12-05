@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Group, MathUtils, Shape } from 'three'
+import { Group, MathUtils, RepeatWrapping, Shape } from 'three'
 import { Block } from '../WorkshopAvatar'
 import { brickTexture } from '../tungsten/period-textures'
 import { FactoryFloorboards, FactoryLighting } from './FactoryDressing'
@@ -16,12 +16,13 @@ const GROUND = '#756847'
 const DOOR_WIDTH = 1.84
 const GABLE = new Shape().moveTo(-6.12, 0).lineTo(0, 0.96).lineTo(6.12, 0).closePath()
 
-function BrickFront({ height, tint, seed }: { height: number; tint: string; seed: number }) {
+function BrickFront({ height, tint, seed, yellow }: { height: number; tint: string; seed: number; yellow: boolean }) {
   const map = useMemo(() => {
-    const texture = brickTexture(seed).clone()
+    const texture = brickTexture(seed, yellow).clone()
+    if (yellow) texture.wrapS = texture.wrapT = RepeatWrapping
     texture.repeat.set(3.2, height * 0.74)
     return texture
-  }, [height, seed])
+  }, [height, seed, yellow])
   useEffect(() => () => map.dispose(), [map])
   return <>
     {[-3.47, 3.47].map((x) => <mesh key={x} position={[x, height / 2, 6.11]}>
@@ -30,7 +31,7 @@ function BrickFront({ height, tint, seed }: { height: number; tint: string; seed
   </>
 }
 
-function Window({ x, y, z, wall = false, industrial = false }: { x: number; y: number; z: number; wall?: boolean; industrial?: boolean }) {
+function Window({ x, y, z, wall = false, industrial = false, metalLintel = false }: { x: number; y: number; z: number; wall?: boolean; industrial?: boolean; metalLintel?: boolean }) {
   return (
     <group position={[x, y, z]}>
       <Block at={[0, 0, 0]} size={[1.44, 1.54, 0.12]} color="#524131" />
@@ -39,7 +40,7 @@ function Window({ x, y, z, wall = false, industrial = false }: { x: number; y: n
       <Block at={[0, 0, 0.105]} size={[1.27, 0.065, 0.04]} color="#695843" />
       {industrial && <>
         {[-0.41, 0.41].map((y) => <Block key={y} at={[0, y, 0.106]} size={[1.27, 0.034, 0.042]} color="#5c564b" />)}
-        <Block at={[0, 0.79, 0.075]} size={[1.72, 0.16, 0.14]} color="#ac9277" />
+        <Block at={[0, 0.79, 0.075]} size={[1.72, 0.16, 0.14]} color={metalLintel ? '#625d54' : '#ac9277'} />
       </>}
       <Block at={[0, -0.765, 0.1]} size={[1.62, 0.09, 0.2]} color="#795a3d" />
     </group>
@@ -54,8 +55,9 @@ function Exterior({ scenario, id, inside, position, reducedMotion, onDoor }: {
   const tall = id === 'lab'
   const industrial = !scenario.upstairs
   const american = scenario.era === 'langmuir'
-  const height = tall ? 5.6 : industrial ? (id === 'shop' ? 4.28 : 3.8) : 3.35
-  const parapet = industrial && (american || tall)
+  const height = american ? (tall ? 5.95 : id === 'glass' ? 4.2 : 4.65) : tall ? 5.6 : industrial ? (id === 'shop' ? 4.28 : 3.8) : 3.35
+  const tungsten = scenario.era === 'tungsten'
+  const parapet = industrial && (american || tall || tungsten)
   const nameplateWidth = industrial ? 4.18 : 3.52
   const entranceHeight = 2.42
   useFrame((_, delta) => {
@@ -76,7 +78,7 @@ function Exterior({ scenario, id, inside, position, reducedMotion, onDoor }: {
             </group>
           ))}
           <Block at={[0, (height + entranceHeight) / 2, 5.93]} size={[1.86, height - entranceHeight, 0.32]} color={wall} />
-          {(industrial || id === 'shop') && <BrickFront height={height} seed={scenario.year} tint={industrial ? wall : '#ffffff'} />}
+          {(industrial || id === 'shop') && <BrickFront height={height} seed={scenario.year} yellow={tungsten} tint={tungsten || !industrial ? '#ffffff' : wall} />}
           {tall && !industrial && Array.from({ length: 20 }, (_, row) => {
             const y = (row + 1) * 0.265
             return [-3.46, 3.46].map((side) => <Block key={`${row}:${side}`} at={[side, y, 6.104]} size={[5.05, 0.015, 0.022]} color="#aa936f" />)
@@ -100,10 +102,11 @@ function Exterior({ scenario, id, inside, position, reducedMotion, onDoor }: {
             ))}
           </>}
           {industrial && [-5.73, -1.94, 1.94, 5.73].map((x) => <Block key={x} at={[x, height / 2, 6.12]} size={[0.28, height, 0.20]} color={wall} />)}
+          {american && <Block at={[0, height - 0.32, 6.15]} size={[12.18, 0.14, 0.24]} color="#a17a5f" />}
           {(id === 'glass' ? [-2.45, 2.45] : [-4.28, -2.48, 2.48, 4.28]).map((localX) => (
             <group key={localX}>
-              <Window x={localX} y={1.54} z={6.16} wall industrial={industrial} />
-              {tall && <Window x={localX} y={4.04} z={6.16} wall industrial={industrial} />}
+              <Window x={localX} y={1.54} z={6.16} wall industrial={industrial} metalLintel={tungsten} />
+              {tall && <Window x={localX} y={4.04} z={6.16} wall industrial={industrial} metalLintel={tungsten} />}
             </group>
           ))}
           {id === 'glass' && <Block at={[4.1, 3.96, -2.2]} size={[0.61, 1.55, 0.67]} color="#815143" />}
@@ -187,11 +190,12 @@ function Interior({ scenario, id, night, reducedMotion, walk, children }: {
   )
 }
 
-export default function CampusScene({ scenario, area, position, night, reducedMotion, onDoor, walk, children }: {
+export default function CampusScene({ scenario, area, position, night, reducedMotion, onDoor, onRecords, walk, yard, children }: {
   scenario: CampusScenario; area: CampusArea; position: RefObject<CampusPoint>; night: boolean; reducedMotion: boolean
-  onDoor: (building: Building) => void; walk: (point: CampusPoint) => void; children: ReactNode
+  onDoor: (building: Building) => void; onRecords: () => void; walk: (point: CampusPoint) => void; yard?: ReactNode; children: ReactNode
 }) {
   const industry = !scenario.upstairs
+  const tungsten = scenario.era === 'tungsten'
   const american = scenario.era === 'langmuir'
   const sky = american ? '#adb6b9' : industry ? '#c1ad98' : '#c4baa3'
   return (
@@ -212,7 +216,7 @@ export default function CampusScene({ scenario, area, position, night, reducedMo
             const front = scenario.buildings[id].z + DOOR_Z
             return <Block key={id} at={[scenario.buildings[id].x, -0.036, (front + 8.03) / 2]} size={[3.02, 0.07, 8.11 - front]} color="#a99573" />
           })}
-          {industry ? <IndustrialYard american={american} /> : [-22.8, -11.5, -5, 5.6, 11.8, 22.6].map((x, i) => (
+          {tungsten ? <UjpestYard onRecords={onRecords} /> : industry ? <IndustrialYard american={american} /> : [-22.8, -11.5, -5, 5.6, 11.8, 22.6].map((x, i) => (
             <group key={x} position={[x, 0, -9.5 - (i % 3) * 2.4]}>
               <Block at={[0, 1.38, 0]} size={[0.35, 2.76, 0.34]} color="#574b3b" />
               <mesh position-y={3.17} scale={[1.1, 1.35, 0.93]}>
@@ -221,6 +225,8 @@ export default function CampusScene({ scenario, area, position, night, reducedMo
               </mesh>
             </group>
           ))}
+          {american && <SchenectadyRail />}
+          {yard}
         </>
       )}
       {(area === 'yard' ? BUILDING_IDS : [area]).map((id) => (
@@ -231,6 +237,17 @@ export default function CampusScene({ scenario, area, position, night, reducedMo
   )
 }
 
+function SchenectadyRail() {
+  return <>
+    <Block at={[0, -0.014, 16.6]} size={[46, 0.075, 1.7]} color="#514b43" />
+    {Array.from({ length: 63 }, (_, i) => <Block key={i} at={[(i - 31) * 0.72, 0.03, 16.6]} size={[0.16, 0.08, 1.55]} color="#554035" />)}
+    {[16.08, 17.12].map((z) => <Block key={z} at={[0, 0.087, z]} size={[46, 0.085, 0.075]} color="#7f7b70" />)}
+    {[-7.25, 6.08].map((x) => <group key={x} position={[x, 0, -7.46]}>
+      <Block at={[0, 1.67, 0]} size={[2.0, 3.34, 2.35]} color="#815c49" />
+      <Block at={[0, 3.38, 0]} size={[2.26, 0.19, 2.59]} color="#584e46" />
+    </group>)}
+  </>
+}
 
 function IndustrialYard({ american }: { american: boolean }) {
   return <>
@@ -257,4 +274,41 @@ function IndustrialYard({ american }: { american: boolean }) {
       <Block at={[0.54, 3.5, 0]} size={[0.19, 0.14, 0.22]} color="#ceb383" glow />
     </group>) : [-0.47, 0.47].map((offset) => <Block key={offset} at={[0, -0.008, offset + 10.75]} size={[42.8, 0.046, 0.081]} color="#7c7469" />)}
   </>
+}
+
+function UjpestYard({ onRecords }: { onRecords: () => void }) {
+  return <group name="Reconstructed Váci út courtyard">
+    <group name="Industrial tramway spur">
+      {Array.from({ length: 44 }, (_, i) => <Block key={i} at={[-21.5 + i, -0.022, 11.05]} size={[0.13, 0.039, 1.52]} color="#615348" />)}
+      {[10.56, 11.54].map((z) => <Block key={z} at={[0, 0.005, z]} size={[44, 0.03, 0.055]} color="#504d47" />)}
+    </group>
+    <group name="Administration and Váci út gate" position={[-10.4, 0, 1.8]} onClick={(event) => { event.stopPropagation(); onRecords() }}>
+      <Block at={[-4, 1.42, 16.15]} size={[0.66, 2.84, 0.68]} color="#bf9f68" />
+      <Block at={[4, 1.42, 16.15]} size={[0.66, 2.84, 0.68]} color="#bf9f68" />
+      <Block at={[0, 2.77, 16.15]} size={[7.6, 0.16, 0.2]} color="#4d4a40" />
+      <FactorySign name="Egyesült Villamossági Rt." color="#f5d499" at={[0, 3, 16.29]} size={[4.2, 0.46]} />
+      <Block at={[-6.1, 1.28, 16.2]} size={[3.6, 2.56, 2.8]} color="#c3a570" />
+      <Block at={[-6.1, 2.7, 16.2]} size={[3.84, 0.25, 3.08]} color="#605446" />
+      <Window x={-6.1} y={1.39} z={17.65} />
+      <FactorySign name="Administration · Records" color="#f5d499" at={[-6.1, 2.36, 17.65]} size={[2.8, 0.29]} />
+    </group>
+    <group name="Director’s villa" position={[-22.9, 0, 0.2]}>
+      <Block at={[0, 1.76, 0]} size={[4.16, 3.52, 3.65]} color="#c8b28c" />
+      {[-1, 1].map((side) => <group key={side} position={[side * 1.06, 3.79, 0]} rotation-z={-side * 0.27}><Block at={[0, 0, 0]} size={[2.37, 0.22, 4.07]} color="#665043" /></group>)}
+      <Window x={0} y={1.7} z={1.86} />
+      <FactorySign name="Director’s villa" color="#e8c791" at={[0, 2.84, 1.87]} size={[2.44, 0.34]} />
+    </group>
+    <group name="Engine, boiler and gas works" position={[22.85, 0, -1.2]}>
+      <Block at={[0, 1.85, 0]} size={[4.25, 3.7, 5.4]} color="#bca171" />
+      <Block at={[0, 3.79, 0]} size={[4.48, 0.23, 5.58]} color="#565046" />
+      <Window x={0} y={1.57} z={2.73} industrial />
+      <FactorySign name="Mechanical & power works" color="#e8c791" at={[0, 2.84, 2.75]} size={[3.74, 0.36]} />
+      <mesh position={[0.7, 4.19, -3.15]}><cylinderGeometry args={[0.34, 0.54, 8.38, 14]} />
+        <meshStandardMaterial color="#9c7d52" roughness={0.88} />
+      </mesh>
+      <mesh position={[-1.2, 1.35, -4.8]}><cylinderGeometry args={[1.2, 1.2, 2.7, 18]} />
+        <meshStandardMaterial color="#5e5c53" roughness={0.87} />
+      </mesh>
+    </group>
+  </group>
 }

@@ -41,6 +41,7 @@ export const createExplorationSlice: ExplorationCreator = (set) => ({
   setActiveTool: (t) =>
     set((s) => ({
       activeTool: t,
+      ...(s.view === 'tungsten' && (t === 'power' || t === 'vacuum') ? { benchFocus: t === 'vacuum' ? 4 : 0 } : {}),
       historyIndex: t === 'history' ? Math.max(s.historyIndex, 0) : s.historyIndex,
       selectedId: t === 'none' ? s.selectedId : null,
       focusId: t === 'none' ? s.focusId : null,

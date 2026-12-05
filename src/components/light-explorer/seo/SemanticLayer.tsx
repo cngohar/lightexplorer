@@ -67,13 +67,15 @@ function SemanticContent() {
           <p className={`mt-4 ${BODY_TEXT_CLASS}`}>
             Light Explorer is an interactive historical workspace. Explore 3D
             lamps, inspect components, run period experiments, and follow an
-            illustrated research map. Six eras are open: Edison&apos;s 1879
+            illustrated research map. Eight eras are open, including Edison&apos;s 1879
             Menlo Park bench, the 1904 Just &amp;
-            Hanaman tungsten workshop in Budapest, Langmuir&apos;s 1913
+            Hanaman patent and tungsten lamp works in Újpest, Langmuir&apos;s 1913
             gas-filled lamp laboratory in Schenectady, the 1936 lamp works
             with double-coil winding and photometry, the 1938 fluorescent
-            bench at Nela Park, and the 1959 GE Quartzline tungsten-halogen
-            laboratory at Nela Park.
+            bench, the 1959 GE Quartzline tungsten-halogen laboratory, the
+            1960s high-intensity discharge campus at Nela Park, and the 1980
+            Philips SL-18 compact fluorescent lamp in a reconstructed 1989
+            Terneuzen production hall.
           </p>
           <nav aria-label="Breadcrumb" className="mt-8">
             <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
@@ -275,7 +277,10 @@ function SemanticContent() {
             green tubes using George Inman’s period readings. In 1959 at
             Nela Park, visitors assemble the compact 500T3Q/CL fused-quartz
             lamp and compare inert argon wall blackening against the
-            iodine-tungsten regenerative cycle.
+            iodine-tungsten regenerative cycle. The 1960s Nela Park campus
+            follows metal halide and high-pressure sodium from assembly to
+            photometry, with a separate interpretive exhibit for GE’s Niskayuna
+            research. Warm-up, color and hot restrike use simulated values.
           </p>
           <ul className="mt-8 space-y-3">
             {LIGHT_ERAS.map((era) => (

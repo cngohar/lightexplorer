@@ -12,7 +12,7 @@
  * - One shared AudioContext + master gain (~0.5) → destination. Muting ramps
  *   the master gain smoothly (no clicks).
  * - Per-play nodes are always stopped and disconnected (onended cleanup) —
- *   no leaks. The vacuum pump and dynamo each use one fading loop.
+ *   no leaks. The vacuum pump and magnetic ballast each use one fading loop.
  */
 
 type AudioContextCtor = new () => AudioContext
@@ -36,6 +36,7 @@ let master: GainNode | null = null
 let muted = false
 let pump: PumpVoice | null = null
 let dynamo: { oscillator: OscillatorNode; gain: GainNode } | null = null
+let ballast: { oscillator: OscillatorNode; filter: BiquadFilterNode; gain: GainNode; pan: StereoPannerNode } | null = null
 let whiteNoise: AudioBuffer | null = null
 let brownNoise: AudioBuffer | null = null
 
@@ -310,6 +311,43 @@ export const leAudio = {
       voice.src.stop(t + 0.3)
       voice.lfo.stop(t + 0.3)
       cleanupOnEnd([voice.src, voice.lfo], [voice.filter, voice.gain, voice.lfoGain])
+    } catch {
+      /* audio is best-effort */
+    }
+  },
+
+  /** Soft magnetic buzz, positioned by the HID floor. */
+  ballastHum(level: number, pan = 0): void {
+    try {
+      const g = graph()
+      if (!g) return
+      const now = g.c.currentTime
+      if (level < 0.003 || muted) {
+        if (!ballast) return
+        const voice = ballast
+        ballast = null
+        voice.gain.gain.setTargetAtTime(SILENCE, now, 0.034)
+        voice.oscillator.stop(now + 0.16)
+        cleanupOnEnd([voice.oscillator], [voice.filter, voice.gain, voice.pan])
+        return
+      }
+      if (g.c.state !== 'running') return
+      if (!ballast) {
+        const oscillator = g.c.createOscillator()
+        oscillator.type = 'triangle'
+        oscillator.frequency.value = 120
+        const filter = g.c.createBiquadFilter()
+        filter.type = 'lowpass'
+        filter.frequency.value = 360
+        const gain = g.c.createGain()
+        gain.gain.value = SILENCE
+        const stereo = g.c.createStereoPanner()
+        oscillator.connect(filter).connect(gain).connect(stereo).connect(g.m)
+        oscillator.start(now)
+        ballast = { oscillator, filter, gain, pan: stereo }
+      }
+      ballast.gain.gain.setTargetAtTime(SILENCE + Math.min(1, level) * 0.047, now, 0.085)
+      ballast.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, pan)), now, 0.085)
     } catch {
       /* audio is best-effort */
     }

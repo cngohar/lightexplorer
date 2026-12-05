@@ -2,8 +2,7 @@
 
 /**
  * OsramSign — the painted trade wordmark above the test bench, and the
- * workshop's one pure-charm easter egg (the tour's last stop names the
- * legacy: "OSmium + WoLFRAM", the trademark born beside this lamp).
+ * standalone exhibit of the German word mark registered in 1906.
  *
  * Idle: aged painted letters with a barely-there warm shimmer.
  * Click any letter three times (or type "osram" in the 1904 lab) and the
@@ -113,7 +112,7 @@ export default function OsramSign() {
     window.setTimeout(() => {
       toast({
         title: 'OSmium + WoLFRAM',
-        description: 'The trademark born beside this lamp — it still burns in millions of sockets.',
+        description: 'The German word mark was filed on 10 March and registered on 17 April 1906.',
       })
     }, 1300)
   }

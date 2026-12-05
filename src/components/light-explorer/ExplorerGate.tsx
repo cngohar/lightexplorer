@@ -49,7 +49,7 @@ export default function ExplorerGate({ children }: { children: ReactNode }) {
         <LightExplorerApp onReadHistory={showHistory} onOpenTextGuide={openGuide} />
         {!guideOpen && <div hidden>{children}</div>}
         <Dialog open={guideOpen} onOpenChange={setGuideOpen}>
-          <DialogContent className="max-h-[92dvh] w-[calc(100%-1rem)] max-w-5xl overflow-y-auto bg-[#fffdf6]"
+          <DialogContent className="max-h-[92dvh] w-[calc(100%-1rem)] overflow-y-auto bg-[#fffdf6] sm:max-w-5xl"
             onCloseAutoFocus={(event) => { event.preventDefault(); guideTrigger.current?.focus() }}>
             <DialogTitle>Light Explorer text guide</DialogTitle>
             <DialogDescription>Read the history, lamp construction and source records.</DialogDescription>

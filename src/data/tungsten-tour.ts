@@ -1,69 +1,52 @@
-/**
- * Guided tour — "From brittle wire to OSRAM" (1904 era).
- *
- * Seven visitor-paced stops that walk the Just–Hanaman process the way
- * a period guide would tell it, end on the OSRAM legacy (the name was
- * coined in 1906 from OSMIUM + WOLFRAM — the two competing metal
- * filaments of the day — and became the company we still know), and
- * close on the workshop's "Next Chapter · 1910" corner display — the
- * ductile-tungsten teaser kept honestly outside the 1904 story.
- *
- * Camera poses reuse the tuned manufacturing framings from
- * TungstenCameraDirector so each stop lands on a well-composed view.
- */
+import type { LangmuirTourStop } from './langmuir-tour'
 
-export interface TourStop {
-  /** Short headline of the stop. */
-  title: string
-  /** Era/place tag shown above the title. */
-  tag: string
-  /** Narration shown in the tour card. */
-  text: string
-  /** Camera pose [px, py, pz, tx, ty, tz] for this stop. */
-  pose: [number, number, number, number, number, number]
-}
+export const DEPOSITION_STAGES = [
+  { title: 'Start with carbon', text: 'The patent starts with a finished carbon filament. An electric current heats it inside a reaction chamber.' },
+  { title: 'Deposit tungsten', text: 'Tungsten oxychloride vapor and hydrogen react at the hot filament. Tungsten deposits on the carbon template.' },
+  { title: 'Leave a tungsten filament', text: 'The carbon is consumed as the reaction proceeds. The tungsten takes the original filament’s shape and remains brittle.' },
+] as const
 
-export const TOUR_STOPS: TourStop[] = [
+export const TOUR_STOPS: (LangmuirTourStop & { bench: 0 | 1 | 2 | 3 | 4 | 5 })[] = [
   {
-    title: 'Budapest, 1904 — the tungsten problem',
-    tag: 'Guided tour · 1/7',
-    text: 'Sintered tungsten conducts electricity beautifully and outlasts carbon — but the metal is so brittle that a finished rod snaps if you so much as bend it. Alexander Just and Franz Hanaman, a chemist and a businessman in this city, are racing to turn it into lamp filament.',
-    pose: [1.05, 1.95, 3.0, 0, 1.5, 0.35],
+    title: 'The 1904 patent',
+    tag: 'Vapor deposition · Hungarian Patent 34,541',
+    text: 'Alexander Just and Franjo Hanaman were in Vienna by 1903 and in Budapest by 1904. Their Hungarian patent describes depositing tungsten onto heated carbon. The apparatus here illustrates that principle.',
+    bench: 5, pose: [0.7, 1.8, 5.9, 0, 1.38, 2.2],
   },
   {
-    title: 'Powder & paste',
-    tag: 'Preparation bench',
-    text: 'It starts as dust: tungsten powder mixed with an organic binder into a stiff grey paste — worked here in the mortar, weighed on the assay balance. Nothing about the paste resembles a wire yet.',
-    pose: [-2.2, 1.75, 0.9, -3.1, 1.15, -1.0],
+    title: 'A second route through paste',
+    tag: 'Paste preparation · U.S. filing, July 1905',
+    text: 'In a separate patent application, the inventors described combining tungsten or its compounds with an organic binder. That gives the raw material a workable consistency.',
+    bench: 1, pose: [-2.2, 1.75, 0.9, -3.1, 1.15, -1.0],
   },
   {
-    title: 'Pressing the pastille',
-    tag: 'Forming press',
-    text: 'The paste is squeezed through a diamond die into thin threads. They hold their shape, but one pinch and they crumble — these “candles” cannot be coiled like carbon thread. They must be made dense by fire, not by bending.',
-    pose: [-1.5, 1.62, -0.28, -2.2, 1.12, -0.9],
+    title: 'Pressing the filament',
+    tag: 'Lamp works · reconstructed press',
+    text: 'Pressure forms the paste into fine sections. The Smithsonian describes using a die. The press on this bench illustrates the operation.',
+    bench: 1, pose: [-1.5, 1.62, -0.28, -2.2, 1.12, -0.9],
   },
   {
-    title: 'Sintering — fire makes the metal',
-    tag: 'Furnace station',
-    text: 'In the muffle furnace the pastille is heated to around 3,000 °C by its own current — just below melting. The grains fuse into solid metal: sintering. It is still unworkable afterwards — that brittleness was the price until ductile tungsten arrived in 1909–10. (Fancy a try? The sintering challenge is optional — the furnace will not mind either way.)',
-    pose: [2.0, 1.68, 0.75, 2.55, 1.22, -1.0],
+    title: 'Baking and sintering',
+    tag: 'Lamp works · later paste process',
+    text: 'Heating drives away the binder and bonds the particles into hard, brittle tungsten. Four Újpest trial lines began in 1906. The company history dates József Pintér’s local paste method to 1909.',
+    bench: 3, pose: [2.0, 1.68, 0.75, 2.55, 1.22, -1.0],
   },
   {
-    title: 'The vacuum worth keeping',
-    tag: 'Lamp processing bench',
-    text: 'Sections are clamped in series inside the bulb — no curves, the metal would snap. Then the hand pump evacuates the glass: at white heat any trace of air would destroy the filament in seconds. The exhaust tip is fused shut, sealing the vacuum in.',
-    pose: [2.35, 1.7, 1.45, 2.7, 1.22, -0.42],
+    title: 'Keeping air out',
+    tag: 'Glass, sealing & vacuum',
+    text: 'Brittle arches are joined in series and sealed inside a glass envelope. Air is pumped out through the exhaust tube before the glass is tipped off. The department is documented. The pump and room layout are reconstructions.',
+    bench: 4, pose: [1.45, 2.35, 4.75, 0.08, 1.32, 0.05],
   },
   {
-    title: 'Light — and the OSRAM legacy',
-    tag: 'Test bench · the legacy',
-    text: 'On the test bench the fragile lamp proves the point: whiter light, less power, longer life than carbon. Just & Hanaman’s process lit the world from 1904 — and the trademark born beside it, OSRAM (OSmium + WoLFRAM), still burns in millions of sockets today.',
-    pose: [0.7, 1.85, 2.6, 0, 1.5, 0.42],
+    title: 'Comparing early lamps',
+    tag: 'Photometry hall · c. 1908 specimens',
+    text: 'The test lamp follows a four-arch Just specimen. The nearby study shows three arches from a company illustration and five from a GE licensed lamp. OSRAM was registered in Germany in 1906. The TUNGSRAM mark dates to 1909 and came into use in 1912.',
+    bench: 0, pose: [1.45, 2.45, 4.65, 1.06, 1.27, 0.24],
   },
   {
-    title: 'The next chapter — 1910',
-    tag: 'The 1910 corner',
-    text: 'One more thing before you go — the display in the shop’s corner, dated six years ahead. Coolidge’s hot-worked, drawn tungsten wire bends where this workshop’s metal snaps, and coils where 1904 must clamp straight. Ductile tungsten arrives in 1910 — but that, as the plaque says, is the NEXT chapter. (Tap the display to walk the process yourself.)',
-    pose: [-2.55, 1.45, 1.78, -4.52, 1.1, 1.5],
+    title: 'The drawn-wire transition',
+    tag: 'Later exhibit · 1910–1912',
+    text: 'Coolidge’s hot-worked tungsten could be drawn into flexible wire. GE marketed Mazda lamps from 1910. The c. 1911 Mazda B reference has six upper and five lower copper hooks. Újpest licensed the technology in 1912.',
+    bench: 2, pose: [-2.55, 1.45, 1.78, -4.52, 1.1, 1.5],
   },
 ]

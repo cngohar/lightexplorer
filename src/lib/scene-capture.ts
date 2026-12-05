@@ -131,6 +131,18 @@ export function snapshotCaptions(view: AppView): {
       credit: 'ElectraSim · Experimental Lab #006',
     }
   }
+  if (view === 'hid') {
+    return {
+      subtitle: '1962–1965 Metal Halide and High-Pressure Sodium Lamps — Nela Park',
+      credit: 'ElectraSim · Experimental Lab #007',
+    }
+  }
+  if (view === 'cfl') {
+    return {
+      subtitle: '1980 Philips SL-18 Compact Fluorescent — Terneuzen Reconstruction',
+      credit: 'ElectraSim · Experimental Lab #008',
+    }
+  }
   return {
     subtitle: 'Edison’s 1879 Incandescent Lamp — Menlo Park',
     credit: 'ElectraSim · Experimental Lab #001',
@@ -153,6 +165,7 @@ const pct = (v: number): number => Math.round(v * 100)
 function buildStatusParts(s: StatusState): string[] {
   const parts: string[] = []
   if (s.nightMode) parts.push('night')
+  if (s.view === 'hid' || s.view === 'cfl') return parts.length ? parts : ['day']
   if (s.view === 'fluorescent') {
     parts.push(`${FLUORESCENT_SAMPLES[s.fluorescentSample].name} phosphor`, FLUORESCENT_STAGES[s.fluorescentStage].title.toLowerCase())
     return parts

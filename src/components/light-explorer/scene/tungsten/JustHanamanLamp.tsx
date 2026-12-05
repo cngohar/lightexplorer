@@ -1,25 +1,6 @@
 'use client'
 
-/**
- * JustHanamanLamp — modular reconstruction of the early 1904
- * non-ductile tungsten-filament lamp (Just & Hanaman, Budapest).
- *
- * Geometry follows the Smithsonian's surviving specimen (nmah_751122):
- *  - "Tipped, STRAIGHT-SIDED envelope with taper at neck" — tall and
- *    slim, not the round blob of the Edison era.
- *  - "Four single-arch tungsten filaments in series" — a chain of ∩
- *    arches, the paste-extruded rods visibly hand-made.
- *  - "4 upper, 6 lower supports" — an elaborate support cage, exactly
- *    why the 1904 lamp looks so complicated inside.
- *  - "Brass medium-screw base with collar, porcelain-dome insulator" —
- *    true helical thread, solder seam, ceramic dome, solder tip.
- *
- * This file is the composition root: the parts live in ./lamp/*,
- * one module per structural region (glass, filament, base, effects).
- * Every part remains its own selectable component with stable id,
- * dim/hover behavior, exploded offset and manufacturing-sequence
- * presence. Evidence classes live in data/tungsten-era.ts.
- */
+// Reconstruction of the four-arch Just lamp, c. 1908 (Smithsonian 1997.0388.55).
 
 import { useRef } from 'react'
 import * as THREE from 'three'
@@ -64,7 +45,7 @@ export default function JustHanamanLamp() {
   })
 
   return (
-    <group ref={root} position={[0, TW_LAMP_BASE_Y, 0]}>
+    <group name="Just sintered tungsten lamp · c. 1908" ref={root} position={[0, TW_LAMP_BASE_Y, 0]}>
       <TwPart id="tw-base">
         <TwBase />
       </TwPart>

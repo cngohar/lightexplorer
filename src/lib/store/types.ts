@@ -9,7 +9,7 @@ import type { FluorescentSample, FluorescentStage } from '@/data/fluorescent-era
 import type { HalogenMode } from '@/data/halogen-era'
 
 /** Era the explorer can enter from the gateway. */
-export type EraId = 'edison-1879' | 'tungsten' | 'langmuir' | 'incandescent-era' | 'fluorescent' | 'halogen'
+export type EraId = 'edison-1879' | 'tungsten' | 'langmuir' | 'incandescent-era' | 'fluorescent' | 'halogen' | 'hid' | 'cfl'
 export type AppView = 'gateway' | 'lab' | Exclude<EraId, 'edison-1879'>
 /** Where a running screen transition is headed (drives the overlay label). */
 export type TransitionTarget = AppView
@@ -20,7 +20,7 @@ export type ToolId = 'none' | 'power' | 'vacuum' | 'gas' | 'history'
 export type PanelId = 'welcome' | 'help' | 'sources' | 'about' | 'notebook' | null
 export type { DeviceTier }
 /** Quick-nav camera anchors: 0 overview · 1 prep bench (left) · 2 the 1910 corner (left wall) · 3 furnace/vacuum bench (right) · 4 the 1913 winding bench (front left, 1913 lab only). */
-export type BenchFocus = 0 | 1 | 2 | 3 | 4
+export type BenchFocus = 0 | 1 | 2 | 3 | 4 | 5
 
 /** User quality preference — 'auto' defers to device detection + FPS probe. */
 export type QualitySetting = 'auto' | 'low' | 'medium' | 'high'

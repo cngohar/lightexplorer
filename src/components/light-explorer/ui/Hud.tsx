@@ -19,6 +19,7 @@ import {
   Camera,
   CircleHelp,
   BookOpen,
+  BookType,
   FileText,
   EyeOff,
   Eye,
@@ -186,7 +187,12 @@ export function useAutoHideHint(hintVisible: boolean, hideHint: () => void) {
   }, [hintVisible, hideHint])
 }
 
-export default function Hud({ onMap, onReadHistory, busy = false }: { onMap: () => void; onReadHistory: () => void; busy?: boolean }) {
+export default function Hud({ onMap, onReadHistory, onOpenTextGuide, busy = false, location = '1879 · Menlo Park', tour, back, historyLabel = 'Read history / Text guide', gasStatusLabel, showTour = true, allowPhotoBeforeEntry = false }: {
+  onMap?: () => void; onReadHistory?: () => void; onOpenTextGuide?: () => void; busy?: boolean; location?: string
+  tour?: { label: string; length: number }
+  historyLabel?: string; gasStatusLabel?: string
+  back?: { label: string; onClick: () => void }; showTour?: boolean; allowPhotoBeforeEntry?: boolean
+}) {
   const cleanUI = useExplorer((s) => s.cleanUI)
   const toggleCleanUI = useExplorer((s) => s.toggleCleanUI)
   const setPanel = useExplorer((s) => s.setPanel)
@@ -194,6 +200,8 @@ export default function Hud({ onMap, onReadHistory, busy = false }: { onMap: () 
   const sealed = useExplorer((s) => s.sealed)
   const vacuumRunning = useExplorer((s) => s.vacuumRunning)
   const vacuumLevel = useExplorer((s) => s.vacuumLevel)
+  const gasFill = useExplorer((s) => s.gasFill)
+  const gasValve = useExplorer((s) => s.gasValve)
   const entered = useExplorer((s) => s.entered)
   const hintVisible = useExplorer((s) => s.hintVisible)
   const hideHint = useExplorer((s) => s.hideHint)
@@ -209,13 +217,16 @@ export default function Hud({ onMap, onReadHistory, busy = false }: { onMap: () 
   const photoMode = useExplorer((s) => s.photoMode)
   const sinterGameOn = useExplorer((s) => s.sinterGameOn)
   const trialsGameOn = useExplorer((s) => s.trialsGameOn)
+  const gasGameOn = useExplorer((s) => s.gasGameOn)
+  const windingGameOn = useExplorer((s) => s.windingGameOn)
+  const ductileOpen = useExplorer((s) => s.ductileOpen)
   const achievementsOpen = useExplorer((s) => s.achievementsOpen)
   const setAchievementsOpen = useExplorer((s) => s.setAchievementsOpen)
   const { toast } = useToast()
   const isFullscreen = useFullscreenState()
   const [qualityOpen, setQualityOpen] = useState(false)
 
-  const backToTimeline = () => returnToGateway()
+  const backToTimeline = () => back ? back.onClick() : returnToGateway()
 
   useAutoHideHint(hintVisible, hideHint)
 
@@ -245,28 +256,33 @@ export default function Hud({ onMap, onReadHistory, busy = false }: { onMap: () 
         <button
           type="button"
           onClick={backToTimeline}
-          aria-label="Return to the historical timeline"
+          aria-label={back?.label ?? 'Return to the historical timeline'}
           className="flex items-center gap-2 rounded-full border border-[#d8c9a8] bg-[#fffdf6]/85 py-1.5 pl-2 pr-2 shadow-sm backdrop-blur transition hover:bg-[#fff3d8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#3f6e8c] sm:pr-3.5"
         >
           <ArrowLeft className="h-3.5 w-3.5 shrink-0 text-[#8a7a62]" />
           <span className="hidden text-left leading-tight lg:block">
             <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-[#3b3226]">
-              Light Explorer
+              {back?.label ?? 'Light Explorer'}
             </span>
             <span className="block text-[10px] tracking-wide text-[#8a7a62]">
-              1879 · Menlo Park
+              {location}
             </span>
           </span>
         </button>
-        <IconButton label="Campus map" onClick={onMap} disabled={busy}>
+        {onMap && <IconButton label="Campus map" onClick={onMap} disabled={busy}>
           <Compass className="h-4 w-4" />
-        </IconButton>
+        </IconButton>}
       </div>
 
       <div className="pointer-events-auto fixed right-3 top-3 z-50 flex max-w-[calc(100vw-6rem)] flex-wrap items-center justify-end gap-1 sm:max-w-[calc(100vw-6.5rem)] sm:gap-1.5 lg:max-w-[calc(100vw-15rem)]">
         {sealed && (
           <span className="mr-1 hidden items-center gap-1.5 rounded-full border border-[#cbb98e] bg-[#fff3d8]/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#7a5a20] shadow-sm backdrop-blur sm:flex">
             <Wind className="h-3 w-3" /> Vacuum sealed
+          </span>
+        )}
+        {gasStatusLabel && gasFill >= 0.99 && gasValve === 'closed' && (
+          <span className="mr-1 hidden items-center gap-1.5 rounded-full border border-[#a8bcae] bg-[#eef4ee]/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#3d5a48] shadow-sm backdrop-blur sm:flex">
+            <Wind className="h-3 w-3" /> {gasStatusLabel}
           </span>
         )}
         {/* day/night — the 1879 rig's dusk (mirrors the 1904 HUD toggle) */}
@@ -278,18 +294,18 @@ export default function Hud({ onMap, onReadHistory, busy = false }: { onMap: () 
           {nightMode ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
         </IconButton>
         {/* guided tour — paused entirely while the build walk owns the UI */}
-        <IconButton
-          label="Guided tour — Edison's demonstration walk"
+        {showTour && <IconButton
+          label={tour?.label ?? "Guided tour — Edison's demonstration walk"}
           pressed={tourStep >= 0}
           disabled={busy || buildActive}
           onClick={() => {
             if (buildActive) return
             if (tourStep >= 0) endTour()
-            else startTour(EDISON_TOUR_STOPS.length)
+            else startTour(tour?.length ?? EDISON_TOUR_STOPS.length)
           }}
         >
           <Map className="h-4 w-4" />
-        </IconButton>
+        </IconButton>}
         <IconButton
           label={muted ? 'Unmute sound effects' : 'Mute sound effects'}
           pressed={!muted}
@@ -317,7 +333,7 @@ export default function Hud({ onMap, onReadHistory, busy = false }: { onMap: () 
             guards the tour uses */}
         <IconButton
           label="Photo mode — free camera and framed capture"
-          disabled={busy || !entered || tourStep >= 0 || buildActive || sinterGameOn || trialsGameOn}
+          disabled={busy || (!entered && !allowPhotoBeforeEntry) || tourStep >= 0 || buildActive || sinterGameOn || trialsGameOn || gasGameOn || windingGameOn || ductileOpen}
           onClick={() => {
             setQualityOpen(false) // never let a stale popover resurface on exit
             enterPhotoMode()
@@ -346,9 +362,12 @@ export default function Hud({ onMap, onReadHistory, busy = false }: { onMap: () 
         <IconButton label="Sources" onClick={() => setPanel('sources')}>
           <BookOpen className="h-4 w-4" />
         </IconButton>
-        <IconButton label="Read history / Text guide" onClick={onReadHistory}>
+        {onReadHistory && <IconButton label={historyLabel} onClick={onReadHistory}>
           <FileText className="h-4 w-4" />
-        </IconButton>
+        </IconButton>}
+        {onOpenTextGuide && <IconButton label="Text guide" onClick={onOpenTextGuide}>
+          <BookType className="h-4 w-4" />
+        </IconButton>}
         <IconButton label="Help" onClick={() => setPanel('help')}>
           <CircleHelp className="h-4 w-4" />
         </IconButton>
@@ -366,6 +385,21 @@ export default function Hud({ onMap, onReadHistory, busy = false }: { onMap: () 
 
       {/* Vacuum level chip while pumping */}
       <AnimatePresence>
+        {gasStatusLabel && gasValve !== 'closed' && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            className="pointer-events-none fixed left-1/2 top-24 z-40 -translate-x-1/2 lg:top-14"
+          >
+            <span className="flex items-center gap-2 rounded-full border border-[#cbb98e] bg-[#fffdf6]/90 px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#5a4a35] shadow-sm backdrop-blur">
+              <span className="inline-block h-1.5 w-12 overflow-hidden rounded-full bg-[#e5d9bd]">
+                <span className="block h-full rounded-full bg-[#4a6a5a] transition-all" style={{ width: `${Math.round(gasFill * 100)}%` }} />
+              </span>
+              {gasValve === 'filling' ? `Filling ${Math.round(gasFill * 100)}%` : 'Evacuating…'}
+            </span>
+          </motion.div>
+        )}
         {vacuumRunning && !sealed && vacuumLevel > 0.01 && vacuumLevel < 1 && (
           <motion.div
             initial={{ opacity: 0, y: -8 }}

@@ -1,6 +1,6 @@
 # Light Explorer — An Interactive 3D History of Electric Lighting
 
-Step into six working laboratories and relive the inventions that turned electricity into light:
+Step into eight working laboratories and relive the inventions that turned electricity into light:
 
 - **1879 — Edison's Menlo Park**: the carbonized cotton-thread experiment, Bristol-board demonstration lamp, filament trials, and vacuum work
 - **1904 — The Tungsten Filament**: sintering, ductile wire drawing, the 1910 ductile-tungsten corner
@@ -8,9 +8,11 @@ Step into six working laboratories and relive the inventions that turned electri
 - **1936 — Coiled-Coil Incandescent Lamp**: two-pass winding, argon-rich fill, and a single-versus-double-coil photometry challenge
 - **1938 — Commercial Fluorescent Lamp**: phosphor coating, mercury and argon filling, a preheat starter, and white-versus-green photometry from Inman’s 1938 report
 - **1959 — GE Quartzline Tungsten-Halogen**: fused-quartz T3 tube (`500T3Q/CL`), iodine-argon dosing, simulated wall blackening vs. regenerative tungsten-iodine return, and period GE 1960 catalog output comparison
+- **1962–1965 — High-Intensity Discharge Lamps**: Build Multi-Vapor and Lucalox at Nela Park, move the photometer, probe the spectrum, time a hot restart, fire an alumina sample, and aim the yard floodlight.
+- **1980–1989 — Philips SL-18 Compact Fluorescent**: Explore a reconstructed 1989 Terneuzen hall, compare folded/modular/spiral design paths, assemble the integral SL-18, observe the starter preheat and simulated run-up against a 75 W GLS reference, and test the 520 g household holder fit.
 
 Each era is a full 3D scene (React Three Fiber) with day/night mode, guided tours, photo mode,
-opt-in challenges, coach marks, an Achievement Cabinet, and period audio.
+and interactive experiments. The Achievement Cabinet tracks discoveries across the timeline.
 
 ## Tech Stack
 
@@ -25,7 +27,7 @@ opt-in challenges, coach marks, an Achievement Cabinet, and period audio.
 
 ## Quick Start
 
-Requires Node.js 20+ (or Bun 1.2+).
+Use Node.js 20.9+ with npm, or Bun 1.2+. The test suite uses Bun.
 
 **With Bun:**
 
@@ -59,6 +61,8 @@ src/
 │       │   ├── langmuir/         # 1913 & 1936 gas-filled labs (+ lamp2/)
 │       │   ├── fluorescent/      # 1938 Nela Park fluorescent lab
 │       │   ├── halogen/          # 1959 Nela Park GE Quartzline lab
+│       │   ├── hid/              # 1960s Nela Park HID campus
+│       │   ├── cfl/              # 1980–1989 Terneuzen CFL reconstruction
 │       │   ├── lamp/             # 1879 Edison lamp model
 │       │   └── …                 # shared Bench*, directors, runtime, audio
 │       ├── ui/                   # shared HUDs, dialogs, panels, AchievementCabinet

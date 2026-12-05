@@ -1,13 +1,17 @@
 'use client'
 
-import { Fragment, useCallback, useMemo, useRef, type RefObject } from 'react'
+import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { OrbitControls } from '@react-three/drei'
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { Group, MathUtils, PerspectiveCamera, Shape, Vector3 } from 'three'
 import { useExplorer } from '@/lib/explorer-store'
 import { CampusWorker, getWorkState, StationWork, type PieceProps } from '../campus/CampusWork'
 import type { CampusControls, WalkTarget } from '../campus/useCampusControls'
 import type { CampusJob } from '../campus/useCampusJob'
 import { useCampusWalker } from '../campus/useCampusWalker'
+import TungstenWorkshop from '../tungsten/Workshop'
+import { TUNGSTEN_BENCHES, type TungstenBench } from '../tungsten/tungsten-campus'
 import type { CampusScenario } from './campus-scenarios'
 import { PeriodApparatus, PeriodPiece } from './PeriodEquipment'
 import { FluorescentApparatus, FluorescentPiece } from './FluorescentEquipment'
@@ -17,8 +21,12 @@ import { FactoryBench, FactoryPiece, FactorySign } from './FactoryProps'
 import { START, areaAt, canWalk, floorAt, routeBetween, type Building, type CampusArea, type CampusPoint } from './campus-layout'
 import { sampleSlot, standAt, workSpot } from './campus-work'
 import { SLOTS, type Action, type StationId } from './factory-work'
+import LangmuirCampusEquipment from '../langmuir/LangmuirCampusEquipment'
+import { getLangmuirComponentWorldPos } from '../langmuir/GasLamp'
+import { LANGMUIR_COMPONENT_MAP, type LangmuirComponentId } from '@/data/langmuir-era'
+import { LANGMUIR_INSPECTIONS, type LangmuirInspection } from '../langmuir/langmuir-campus'
 
-export type FactoryTarget = WalkTarget & { freeLab?: boolean }
+export type FactoryTarget = WalkTarget & { freeLab?: true | TungstenBench; langmuir?: LangmuirInspection; onBenchArrival?: () => void }
 
 const GUIDE_ARROW = new Shape()
   .moveTo(0, 0.29).lineTo(-0.2, -0.02).lineTo(-0.08, -0.02).lineTo(-0.08, -0.24)
@@ -32,20 +40,30 @@ function walkStep(from: CampusPoint, next: CampusPoint, upstairs: boolean) {
   return next
 }
 
-export default function FactoryFloor({ scenario, job, area, controls, reducedMotion, atBench, onBench, onDoor, onArea, onRequestFreeLab, onEnterFreeLab }: {
+export default function FactoryFloor({ scenario, job, area, controls, reducedMotion, atBench, inspection, depositionStage, langmuirFocus, onLangmuirArrival, onLangmuirVisit, onLangmuirPower, onBench, onDoor, onArea, onRecords, onRequestFreeLab, onEnterFreeLab }: {
   scenario: CampusScenario
   job: CampusJob
   area: CampusArea
   controls: RefObject<CampusControls<FactoryTarget>>
   reducedMotion: boolean
   atBench: boolean
+  inspection?: TungstenBench
+  depositionStage: number
+  langmuirFocus?: LangmuirInspection
+  onLangmuirArrival: (id: LangmuirInspection, onArrival?: () => void) => void
+  onLangmuirVisit: (id: LangmuirInspection) => void
+  onLangmuirPower: () => void
   onBench: (station: StationId) => void
   onDoor: (building: Building) => void
   onArea: (area: CampusArea) => void
-  onRequestFreeLab: () => void
-  onEnterFreeLab: () => void
+  onRecords: () => void
+  onRequestFreeLab: (bench?: TungstenBench) => void
+  onEnterFreeLab: (bench: true | TungstenBench, onBenchArrival?: () => void) => void
 }) {
   const { buildings, stations, upstairs, era } = scenario
+  const tungsten = era === 'tungsten'
+  const langmuir = era === 'langmuir'
+  const sceneArea = langmuirFocus ? LANGMUIR_INSPECTIONS[langmuirFocus].room : inspection === undefined ? area : TUNGSTEN_BENCHES[inspection].room
   const { shift, action, animation, sample, done } = job
   const work = getWorkState(scenario, job)
   const { active, station, afterEffect, demo, activeDemo, samplePart } = work
@@ -54,10 +72,15 @@ export default function FactoryFloor({ scenario, job, area, controls, reducedMot
   const gas = era === 'langmuir' || era === 'incandescent-era'
   const doubleCoil = era === 'incandescent-era'
   const night = useExplorer((s) => s.nightMode || s.demonstration)
+  const photo = useExplorer((s) => langmuir && s.photoMode)
   const guide = useRef<Group>(null)
   const livePosition = useRef<CampusPoint>({ ...START })
   const currentArea = useRef<CampusArea>('yard')
   const cameraAim = useMemo(() => new Vector3(), [])
+  const inspectionAim = useMemo(() => new Vector3(), [])
+  const inspectionCamera = useMemo(() => new Vector3(), [])
+  const orbit = useRef<OrbitControlsImpl>(null)
+  const inspectionFrame = useRef('')
   const followReady = useRef(false)
   const arrivalTime = useRef(0)
   const floor = useCallback((point: CampusPoint) => floorAt(point, upstairs), [upstairs])
@@ -79,15 +102,62 @@ export default function FactoryFloor({ scenario, job, area, controls, reducedMot
       }
     },
     onArrive: (target) => {
-      if (target.freeLab) onEnterFreeLab()
+      if (target.langmuir) onLangmuirArrival(target.langmuir, target.onBenchArrival)
+      else if (target.freeLab !== undefined) onEnterFreeLab(target.freeLab, target.onBenchArrival)
       else if (target.action) job.operate(target.action)
     },
   })
   const { fraction } = walker
+  useLayoutEffect(() => {
+    if (atBench) return
+    const position = controls.current.position
+    Object.assign(livePosition.current, position)
+    currentArea.current = areaAt(position)
+  }, [atBench, controls])
+
+  useLayoutEffect(() => {
+    if (!langmuirFocus) return
+    const reset = () => { inspectionFrame.current = '' }
+    window.addEventListener('le:reset-camera', reset)
+    return () => window.removeEventListener('le:reset-camera', reset)
+  }, [langmuirFocus])
 
   useFrame(({ camera, size }, rawDelta) => {
     const dt = MathUtils.clamp(rawDelta, 0, 0.11)
-    const position = walker.advance(dt)
+    if (photo) return
+    if (langmuirFocus && orbit.current) {
+      const { focusId, mode, buildActive, buildStep, activeTool, tourStep } = useExplorer.getState()
+      const key = [langmuirFocus, focusId, mode, buildStep, tourStep, activeTool, size.width, size.height].join(':')
+      if (inspectionFrame.current !== key) {
+        inspectionFrame.current = key
+        const { room, anchor, aim } = LANGMUIR_INSPECTIONS[langmuirFocus]
+        const origin = room === 'yard' ? { x: 0, z: 0 } : buildings[room]
+        const x = origin.x + anchor[0]
+        const z = origin.z + anchor[2]
+        const narrow = size.width < 640
+        const exploded = langmuirFocus === 'test' && mode === 'exploded'
+        inspectionAim.set(x, aim + (exploded ? 0.73 : 0), z + (langmuirFocus === 'test' ? 0.35 : 0))
+        const detail = langmuirFocus === 'test' && focusId && focusId in LANGMUIR_COMPONENT_MAP
+        if (detail) getLangmuirComponentWorldPos(focusId as LangmuirComponentId, inspectionAim).add(inspectionCamera.set(x, 0, z + 0.35))
+        const horizontal = langmuirFocus === 'archive' ? 1.68 : langmuirFocus === 'test' ? 0.58 : 0.46
+        const distance = langmuirFocus === 'mazda' ? 4.1 : langmuirFocus === 'test' && !exploded && activeTool !== 'power' ? 1.68 : 2.75
+        inspectionCamera.set(horizontal, exploded ? 0.62 : 0.55, narrow ? distance * 1.22 : distance)
+        if (detail) inspectionCamera.set(0.22, 0.19, narrow ? 0.9 : 0.65)
+        if (narrow && (buildActive || tourStep >= 0 || activeTool !== 'none')) inspectionAim.y -= 0.29
+        camera.position.copy(inspectionAim).add(inspectionCamera)
+        orbit.current.target.copy(inspectionAim)
+        orbit.current.update()
+        if (camera instanceof PerspectiveCamera) {
+          camera.fov = 44
+          camera.updateProjectionMatrix()
+        }
+      }
+      followReady.current = false
+      return
+    }
+    inspectionFrame.current = ''
+    const state = useExplorer.getState()
+    const position = walker.advance(dt, langmuir && Boolean(state.panel || state.achievementsOpen || state.cleanUI))
     if (!position) {
       followReady.current = false
       return
@@ -121,8 +191,8 @@ export default function FactoryFloor({ scenario, job, area, controls, reducedMot
     const center = focused ? buildings[focused.building].x + (active ? SLOTS[active.slot].point[0] : focused.x) : position.x
     camera.position.set(
       MathUtils.lerp(camera.position.x, position.x + shoulder * (1 - arrival), follow),
-      MathUtils.lerp(camera.position.y, position.y + (outside ? 5.35 + 5.1 * arrival : 3.68) + portrait * 0.6, follow),
-      MathUtils.lerp(camera.position.z, position.z + (outside ? 10.9 + 15.2 * arrival : 5.22 - focus * 0.86) + portrait * 2.55, follow),
+      MathUtils.lerp(camera.position.y, position.y + (outside ? (tungsten ? 6.5 : 5.35) + 5.1 * arrival : 3.68) + portrait * 0.6, follow),
+      MathUtils.lerp(camera.position.z, position.z + (outside ? (tungsten ? 15.1 : 10.9) + 15.2 * arrival : 5.22 - focus * 0.86) + portrait * 2.55, follow),
     )
     cameraAim.set(
       MathUtils.lerp(cameraAim.x, position.x + MathUtils.clamp(center - position.x, -1.85, 1.85) * focus * 0.6, follow),
@@ -140,9 +210,9 @@ export default function FactoryFloor({ scenario, job, area, controls, reducedMot
     followReady.current = true
   }, -2)
 
-  if (atBench) return null
+  if (atBench && !tungsten && !langmuir) return null
   const walk = (point: CampusPoint) => {
-    if (!controls.current.busy && !useExplorer.getState().transitioning) controls.current.target = point
+    if (!atBench && !controls.current.busy && !useExplorer.getState().transitioning) controls.current.target = point
   }
 
   const atExhaust = shift.inventory.lamp === 'pumpCradle'
@@ -179,38 +249,49 @@ export default function FactoryFloor({ scenario, job, area, controls, reducedMot
 
   return (
     <>
-      <CampusScene scenario={scenario} area={area} position={livePosition} night={night} reducedMotion={reducedMotion} onDoor={onDoor} walk={walk}>
-        {(Object.keys(stations) as StationId[]).filter((id) => stations[id].building === area).map((id) => {
+      <CampusScene scenario={scenario} area={sceneArea} position={livePosition} night={night} reducedMotion={reducedMotion} onDoor={atBench ? () => {} : onDoor} onRecords={onRecords} walk={walk}
+        yard={langmuir && <LangmuirCampusEquipment room="yard" night={night} onVisit={onLangmuirVisit} onPower={onLangmuirPower} />}>
+        {(Object.keys(stations) as StationId[]).filter((id) => stations[id].building === sceneArea).map((id) => {
           const effect = id === station ? animation?.effect : undefined
           const apparatus = { station: id, effect, fraction, reducedMotion, filled: id === 'vacuum' && filled, evacuating: id === 'vacuum' && evacuating }
           return (
             <Fragment key={id}>
               <FactoryBench station={id} layout={stations[id]} lit={done || (id === 'test' && sample?.effect === 'light' && !animation)}
-                effect={effect} fraction={fraction} onVisit={() => onBench(id)}
+                effect={effect} fraction={fraction} onVisit={() => { if (!atBench) onBench(id) }}
                 apparatus={fluorescent ? <FluorescentApparatus {...apparatus} />
                   : halogen ? <HalogenApparatus {...apparatus} />
                   : <PeriodApparatus {...apparatus} gas={gas} doubleCoil={doubleCoil}
                     lit={id === 'test' && (done || sample?.effect === 'light')} />} />
               <StationWork station={id} job={job} work={work} visuals={visuals} walker={walker} origin={origin(id)} spotFor={spotFor}
-                reducedMotion={reducedMotion} onBench={onBench} onTongs={() => job.handleTongs(area)}
+                reducedMotion={reducedMotion} onBench={(station) => { if (!atBench) onBench(station) }} onTongs={() => { if (!atBench) job.handleTongs(area) }}
                 hidePart={(part, slot) => Boolean(samplePiece && (slot === demoSlot ||
                   (demoSlot === 'testSwitch' && part === 'lamp' && (slot === 'testHolder' || slot === 'testHanging'))))}
                 sample={samplePiece && demoSlot && SLOTS[demoSlot].station === id ? samplePiece : undefined} />
             </Fragment>
           )
         })}
-        {area === 'lab' && (
+        {tungsten && sceneArea !== 'yard' && <TungstenWorkshop room={sceneArea} inspection={atBench} depositionStage={depositionStage} />}
+        {tungsten && !atBench && sceneArea !== 'yard' && (
+          <group onClick={(event) => { event.stopPropagation(); onRequestFreeLab(sceneArea === 'shop' ? 5 : sceneArea === 'glass' ? 4 : 0) }}>
+            <FactorySign name={sceneArea === 'shop' ? '1904 patent bench' : 'Inspect bench'} color="#b3cfba"
+              at={[0, 1.9, sceneArea === 'shop' ? -0.83 : -2.2]} size={[1.43, 0.24]} />
+          </group>
+        )}
+        {langmuir && sceneArea !== 'yard' && <LangmuirCampusEquipment room={sceneArea} night={night} onVisit={onLangmuirVisit} onPower={onLangmuirPower} />}
+        {!tungsten && !langmuir && area === 'lab' && (
           <group onClick={(event) => { event.stopPropagation(); onRequestFreeLab() }}>
             <FactorySign name="Free Lab" color="#b3cfba" at={[4.8, 1.48, -4.25]} size={[1.22, 0.38]} />
           </group>
         )}
       </CampusScene>
-      {action && (
+      {!atBench && action && (
         <group ref={guide} visible={false}>
           <mesh rotation-x={-Math.PI / 2}><shapeGeometry args={[GUIDE_ARROW]} /><meshBasicMaterial color="#ffdd91" /></mesh>
         </group>
       )}
-      <CampusWorker scenario={scenario} job={job} work={work} visuals={visuals} walker={walker} reducedMotion={reducedMotion} />
+      {!atBench && <CampusWorker scenario={scenario} job={job} work={work} visuals={visuals} walker={walker} reducedMotion={reducedMotion} />}
+      {(langmuirFocus || photo) && <OrbitControls ref={orbit} target={langmuirFocus ? undefined : cameraAim.toArray()} enableDamping
+        enablePan={photo} minDistance={0.5} maxDistance={photo ? 18 : 5.5} maxPolarAngle={1.59} />}
     </>
   )
 }

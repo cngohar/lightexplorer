@@ -17,7 +17,6 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Hand, Map, Sparkles, Zap } from 'lucide-react'
 import { useExplorer } from '@/lib/explorer-store'
 import { motionPref } from '@/lib/motion-preference'
-import type { AppView } from '@/lib/store/types'
 
 interface Coach {
   id: string
@@ -45,18 +44,18 @@ const COACHES_1904: Coach[] = [
     done: (st) => st.powered,
   },
   { id: 'sinter', text: 'Race the heat: the Sintering challenge waits on the bottom bar.' },
-  { id: 'travel', text: 'The map button returns to the timeline of electric light.' },
+  { id: 'travel', text: 'Use the campus map to visit another room, or Timeline to choose an era.' },
 ]
 
 const COACHES_1913: Coach[] = [
-  { id: 'look', text: 'Drag to look around the Schenectady laboratory — the gas cabinet, the rack, the desk.' },
+  { id: 'look', text: 'Drag to inspect the station. Use the Campus Map to walk to another bench.' },
   {
     id: 'power',
     text: 'Open the Gas panel: pump the air out, then let nitrogen in.',
     done: (st) => st.gasFill > 0.05,
   },
   { id: 'game', text: 'The 100-hour burn waits on the bottom bar — find the recipe that survives.' },
-  { id: 'travel', text: 'The map button returns to the timeline of electric light.' },
+  { id: 'travel', text: 'Select Timeline to return to the era selector.' },
 ]
 
 const COACHES_1936: Coach[] = [
@@ -82,7 +81,7 @@ const SHOW_DELAY_S = 1.4
 const IDLE_ADVANCE_S = 9
 const CHECK_MS = 400
 
-function eraDone(view: Exclude<AppView, 'gateway'>): boolean {
+function eraDone(view: keyof typeof ERA_KEYS): boolean {
   try {
     return window.localStorage.getItem(ERA_KEYS[view]) === 'done'
   } catch {
@@ -90,7 +89,7 @@ function eraDone(view: Exclude<AppView, 'gateway'>): boolean {
   }
 }
 
-function markEraDone(view: Exclude<AppView, 'gateway'>): void {
+function markEraDone(view: keyof typeof ERA_KEYS): void {
   try {
     window.localStorage.setItem(ERA_KEYS[view], 'done')
   } catch {
@@ -112,14 +111,15 @@ export default function CoachMarks() {
   const windingGameOn = useExplorer((s) => s.windingGameOn)
   const ductileOpen = useExplorer((s) => s.ductileOpen)
   const achievementsOpen = useExplorer((s) => s.achievementsOpen)
-  const incandescentExperiment = useExplorer((s) => s.view === 'incandescent-era' && s.activeTool === 'power')
+  const experimentOpen = useExplorer((s) => (s.view === 'incandescent-era' && s.activeTool === 'power') ||
+    (s.view === 'tungsten' && (s.activeTool === 'power' || s.activeTool === 'vacuum')))
 
   const [idx, setIdx] = useState(0)
   const [showing, setShowing] = useState(false)
   const [seen, setSeen] = useState(true)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
 
-  const inLab = view !== 'gateway'
+  const inLab = view !== 'gateway' && view !== 'hid' && view !== 'cfl'
   const blocked =
     !entered ||
     !!panel ||
@@ -133,7 +133,7 @@ export default function CoachMarks() {
     windingGameOn ||
     ductileOpen ||
     achievementsOpen ||
-    incandescentExperiment
+    experimentOpen
 
   // Era switch: reset the local sequence and re-read the persisted flag.
   useEffect(() => {

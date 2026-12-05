@@ -131,10 +131,11 @@ export const createShellSlice: ShellCreator = (set, get) => ({
     )
     clearSwapTimers()
     liveSim.blackening = 0
+    const walkable = era === 'edison-1879' || era === 'hid' || era === 'cfl'
     set({
       view: targetView,
-      entered: era === 'edison-1879',
-      intro: era !== 'edison-1879',
+      entered: walkable,
+      intro: !walkable,
       menloFocus: null,
       menloSpecimen: locked ? 'october' : era === 'edison-1879' && filamentMaterial !== 'bristol-board' ? 'experiment' : 'december',
       ...(era === 'edison-1879' ? { filamentMaterial } : {}),

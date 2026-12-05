@@ -207,7 +207,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     era: 'timeline',
     title: 'The whole timeline',
     detail: 'Every laboratory on the timeline visited.',
-    hint: 'Enter all six playable laboratories from the gateway.',
+    hint: 'Enter every playable laboratory from the gateway.',
   },
   {
     id: 'night-watch',
@@ -241,44 +241,55 @@ export function achievementEraLabel(era: AchievementEra): string {
 
 // ── Persistence + reactive snapshot ───────────────────────────
 
-const KEY = 'le-achievements'
+const LEGACY_KEY = 'le-achievements'
+const ENTRY_PREFIX = `${LEGACY_KEY}:`
+
+// Visit entries contribute to the timeline achievement without appearing in the cabinet.
+const VISIT_FOR_VIEW: Record<string, string> = {
+  lab: 'visit-1879',
+  tungsten: 'visit-1904',
+  langmuir: 'visit-1913',
+  'incandescent-era': 'visit-1936',
+  fluorescent: 'visit-1938',
+  halogen: 'visit-1959',
+  hid: 'visit-1962',
+}
+const VISIT_IDS = Object.values(VISIT_FOR_VIEW)
+const UNLOCK_IDS = [...ACHIEVEMENTS.map(({ id }) => id), ...VISIT_IDS]
 
 /** id → epoch ms of the unlock moment. */
 export type UnlockedMap = Record<string, number>
 
-function loadUnlocked(): UnlockedMap {
+function isUnlockTime(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= 8.64e15
+}
+
+function loadLegacyUnlocked(storage: Storage): Partial<UnlockedMap> {
   try {
-    const raw = window.localStorage.getItem(KEY)
-    if (!raw) return {}
-    const parsed = JSON.parse(raw) as Partial<UnlockedMap>
-    const out: UnlockedMap = {}
-    for (const a of ACHIEVEMENTS) {
-      const t = parsed[a.id]
-      if (typeof t === 'number' && Number.isFinite(t) && t > 0) out[a.id] = t
-    }
-    // hidden visit entries travel with the same record
-    for (const id of Object.values(VISIT_FOR_VIEW)) {
-      const t = parsed[id]
-      if (typeof t === 'number' && Number.isFinite(t) && t > 0) out[id] = t
-    }
-    return out
+    return JSON.parse(storage.getItem(LEGACY_KEY) ?? '{}') ?? {}
   } catch {
     return {}
   }
 }
 
-function persistUnlocked(map: UnlockedMap): void {
+function loadUnlocked(): UnlockedMap {
+  const unlocked: UnlockedMap = {}
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(map))
+    const storage = window.localStorage
+    const legacy = loadLegacyUnlocked(storage)
+    for (const id of UNLOCK_IDS) {
+      const saved = Number(storage.getItem(`${ENTRY_PREFIX}${id}`))
+      const previous = legacy[id]
+      if (isUnlockTime(previous)) unlocked[id] = previous
+      if (isUnlockTime(saved)) unlocked[id] = Math.min(unlocked[id] ?? saved, saved)
+    }
   } catch {
-    /* storage unavailable — unlocks live for this visit only */
+    /* storage unavailable */
   }
+  return unlocked
 }
 
-let snapshot: UnlockedMap = {}
-/** SSR-safe boot: the module is only read from client components. */
-if (typeof window !== 'undefined') snapshot = loadUnlocked()
-
+let snapshot: UnlockedMap = typeof window === 'undefined' ? {} : loadUnlocked()
 const listeners = new Set<() => void>()
 
 /** Toast queue — drained by the AchievementToasts director. */
@@ -288,42 +299,48 @@ function emit(): void {
   for (const l of listeners) l()
 }
 
+function recordUnlock(id: string, toast = false): boolean {
+  if (snapshot[id]) return false
+  let unlockedAt = Date.now()
+  let newlyUnlocked = true
+  try {
+    const storage = window.localStorage
+    // Separate keys keep simultaneous discoveries in different tabs from overwriting each other.
+    const key = `${ENTRY_PREFIX}${id}`
+    const saved = Number(storage.getItem(key))
+    if (isUnlockTime(saved)) {
+      unlockedAt = saved
+      newlyUnlocked = false
+    } else {
+      storage.setItem(key, String(unlockedAt))
+    }
+  } catch {
+    /* storage unavailable — unlocks live for this visit only */
+  }
+  snapshot = { ...snapshot, [id]: unlockedAt }
+  if (toast && newlyUnlocked) pendingToasts.push(id)
+  emit()
+  return newlyUnlocked
+}
+
 /**
  * Unlock an achievement. Returns true only the FIRST time (callers can
  * safely fire it on every qualifying frame — the map dedupes).
  */
 export function unlockAchievement(id: string): boolean {
-  if (snapshot[id]) return false
-  if (!ACHIEVEMENTS.some((a) => a.id === id)) return false
-  snapshot = { ...snapshot, [id]: Date.now() }
-  persistUnlocked(snapshot)
-  pendingToasts.push(id)
-  emit()
-  return true
+  return !snapshot[id] && ACHIEVEMENTS.some((a) => a.id === id) && recordUnlock(id, true)
 }
 
-// Era-visit tracking — hidden map entries (never rendered in the
-// cabinet) that persist with the rest of the record; when all five
-// playable laboratories have been visited the director awards 'traveled-light'.
-const VISIT_FOR_VIEW: Record<string, string> = {
-  lab: 'visit-1879',
-  tungsten: 'visit-1904',
-  langmuir: 'visit-1913',
-  'incandescent-era': 'visit-1936',
-  fluorescent: 'visit-1938',
-  halogen: 'visit-1959',
+function allErasVisited() {
+  return VISIT_IDS.every((visit) => snapshot[visit] != null)
 }
 
 /** Record a laboratory visit; returns true once all playable eras are visited. */
 export function recordEraVisit(view: string): boolean {
   const id = VISIT_FOR_VIEW[view]
-  if (!id) return false
-  if (!snapshot[id]) {
-    snapshot = { ...snapshot, [id]: Date.now() }
-    persistUnlocked(snapshot)
-    emit() // cabinet count could theoretically include these later
-  }
-  return Object.values(VISIT_FOR_VIEW).every((v) => snapshot[v] != null)
+  if (typeof id !== 'string') return false
+  recordUnlock(id)
+  return allErasVisited()
 }
 
 /** True when the id is already unlocked (used by the director for derived unlocks). */
@@ -331,10 +348,22 @@ export function isAchievementUnlocked(id: string): boolean {
   return snapshot[id] != null
 }
 
+function syncUnlocked(event: StorageEvent) {
+  const { key, newValue, storageArea } = event
+  if (key !== null && key !== LEGACY_KEY && !key.startsWith(ENTRY_PREFIX)) return
+  if (storageArea !== window.localStorage) return
+  const saved = loadUnlocked()
+  snapshot = newValue === null ? saved : { ...snapshot, ...saved }
+  if (allErasVisited() && !snapshot['traveled-light']) unlockAchievement('traveled-light')
+  else emit()
+}
+
 function subscribeAchievements(cb: () => void): () => void {
   listeners.add(cb)
+  if (listeners.size === 1) window.addEventListener('storage', syncUnlocked)
   return () => {
     listeners.delete(cb)
+    if (listeners.size === 0) window.removeEventListener('storage', syncUnlocked)
   }
 }
 

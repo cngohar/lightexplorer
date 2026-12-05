@@ -57,7 +57,7 @@ export default function LangmuirInspector() {
       initial={{ opacity: 0, x: 28 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ type: 'spring', stiffness: 280, damping: 26 }}
-      className="pointer-events-auto fixed z-40 w-[calc(100vw-1.5rem)] max-h-[68dvh] overflow-y-auto sm:w-[330px] sm:max-h-none sm:overflow-visible inset-x-3 bottom-[4.25rem] sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-16 rounded-2xl border border-[#d8c9a8] bg-[#fffdf6]/95 p-4 shadow-xl backdrop-blur"
+      className="pointer-events-auto fixed z-40 w-[calc(100vw-1.5rem)] max-h-[60dvh] overflow-y-auto sm:w-[330px] inset-x-3 bottom-[4.25rem] sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-36 rounded-2xl border border-[#d8c9a8] bg-[#fffdf6]/95 p-4 shadow-xl backdrop-blur"
     >
       <div className="flex items-start justify-between gap-2">
         <div>

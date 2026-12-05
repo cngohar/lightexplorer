@@ -1,6 +1,8 @@
 import type { LightEra } from './types'
 import { FLUORESCENT_SOURCES } from './fluorescent-era'
 import { HALOGEN_SOURCES } from './halogen-era'
+import { HID_SOURCES } from './hid-era'
+import { CFL_SOURCES } from './cfl-era'
 
 /**
  * Timeline gateway eras (plan §49.10).
@@ -31,11 +33,11 @@ export const LIGHT_ERAS: LightEra[] = [
     bulbType: 'Non-ductile tungsten filament',
     status: 'available',
     historicalSummary:
-      'Just & Hanaman patented an early tungsten process in 1904. Around 1906, paste-formed, sintered filaments brought their brittle tungsten lamp into commercial production.',
+      'Just and Hanaman’s 1904 Hungarian patent deposited tungsten onto carbon. Explore the Újpest works, then build a brittle-filament lamp using the later paste process.',
     visual: 'tungsten',
     route: null,
     sceneId: 'tungsten-1904-laboratory',
-    sourceRefs: ['si-nmah-1248859', 'tungsram-heritage', 'lamptech-tungsram-history'],
+    sourceRefs: ['lamptech-tungsram-history', 'patent-us1018502a', 'si-nmah-751122', 'ujpest-works-1900'],
   },
   {
     id: 'langmuir-era',
@@ -50,7 +52,7 @@ export const LIGHT_ERAS: LightEra[] = [
     visual: 'langmuir',
     route: null,
     sceneId: 'langmuir-1913-laboratory',
-    sourceRefs: ['aip-langmuir', 'lamptech-gasfilled', 'nobel-langmuir'],
+    sourceRefs: ['patent-us1180159a', 'patent-us1082933a', 'aiee-langmuir-orange', 'bright-lamp-industry', 'aip-langmuir', 'lamptech-gasfilled', 'nobel-langmuir'],
   },
   {
     id: 'incandescent-era',
@@ -96,6 +98,36 @@ export const LIGHT_ERAS: LightEra[] = [
     route: null,
     sceneId: 'halogen-1959-nela-park',
     sourceRefs: HALOGEN_SOURCES,
+  },
+  {
+    id: 'hid-era',
+    year: 1962,
+    period: '1960s',
+    title: 'High-Intensity Discharge Lamps',
+    shortLabel: 'HID',
+    bulbType: 'Metal halide and high-pressure sodium',
+    status: 'available',
+    historicalSummary:
+      'GE announced Multi-Vapor metal halide and Lucalox high-pressure sodium in 1962. Follow both lamps through development, the 1964 World’s Fair, and the 1965 Lucalox catalog entry.',
+    visual: 'hid',
+    route: null,
+    sceneId: 'hid-1962-nela-park',
+    sourceRefs: HID_SOURCES,
+  },
+  {
+    id: 'cfl-era',
+    year: 1980,
+    period: '1980',
+    title: 'Philips SL-18 Compact Fluorescent',
+    shortLabel: 'CFL',
+    bulbType: 'Folded-tube integral compact fluorescent',
+    status: 'available',
+    historicalSummary:
+      'Philips launched the folded-tube, magnetic-ballast SL-18 in 1980 for household sockets. Explore a reconstructed 1989 Terneuzen hall, assemble the lamp, and test its fit and run-up.',
+    visual: 'cfl',
+    route: null,
+    sceneId: 'cfl-1980-philips-terneuzen',
+    sourceRefs: CFL_SOURCES,
   },
   {
     id: 'led-era',

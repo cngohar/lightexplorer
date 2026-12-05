@@ -4,7 +4,7 @@ import { Group, MathUtils, Vector3 } from 'three'
 import { leAudio } from '@/lib/explorer-audio'
 import { FactoryPiece, FactoryProcess, SWITCH_CONTACT } from '../edison/FactoryProps'
 import FactoryWorker from '../edison/FactoryWorker'
-import type { CampusScenario } from '../edison/campus-scenarios'
+import type { CampusJobScenario } from '../edison/campus-scenarios'
 import { demoFor } from '../edison/campus-work'
 import { SLOTS, type Action, type Portable, type SlotId, type StationId } from '../edison/factory-work'
 import type { CampusPoint } from './campus-position'
@@ -25,7 +25,7 @@ type WorkVisuals = {
   showProcess: boolean
 }
 
-export function getWorkState(scenario: CampusScenario, { shift, animation, action, done, sample, tongs }: CampusJob) {
+export function getWorkState(scenario: CampusJobScenario, { shift, animation, action, done, sample, tongs }: CampusJob) {
   const { orders, practices, toolTrial } = scenario
   const active = animation ?? action
   const station = active ? SLOTS[active.slot].station : done ? 'test' : null
@@ -102,7 +102,7 @@ function WorkAnimation({ action, grip, fraction, sealed, visuals, reducedMotion,
       if (action.slot === 'testHanging') {
         transfer.current.rotation.set(0, reducedMotion ? 0 : eased * Math.PI * 2,
           (goingToHand ? 1 - eased : eased) * Math.PI, 'ZXY')
-      } else if (!reducedMotion && visuals.twirlTestLamp && action.verb === 'place' && action.slot === 'testHolder') {
+      } else if (!reducedMotion && visuals.twirlTestLamp && action.verb === 'place' && (action.slot === 'testHolder' || action.slot === 'hidTestHolder')) {
         transfer.current.rotation.y = eased * Math.PI * 2
       }
       if (!reducedMotion) transfer.current.position.y += Math.sin(Math.PI * eased) * (action.part === 'globe' ? 0.42 : 0.18)
@@ -132,7 +132,7 @@ export function StationWork({ station, job, work, visuals, walker, origin, spotF
   spotFor: (action: Action) => CampusPoint
   reducedMotion: boolean
   onBench: (station: StationId) => void
-  onTongs: () => void
+  onTongs?: () => void
   hidePart: (part: string, slot: SlotId) => boolean
   sample?: PieceProps & { point: [number, number, number]; upsideDown?: boolean }
 }) {
@@ -166,7 +166,7 @@ export function StationWork({ station, job, work, visuals, walker, origin, spotF
         </group>
       )
     })}
-    {tongs !== 'hand' && SLOTS[tongs].station === station && animation?.part !== 'tongs' && (
+    {onTongs && tongs !== 'hand' && SLOTS[tongs].station === station && animation?.part !== 'tongs' && (
       <group position={SLOTS[tongs].point} onClick={(event) => { event.stopPropagation(); onTongs() }}>
         <FactoryPiece part="tongs" sealed={false} lit={false} />
       </group>
@@ -185,7 +185,7 @@ export function StationWork({ station, job, work, visuals, walker, origin, spotF
 }
 
 export function CampusWorker({ scenario, job, work, visuals, walker, reducedMotion, visible = true }: {
-  scenario: CampusScenario
+  scenario: CampusJobScenario
   job: CampusJob
   work: ReturnType<typeof getWorkState>
   visuals: WorkVisuals
@@ -203,7 +203,7 @@ export function CampusWorker({ scenario, job, work, visuals, walker, reducedMoti
           <group scale={CARRY_SCALE}>{visuals.renderPiece({
             part: held, sealed, bound: visuals.bound, lit: false,
             mercury: afterEffect('mercury') || (animation?.index !== -1 && animation?.effect === 'mercury'),
-            toolMotion: !reducedMotion && animation === scenario.toolTrial.action ? fraction : undefined,
+            toolMotion: !reducedMotion && animation === scenario.toolTrial?.action ? fraction : undefined,
           })}</group>
         )}
       </FactoryWorker>
