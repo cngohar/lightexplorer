@@ -16,6 +16,7 @@ const STEEL = '#a6a39b'
 const GLASS = '#e7eee3'
 const TUNGSTEN = '#65605b'
 const HOT = '#ff9c46'
+const FILL_MOTES = [0, 1, 2, 3]
 
 function tube(points: Vector3[], radius: number) {
   return new TubeGeometry(new CatmullRomCurve3(points), points.length * 2, radius, 6, false)
@@ -213,6 +214,7 @@ export function PeriodApparatus({ station, gas, doubleCoil, lowPressure = false,
   const slack = useRef<Group>(null)
   const needle = useRef(0.94)
   const sampleCoil = useRef<Group>(null)
+  const fillMotes = useRef<(Mesh | null)[]>([])
   useFrame((_, rawDelta) => {
     const t = reducedMotion && effect ? 1 : fraction.current
     const drive = MathUtils.smoothstep(t, 0.12, 0.87)
@@ -254,6 +256,13 @@ export function PeriodApparatus({ station, gas, doubleCoil, lowPressure = false,
       const tremor = !reducedMotion && effect === 'dry' ? Math.sin(t * 39) * 0.06 * (1 - t) * drive : 0
       pressure.current.rotation.z = needle.current + tremor
     }
+    const filling = station === 'vacuum' && gas && effect === 'fill' && !reducedMotion
+    fillMotes.current.forEach((mote, i) => {
+      if (!mote) return
+      const progress = drive * 1.35 - i * 0.32
+      mote.visible = filling && progress >= 0 && progress < 1
+      if (mote.visible) MANIFOLD_PATH.getPointAt(1 - progress, mote.position)
+    })
   }, -0.5)
 
   switch (station) {
@@ -344,6 +353,10 @@ export function PeriodApparatus({ station, gas, doubleCoil, lowPressure = false,
           <Block at={[0, 0.094, 0.041]} size={[0.049, 0.046, 0.06]} color={BRASS} />
         </group>
         <mesh geometry={MANIFOLD}><meshStandardMaterial color={gas ? '#a68763' : '#c9d1c4'} metalness={gas ? 0.5 : 0.12} roughness={0.34} /></mesh>
+        {/* Simulated tracers show the documented fill path; the gas itself is invisible. */}
+        {gas && FILL_MOTES.map((i) => <mesh key={i} ref={(m) => { fillMotes.current[i] = m }} visible={false}>
+          <sphereGeometry args={[0.005, 8, 6]} /><meshBasicMaterial color="#e8d9b2" />
+        </mesh>)}
         <group position={[0.49, 0.75, 0.47]}>
           <mesh rotation-x={Math.PI / 2}><cylinderGeometry args={[0.171, 0.171, 0.064, 20]} /><meshStandardMaterial color={BRASS} /></mesh>
           <mesh position-z={0.036}><circleGeometry args={[0.148, 24]} /><meshBasicMaterial color="#dfd2a8" /></mesh>
@@ -396,7 +409,9 @@ export function PeriodApparatus({ station, gas, doubleCoil, lowPressure = false,
   }
 }
 
-const MANIFOLD = tube([
+const MANIFOLD_POINTS = [
   new Vector3(0, 1.02, 0), new Vector3(-0.008, 1.27, 0), new Vector3(0.19, 1.36, 0.10),
   new Vector3(0.49, 1.26, 0.25), new Vector3(0.49, 0.80, 0.26), new Vector3(0.50, 0.49, 0.25),
-], 0.021)
+]
+const MANIFOLD_PATH = new CatmullRomCurve3(MANIFOLD_POINTS)
+const MANIFOLD = new TubeGeometry(MANIFOLD_PATH, MANIFOLD_POINTS.length * 2, 0.021, 6, false)

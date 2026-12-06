@@ -11,7 +11,7 @@ export default function DepositionCard({ stage, onStage }: { stage: number; onSt
   const isLast = stage === DEPOSITION_STAGES.length - 1
   return (
     <section aria-label="1904 vapor deposition experiment" className="fixed bottom-20 right-3 z-30 w-[min(22rem,calc(100%-1.5rem))] rounded-xl border border-[#c9a86a] bg-[#fff9eb]/95 p-4 text-[#453625] shadow-xl backdrop-blur">
-      <p className="text-[11px] font-semibold text-[#775b35]">Hungarian Patent 34,541 · Apparatus reconstruction</p>
+      <p className="text-[11px] font-semibold text-[#775b35]">Hungarian Patent 34,541 · SIMULATED apparatus reconstruction</p>
       <div aria-live="polite">
         <h2 className="mt-1 font-serif text-xl font-semibold">{step.title}</h2>
         <p className="mt-1 text-sm leading-snug">{step.text}</p>

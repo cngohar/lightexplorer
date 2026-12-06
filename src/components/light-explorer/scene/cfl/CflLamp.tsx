@@ -315,7 +315,7 @@ function ControlGear({
   reducedMotion: boolean
 }) {
   const starterGlow = useRef<MeshStandardMaterial>(null)
-  const bimetal = useRef<Mesh>(null)
+  const bimetal = useRef<Group>(null)
   const chokeGroup = useRef<Group>(null)
   const ironTex = useMemo(() => laminatedIronTexture(), [])
   const copperTex = useMemo(() => copperWindingTexture(), [])
@@ -331,7 +331,7 @@ function ControlGear({
       }
     }
     if (bimetal.current) {
-      bimetal.current.rotation.z = preheat && !reducedMotion ? 0.18 + 0.08 * Math.sin(t * 17) : 0
+      bimetal.current.rotation.z = preheat ? 0.18 + (reducedMotion ? 0 : 0.08 * Math.sin(t * 17)) : 0
     }
     if (chokeGroup.current) {
       if (magneticHum && !reducedMotion) {
@@ -407,10 +407,25 @@ function ControlGear({
             <capsuleGeometry args={[0.009, 0.022, 4, 8]} />
             <meshStandardMaterial ref={starterGlow} color="#7a5743" emissive="#ff7f2a" emissiveIntensity={0} />
           </mesh>
-          <mesh ref={bimetal} position={[0, 0.008, 0]}>
-            <boxGeometry args={[0.003, 0.026, 0.002]} />
+          {/* Reconstructed glow-starter contacts: the heated bimetal closes, then releases. */}
+          <mesh position={[-0.0005, 0.0111, 0]} rotation-z={0.25}>
+            <cylinderGeometry args={[0.0014, 0.0014, 0.02, 6]} />
             <meshStandardMaterial color="#c8c2b0" metalness={0.75} />
           </mesh>
+          <mesh position={[-0.003, 0.0208, 0]}>
+            <sphereGeometry args={[0.001, 6, 6]} />
+            <meshStandardMaterial color="#d3bd89" metalness={0.78} roughness={0.32} />
+          </mesh>
+          <group ref={bimetal} position={[0, 0.008, 0]}>
+            <mesh>
+              <boxGeometry args={[0.003, 0.026, 0.002]} />
+              <meshStandardMaterial color="#c8c2b0" metalness={0.75} />
+            </mesh>
+            <mesh position-y={0.013}>
+              <sphereGeometry args={[0.0012, 6, 6]} />
+              <meshStandardMaterial color="#d3bd89" metalness={0.78} roughness={0.32} />
+            </mesh>
+          </group>
         </group>
       </PartGroup>
 

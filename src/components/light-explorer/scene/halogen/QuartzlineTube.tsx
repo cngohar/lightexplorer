@@ -101,6 +101,7 @@ export function QuartzlineTube({
   const filmMat = useRef<MeshStandardMaterial>(null)
   const light = useRef<PointLight>(null)
   const particles = useRef<(Mesh | null)[]>([])
+  const deposits = useRef<(Mesh | null)[]>([])
 
   const cycleVisible = cutaway && iodine && (live || lit)
   const seeds = useMemo(() => PARTICLE_SEEDS, [])
@@ -115,7 +116,7 @@ export function QuartzlineTube({
       coilMat.current.emissiveIntensity = heat > 0.02 ? heat * 4.2 : 0
     }
     if (filmMat.current) {
-      filmMat.current.opacity = blackening * 0.62
+      filmMat.current.opacity = iodine ? 0 : blackening * 0.62
     }
     if (light.current) {
       light.current.color.setRGB(r, g, b)
@@ -138,6 +139,22 @@ export function QuartzlineTube({
       })
     } else {
       particles.current.forEach((mesh) => {
+        if (mesh) mesh.visible = false
+      })
+    }
+    if (cutaway && !iodine && heat > 0.15 && blackening > 0.03 && !motionPref.reduced) {
+      const t = clock.elapsedTime
+      deposits.current.forEach((mesh, idx) => {
+        if (!mesh) return
+        const s = seeds[idx]
+        const phase = (t * 0.24 + s.phase / (Math.PI * 2)) % 1
+        const radius = 0.014 + phase * 0.021
+        mesh.visible = phase < 0.98
+        mesh.position.set(s.x, Math.cos(s.angle) * radius, Math.sin(s.angle) * radius)
+        mesh.scale.setScalar(phase > 0.86 ? (0.98 - phase) / 0.12 : 1)
+      })
+    } else {
+      deposits.current.forEach((mesh) => {
         if (mesh) mesh.visible = false
       })
     }
@@ -211,6 +228,19 @@ export function QuartzlineTube({
         >
           <sphereGeometry args={[0.0045, 8, 6]} />
           <meshBasicMaterial color={idx % 2 === 0 ? '#d88ef0' : '#ffcf78'} />
+        </mesh>
+      ))}
+      {/* Simulated tungsten deposits drift from the hot coil to bare quartz. */}
+      {seeds.map((s, idx) => (
+        <mesh
+          key={`deposit-${s.x}`}
+          visible={false}
+          ref={(m) => {
+            deposits.current[idx] = m
+          }}
+        >
+          <sphereGeometry args={[0.0035, 8, 6]} />
+          <meshBasicMaterial color="#c3beb7" />
         </mesh>
       ))}
 

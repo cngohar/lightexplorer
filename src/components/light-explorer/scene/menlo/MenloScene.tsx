@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Color, MathUtils, MeshStandardMaterial, QuadraticBezierCurve3, RepeatWrapping, Shape, Vector3, type PointLight, type Sprite } from 'three'
+import { Color, MathUtils, MeshStandardMaterial, QuadraticBezierCurve3, RepeatWrapping, Shape, Vector3, type Mesh, type PointLight, type Sprite, type Texture } from 'three'
 import { motionPref } from '@/lib/motion-preference'
 import { makeRadialGlowTexture } from '@/lib/scene-textures'
 import { Block } from '../WorkshopAvatar'
 import { FactorySign } from '../edison/FactoryProps'
-import { brickTexture } from '../tungsten/period-textures'
+import { brickTexture, groundGrainTexture } from '../tungsten/period-textures'
 import MenloDynamo from './MenloDynamo'
 import type { MenloProp } from './menlo-evidence'
 import type { CampusPoint } from '../edison/campus-layout'
@@ -17,6 +17,7 @@ const DOOR = 2.1
 const TRIM = '#69503a'
 type Point3 = [number, number, number]
 const LINE_HEIGHT = 3.48
+const SOOT_MOTE_X = [-0.03, -0.01, 0.01, 0.03]
 const poleTerminal = ({ x, z }: { x: number; z: number }): Point3 => [x, LINE_HEIGHT, z]
 const WIRING: [Point3, Point3][] = [
   ...POLES.map((pole, i): [Point3, Point3] => [poleTerminal(pole), i ? poleTerminal(POLES[i - 1]) : [GENERATOR.x, 3.41, SITE.shop.z + 5.15]]),
@@ -37,11 +38,11 @@ function FloorTable({ x, z, w, d }: { x: number; z: number; w: number; d: number
 }
 export { FloorTable }
 
-function Ground({ x, z, w, d, y = -0.035, color, walk }: { x: number; z: number; w: number; d: number; y?: number; color: string; walk: (p: CampusPoint) => void }) {
+function Ground({ x, z, w, d, y = -0.035, color, texture, walk }: { x: number; z: number; w: number; d: number; y?: number; color: string; texture?: Texture; walk: (p: CampusPoint) => void }) {
   return <mesh position={[x, y, z]} rotation-x={-Math.PI / 2} receiveShadow onClick={(e) => {
     e.stopPropagation()
     if (e.delta <= 2) walk({ x: e.point.x, z: e.point.z, level: y > 2 ? 1 : 0 })
-  }}><planeGeometry args={[w, d]} /><meshStandardMaterial color={color} roughness={0.92} /></mesh>
+  }}><planeGeometry args={[w, d]} /><meshStandardMaterial color={color} map={texture} bumpMap={texture} bumpScale={0.012} roughness={0.96} /></mesh>
 }
 
 function Facade({ id, active, night, glazing, visit }: { id: SiteBuilding; active: boolean; night: boolean; glazing: MeshStandardMaterial; visit: () => void }) {
@@ -182,6 +183,28 @@ function MachineShopBrickwork() {
 }
 
 function Tools({ room, sootSample }: { room: 'carbon' | 'carpenter' | 'smith'; sootSample: boolean }) {
+  const sootMotes = useRef<(Mesh | null)[]>([])
+  const previousSootSample = useRef(sootSample)
+  const sootTime = useRef(1)
+  useFrame((_, delta) => {
+    if (previousSootSample.current !== sootSample) {
+      previousSootSample.current = sootSample
+      sootTime.current = 0
+    }
+    if (!sootSample || motionPref.reduced || sootTime.current >= 0.72) {
+      sootMotes.current.forEach((mote) => { if (mote) mote.visible = false })
+      return
+    }
+    sootTime.current += Math.min(delta, 0.06)
+    sootMotes.current.forEach((mote, i) => {
+      if (!mote) return
+      const progress = (sootTime.current - i * 0.08) / 0.42
+      mote.visible = progress >= 0 && progress < 1
+      if (!mote.visible) return
+      mote.position.set(SOOT_MOTE_X[i], 1.56 + progress * 0.19, i % 2 ? 0.012 : -0.012)
+      mote.scale.setScalar(1 - progress)
+    })
+  })
   return <group position={[SITE[room].x, 0, SITE[room].z - 1.28]}>
     <FloorTable x={0} z={0} w={2.45} d={0.65} />
     {room === 'carbon' ? [-0.64, 0, 0.64].map((x) => <group key={x} position={[x, 1.28, 0]}>
@@ -198,6 +221,10 @@ function Tools({ room, sootSample }: { room: 'carbon' | 'carpenter' | 'smith'; s
         <Block at={[0.235, 0.05, 0]} size={[0.12, 0.082, 0.22]} color="#4f4b44" />
       </group>
     </>}
+    {/* Interpretive motes mark the lampblack sample action; no exact transfer choreography is documented. */}
+    {room === 'carbon' && SOOT_MOTE_X.map((x, i) => <mesh key={x} ref={(m) => { sootMotes.current[i] = m }} visible={false}>
+      <sphereGeometry args={[0.005, 7, 6]} /><meshBasicMaterial color="#211b17" />
+    </mesh>)}
     <FactorySign name={INSPECT_NAMES[room]} at={[0, 1.82, -0.19]} size={[2.36, 0.36]} color="#e8bd79" />
   </group>
 }
@@ -211,6 +238,7 @@ export default function MenloScene({ room, night, demo, rackAmps, sootSample, wa
   const y = upper ? UPPER : 0
   const b = active ? SITE[active] : null
   const sky = night ? '#263246' : '#b7ae9b'
+  const yardTexture = useMemo(() => groundGrainTexture(1879), [])
   const desk = room === 'library' ? EXPERIMENT_BENCHES.libraryDesk : EXPERIMENT_BENCHES.officeDesk
   const power = useRef(Number(demo))
   const glazing = useMemo(() => new MeshStandardMaterial({ color: GLASS_DAY, emissive: '#ffae54', emissiveIntensity: 0, roughness: 0.63 }), [])
@@ -230,7 +258,7 @@ export default function MenloScene({ room, night, demo, rackAmps, sootSample, wa
     <directionalLight color={night ? '#b1c6ea' : '#ffe6b9'} position={[-15, 35, 10]} intensity={night ? 0.48 : 1.44} />
     {b && <pointLight position={room === 'shop' ? [GENERATOR.x - 0.95, 3.04, GENERATOR.z + 1.72] : [b.x, y + 3.04, b.z]}
       color="#ffddaa" intensity={night ? 15 : 6} distance={20} />}
-    <Ground x={5} z={0} w={153} d={160} y={-0.075} color={night ? '#595748' : '#77704f'} walk={walk} />
+    <Ground x={5} z={0} w={153} d={160} y={-0.075} color={night ? '#595748' : '#77704f'} texture={yardTexture} walk={walk} />
     <Block at={[CHRISTIE_X, -0.059, 0]} size={[4.3, 0.035, 108]} color="#9b8b70" />
     <Block at={[5, -0.055, WOODBRIDGE_Z]} size={[66, 0.035, 3.4]} color="#9b8b70" />
     <Block at={[5, -0.057, -49]} size={[66, 0.035, 3]} color="#96866a" />

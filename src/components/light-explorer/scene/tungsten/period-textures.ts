@@ -178,6 +178,25 @@ export function plasterTexture(seed = 11): THREE.CanvasTexture {
   })
 }
 
+/** Fine surface wear for reconstructed outdoor yards and paths. */
+// shortcut: exact site paving is undocumented, replace when archaeology or period site photography resolves it.
+export function groundGrainTexture(seed = 1879): THREE.CanvasTexture {
+  return cached(`ground-${seed}`, () => {
+    const S = 256
+    const { canvas, canvasCtx: ctx } = makeCanvas(S, S)
+    const rnd = mulberry(seed)
+    ctx.fillStyle = '#c1b7a3'
+    ctx.fillRect(0, 0, S, S)
+    for (let i = 0; i < 900; i++) {
+      const shade = rnd() > 0.52 ? '255,248,229' : '56,48,38'
+      ctx.fillStyle = `rgba(${shade},${0.025 + rnd() * 0.1})`
+      const size = 0.5 + rnd() * 2
+      ctx.fillRect(rnd() * S, rnd() * S, size, size)
+    }
+    return toTexture(canvas, 32, 32)
+  })
+}
+
 // ── Brick ────────────────────────────────────────────────────
 
 /**

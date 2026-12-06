@@ -4,7 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import { BufferGeometry, CanvasTexture, DataTexture, DoubleSide, EquirectangularReflectionMapping, Float32BufferAttribute, Group, LinearFilter, MathUtils, Object3D, RepeatWrapping, SRGBColorSpace, type Color, type Texture } from 'three'
 import { Block } from '../WorkshopAvatar'
 import { FactorySign } from '../edison/FactoryProps'
-import { brickTexture, plasterTexture, steelTexture } from '../tungsten/period-textures'
+import { brickTexture, groundGrainTexture, plasterTexture, steelTexture } from '../tungsten/period-textures'
 import type { CampusPoint } from '../campus/campus-position'
 import { HidDust } from './HidDust'
 import { BUILDING_IDS, HID_BUILDINGS, HID_FOCUSES, POOL_RADIUS, hidDoor, type HidBuilding, type HidRoom } from './hid-layout'
@@ -153,6 +153,7 @@ export const HidSite = memo(function HidSite({ interior, night, reducedMotion, w
     texture.repeat.set(4, 4)
     return texture
   }, [])
+  const ground = useMemo(() => groundGrainTexture(1962), [])
   const reflections = useMemo(() => {
     const canvas = document.createElement('canvas')
     canvas.width = 256
@@ -190,7 +191,7 @@ export const HidSite = memo(function HidSite({ interior, night, reducedMotion, w
       walk({ x: event.point.x, z: event.point.z })
     }}>
       <planeGeometry args={[160, 160]} />
-      <meshStandardMaterial color="#617855" roughness={1} />
+      <meshStandardMaterial color="#617855" map={ground} bumpMap={ground} bumpScale={0.009} roughness={1} />
     </mesh>
     <mesh position-y={-0.015} rotation-x={-Math.PI / 2} receiveShadow>
       <planeGeometry args={[25.2, 23.9]} />

@@ -1,0 +1,31 @@
+# Playable-era visual detail pass
+
+This note records the visual and interaction changes made after the repository baseline was pushed as `13c7e83`. The pass targets the eight playable eras. The LED roadmap entry remains unchanged.
+
+Historical records guide the subjects and mechanisms. Particles, surface finishes, timing, and exact scene choreography are identified as simulated or interpretive where the records do not establish those details.
+
+## Shared campus effects and surfaces
+
+| Area | Files | Change |
+| --- | --- | --- |
+| Campus atmosphere | `CampusCanvas.tsx`, `HidDust.tsx` | Added camera-following, era-tinted motes across playable campus views. The motes curl slightly around the pointer and stop under reduced motion. They represent light-catching air, not lamp fill or emitted light. |
+| Period ground | `period-textures.ts`, `CampusScene.tsx`, `MenloScene.tsx`, `HidSite.tsx` | Added a deterministic, cached grain texture to reconstructed yards and paths, seeded by era/year. The exact historic paving is undocumented, so the finish remains an interpretive surface treatment. |
+
+## Era details
+
+| Era | Files | Change |
+| --- | --- | --- |
+| 1879 Menlo Park | `MenloScene.tsx` | Collecting the documented lampblack sample now triggers four brief rising soot motes at the reconstructed carbon-shed jars. The exact transfer choreography is interpretive. |
+| 1904 tungsten | `Workshop.tsx`, `DepositionCard.tsx` | The patent-based deposition exhibit warms its carbon filament, animates simulated vapor toward it, and gradually changes the filament to a tungsten appearance. The card labels the apparatus reconstruction as simulated. |
+| 1913 and 1936 gas-filled lamps | `PeriodEquipment.tsx`, `Effects.tsx` | Four simulated tracers follow the existing manifold during the gas-fill action. The Langmuir gas-mote field now uses repeatable positions, speeds, and phases; its idle rotation also stops under reduced motion. The tracers do not imply that nitrogen or argon is visible. |
+| 1938 fluorescent | `FluorescentTube.tsx` | A small simulated pulse sweeps back and forth along the discharge core in a running cutaway. It marks the normally invisible UV discharge and remains still with reduced motion. |
+| 1959 halogen | `QuartzlineTube.tsx` | The baseline cutaway shows simulated tungsten specks drifting from the hot coil toward darkening quartz. Iodine mode keeps the wall clear; the specks stop under reduced motion. |
+| 1962 HID | `HidSite.tsx`, `HidDust.tsx` | Added period-seeded ground grain to the site. The shared dust effect also honors the global reduced-motion preference. |
+| 1980 CFL | `CflLamp.tsx` | Added reconstructed starter contacts. The bimetal closes them during preheat and releases them after ignition; reduced motion shows the correct static preheat position. |
+
+## Checks and limits
+
+- `npx tsc --noEmit` passed after the changes.
+- `git diff --check` passed.
+- No tests or browser visual review were run. The new particle placements, contact alignment, and timing still need an in-scene visual review.
+- Ground grain and scene choreography are reconstructions where the records do not specify exact materials or movements.

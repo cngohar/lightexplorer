@@ -1,12 +1,41 @@
-import { useCallback, type ReactNode } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { useCallback, useMemo, useRef, type ReactNode } from 'react'
+import { Canvas, useFrame } from '@react-three/fiber'
+import { Color, Group } from 'three'
 import { DPR_BY_QUALITY, resolveInitialEffectiveQuality } from '@/lib/explorer-quality'
+import type { AppView } from '@/lib/store/types'
 import { useExplorer } from '@/lib/explorer-store'
+import { HidDust } from '../hid/HidDust'
 import { createSafePointerEvents } from '@/lib/safe-canvas-events'
 import LaboratoryRuntime, { clearBenchSelection, configureCampusCanvas } from '../LaboratoryRuntime'
 import AudioDirector from '../AudioDirector'
 
 const INITIAL_QUALITY = resolveInitialEffectiveQuality()
+
+const AIR_TINT: Record<Exclude<AppView, 'gateway'>, string> = {
+  lab: '#e7b76f',
+  tungsten: '#f2c77e',
+  langmuir: '#d6e5e9',
+  'incandescent-era': '#f2c38d',
+  fluorescent: '#d8e8c8',
+  halogen: '#fff0c8',
+  hid: '#e6d4a8',
+  cfl: '#dce8d8',
+}
+
+function EraAtmosphere({ view }: { view: Exclude<AppView, 'gateway'> }) {
+  const volume = useRef<Group>(null)
+  const color = useMemo(() => new Color(AIR_TINT[view]), [view])
+  useFrame(({ camera }) => {
+    if (!volume.current) return
+    volume.current.position.copy(camera.position)
+    volume.current.quaternion.copy(camera.quaternion)
+    volume.current.rotateY(Math.PI)
+  })
+  return <group ref={volume}>
+    {/* Interpretive light-catching air; these motes are not lamp fill or emissions. */}
+    <HidDust name={`${view} ambient motes`} length={18} radius={5.4} size={1.1} color={color} opacity={0.15} reducedMotion={false} interactive />
+  </group>
+}
 
 export default function CampusCanvas({ place, date, onRendererError, atBench, scene, children }: {
   place: string
@@ -17,6 +46,7 @@ export default function CampusCanvas({ place, date, onRendererError, atBench, sc
   children: ReactNode
 }) {
   const quality = useExplorer((s) => s.effectiveQuality)
+  const view = useExplorer((s) => s.view)
   const watchCanvas = useCallback((canvas: HTMLCanvasElement | null) => {
     if (!canvas) return
     canvas.addEventListener('webglcontextcreationerror', onRendererError)
@@ -39,6 +69,7 @@ export default function CampusCanvas({ place, date, onRendererError, atBench, sc
           aria-label={atBench ? 'Interactive 3D Free Lab at ' + place : 'Walkable 3D ' + place + ' campus'}
         >
           <LaboratoryRuntime />
+          {view !== 'gateway' && <EraAtmosphere view={view} />}
           {scene}
         </Canvas>
       </div>

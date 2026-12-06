@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'reac
 import { useFrame } from '@react-three/fiber'
 import { Group, MathUtils, RepeatWrapping, Shape } from 'three'
 import { Block } from '../WorkshopAvatar'
-import { brickTexture } from '../tungsten/period-textures'
+import { brickTexture, groundGrainTexture } from '../tungsten/period-textures'
 import { FactoryFloorboards, FactoryLighting } from './FactoryDressing'
 import { FactorySign } from './FactoryProps'
 import { BUILDING_IDS, DOOR_Z, STAIR_FOOT, STAIR_STEPS, TOP_STEP, UPPER_FLOOR, indoorPoint, yardPoint, type Building, type CampusArea, type CampusPoint } from './campus-layout'
@@ -198,6 +198,7 @@ export default function CampusScene({ scenario, area, position, night, reducedMo
   const tungsten = scenario.era === 'tungsten'
   const american = scenario.era === 'langmuir'
   const sky = american ? '#adb6b9' : industry ? '#c1ad98' : '#c4baa3'
+  const ground = useMemo(() => groundGrainTexture(scenario.year), [scenario.year])
   return (
     <>
       <color attach="background" args={[area === 'yard' ? (night ? '#3d475c' : sky) : '#312b24']} />
@@ -207,7 +208,7 @@ export default function CampusScene({ scenario, area, position, night, reducedMo
       <mesh name="Yard ground" position={[0, -0.05, 8]} rotation-x={-Math.PI / 2}
         onClick={(event) => { event.stopPropagation(); walk(yardPoint(event.point.x, event.point.z)) }}>
         <planeGeometry args={[180, 160]} />
-        <meshStandardMaterial color={american ? '#666356' : industry ? '#756358' : GROUND} />
+        <meshStandardMaterial color={american ? '#666356' : industry ? '#756358' : GROUND} map={ground} bumpMap={ground} bumpScale={0.012} roughness={0.96} />
       </mesh>
       {area === 'yard' && (
         <>

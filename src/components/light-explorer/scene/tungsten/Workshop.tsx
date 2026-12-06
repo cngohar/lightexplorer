@@ -1,5 +1,9 @@
 'use client'
 
+import { useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { Color, type Mesh } from 'three'
+import { motionPref } from '@/lib/motion-preference'
 import { Block } from '../WorkshopAvatar'
 import { FactorySign } from '../edison/FactoryProps'
 import type { Building } from '../edison/campus-layout'
@@ -16,8 +20,39 @@ import OsramSign from './workshop/OsramSign'
 import DuctileCorner from './workshop/DuctileCorner'
 import { TUNGSTEN_ROOM_OFFSET } from './tungsten-campus'
 
+const CARBON = new Color('#303030')
+const TUNGSTEN = new Color('#a4abb5')
+
 function DepositionBench({ stage }: { stage: number }) {
   const filament = useMetal(stage === 2 ? '#a4abb5' : '#303030')
+  const vapor = useRef<(Mesh | null)[]>([])
+  const elapsed = useRef(0)
+  const previousStage = useRef(stage)
+  useFrame((_, delta) => {
+    if (previousStage.current !== stage) {
+      previousStage.current = stage
+      elapsed.current = 0
+    }
+    if (stage === 2) {
+      filament.emissiveIntensity = 0
+      return
+    }
+    if (!motionPref.reduced) elapsed.current += Math.min(delta, 0.05)
+    filament.color.copy(CARBON).lerp(TUNGSTEN, stage === 1 ? Math.min(elapsed.current * 0.1, 0.65) : 0)
+    filament.emissive.set('#f58a4a')
+    filament.emissiveIntensity = motionPref.reduced ? 0.55 : stage === 0
+      ? Math.min(0.72, 0.25 + elapsed.current * 0.24)
+      : 0.69 + Math.sin(elapsed.current * 7) * 0.04
+    if (stage !== 1 || motionPref.reduced) return
+    vapor.current.forEach((particle, i) => {
+      if (!particle) return
+      const phase = (elapsed.current * 0.18 + i / 12) % 1
+      const angle = i * 2.399963 + phase * Math.PI * 2.4
+      const radius = 0.15 * (1 - phase * 0.62)
+      particle.position.set(Math.cos(angle) * radius, 1.12 + phase * 0.27, Math.sin(angle) * radius)
+      particle.scale.setScalar(phase > 0.82 ? (1 - phase) / 0.18 : 1)
+    })
+  })
   return <group name="1904 vapor deposition exhibit" position-z={2.2}>
     <Bench position={[0, 0, 0]} w={1.58} d={0.77} />
     <Block at={[0, 1.04, 0]} size={[0.72, 0.08, 0.43]} color="#645248" />
@@ -33,8 +68,8 @@ function DepositionBench({ stage }: { stage: number }) {
       radius={0.014} material={filament} />
     {stage === 1 && <>
       <pointLight position={[0, 1.32, 0.12]} intensity={1.6} distance={1} color="#ff9a54" />
-      {Array.from({ length: 12 }, (_, i) => <mesh key={i} position={[0.15 * Math.cos(i * 2.4), 1.15 + i * 0.025, 0.15 * Math.sin(i * 2.4)]}>
-        <sphereGeometry args={[0.01, 8, 6]} /><meshBasicMaterial color="#e6c987" />
+      {Array.from({ length: 12 }, (_, i) => <mesh key={i} ref={(mesh) => { vapor.current[i] = mesh }} position={[0.15 * Math.cos(i * 2.4), 1.15 + i * 0.025, 0.15 * Math.sin(i * 2.4)]}>
+        <sphereGeometry args={[0.01, 8, 6]} /><meshBasicMaterial color="#e6c987" transparent opacity={0.72} />
       </mesh>)}
     </>}
     <FactorySign name="1904 · Vapor deposition" color="#f1c984" at={[0, 1.78, 0]} size={[1.64, 0.23]} />

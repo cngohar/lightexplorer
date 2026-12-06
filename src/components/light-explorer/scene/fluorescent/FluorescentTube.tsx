@@ -3,6 +3,7 @@
 import { useRef, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { CatmullRomCurve3, DoubleSide, MathUtils, TubeGeometry, Vector3, type Mesh, type MeshStandardMaterial, type PointLight } from 'three'
+import { motionPref } from '@/lib/motion-preference'
 
 const BODY = 1.8
 const RADIUS = 0.054
@@ -56,10 +57,17 @@ export function FluorescentTube({ surface = 'coated', mounted = false, capped = 
   const wall = useRef<MeshStandardMaterial>(null)
   const light = useRef<PointLight>(null)
   const wet = useRef<Mesh>(null)
-  useFrame(() => {
+  const discharge = useRef<Mesh>(null)
+  const dischargePhase = useRef(0)
+  useFrame((_, delta) => {
     const glow = lit ? MathUtils.smoothstep(ramp?.current ?? 1, 0.42, 0.92) : 0
     if (wall.current) wall.current.emissiveIntensity = glow * 2.2
     if (light.current) light.current.intensity = glow * 6
+    if (discharge.current) {
+      if (lit && cutaway && !motionPref.reduced) dischargePhase.current = (dischargePhase.current + delta * 0.48) % 2
+      discharge.current.visible = lit && cutaway
+      discharge.current.position.x = (MathUtils.pingpong(dischargePhase.current, 1) - 0.5) * (BODY - 0.3)
+    }
     if (wet.current && coating) {
       const covered = MathUtils.smoothstep(coating.current, 0.15, 0.9)
       wet.current.scale.y = Math.max(0.001, covered)
@@ -75,6 +83,10 @@ export function FluorescentTube({ surface = 'coated', mounted = false, capped = 
       {cutaway && lit && (
         <mesh rotation-z={Math.PI / 2}><cylinderGeometry args={[0.007, 0.007, BODY - 0.25, 10]} /><meshBasicMaterial color="#ae8bff" toneMapped={false} /></mesh>
       )}
+      {/* Simulated pulse marks the normally invisible UV discharge in this cutaway. */}
+      <mesh ref={discharge} visible={false} position={[0, 0, 0]}>
+        <sphereGeometry args={[0.009, 8, 8]} /><meshBasicMaterial color="#e3bfff" toneMapped={false} />
+      </mesh>
       <mesh rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry args={[RADIUS, RADIUS, BODY, 32, 1, true, cutaway ? Math.PI / 2 : 0, cutaway ? Math.PI : Math.PI * 2]} />
         <meshStandardMaterial ref={wall} color={surface === 'clear' ? '#9bcac2' : surface === 'wet' ? '#e3e4c8' : '#f5f2e4'}

@@ -18,6 +18,7 @@ import { motionPref } from '@/lib/motion-preference'
 import { makeRadialGlowTexture, makeSoftDiscTexture } from '@/lib/scene-textures'
 
 const { damp } = MathUtils
+const fraction = (n: number) => n - Math.floor(n)
 
 import { LM_LAMP_BASE_Y, lmFilamentDeath } from './shared'
 import { COIL_R } from './Filament'
@@ -50,13 +51,13 @@ export function LmGasMotes() {
     const arr = new Float32Array(n * 3)
     const s = new Float32Array(n * 2)
     for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2
-      const rr = Math.sqrt(Math.random()) * 0.1
+      const a = fraction((i + 1) * 0.618034) * Math.PI * 2
+      const rr = Math.sqrt(fraction((i + 1) * 0.754878)) * 0.1
       arr[i * 3] = Math.cos(a) * rr
-      arr[i * 3 + 1] = 0.14 + Math.random() * 0.38
+      arr[i * 3 + 1] = 0.14 + fraction((i + 1) * 0.438579) * 0.38
       arr[i * 3 + 2] = Math.sin(a) * rr * 0.92
-      s[i * 2] = 0.4 + Math.random() * 0.8 // speed
-      s[i * 2 + 1] = Math.random() * Math.PI * 2 // phase
+      s[i * 2] = 0.4 + fraction((i + 1) * 0.569840) * 0.8 // speed
+      s[i * 2 + 1] = fraction((i + 1) * 0.842817) * Math.PI * 2 // phase
     }
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(arr, 3))
@@ -101,7 +102,7 @@ export function LmGasMotes() {
         }
         pos.needsUpdate = true
       } else {
-        ref.current.rotation.y = t * 0.08
+        ref.current.rotation.y = motionPref.reduced ? 0 : t * 0.08
       }
     }
   })
