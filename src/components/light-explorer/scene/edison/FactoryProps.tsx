@@ -23,6 +23,10 @@ const SPIRAL = new TubeGeometry(new CatmullRomCurve3(Array.from({ length: 97 }, 
   return new Vector3(0.3 * t - 0.15, Math.cos(t * Math.PI * 12) * 0.041, Math.sin(t * Math.PI * 12) * 0.041)
 })), 96, 0.009, 6, false)
 const STRAIGHT_THREAD = curve([[-0.126, 0, 0], [0, 0.006, 0], [0.126, 0, 0]], 0.008)
+const COPPER_LEAD = curve([
+  [-0.16, 0, 0.035], [-0.21, 0, 0.05], [-0.245, 0, 0.009], [-0.22, 0, -0.036], [-0.168, 0, -0.032],
+  [-0.09, 0, 0.035], [0.09, 0, 0.035], [0.168, 0, -0.032], [0.22, 0, -0.036], [0.245, 0, 0.009], [0.21, 0, 0.05], [0.16, 0, 0.035],
+], 0.012)
 const PUMP_LINE = curve([
   [3.77, 2.22, 1.27], [3.77, 2.39, 1.27], [3.96, 2.41, 1.47], [4.28, 2.26, 1.82], [4.37, 2.01, 2.05],
 ], 0.032)
@@ -107,7 +111,7 @@ function PrototypeBurner({ effect, sealed, lit, placed, ramp, oxideColor }: {
   const arc = useRef<PointLight>(null)
   const melts = effect === 'melt' || effect === 'shunt-melt'
   const failure = melts || effect === 'regulator' || effect === 'chatter' || effect === 'flake'
-  const carbon = effect === 'steady' || effect === 'soot' || effect === 'cotton'
+  const carbon = effect === 'steady' || effect === 'soot' || effect === 'cotton' || effect === 'carbon'
   useFrame(() => {
     if (!wire.current || !material.current) return
     const t = ramp?.current ?? (lit ? 1 : 0)
@@ -131,8 +135,8 @@ function PrototypeBurner({ effect, sealed, lit, placed, ramp, oxideColor }: {
   return <>
     <Stem />
     <group position-y={0.48}>
-      {[-0.125, 0.125].map((x) => <group key={x} position-x={x}><Clamp /></group>)}
-      <mesh ref={wire} geometry={effect === 'cotton' ? STRAIGHT_THREAD : SPIRAL} position-y={effect === 'soot' ? -0.042 : 0}
+      {effect !== 'cotton' && [-0.125, 0.125].map((x) => <group key={x} position-x={x}><Clamp /></group>)}
+      <mesh ref={wire} geometry={effect === 'cotton' || effect === 'carbon' ? STRAIGHT_THREAD : SPIRAL} position-y={effect === 'soot' ? -0.042 : 0}
         rotation-z={effect === 'soot' ? 0.34 : 0} scale-x={effect === 'soot' ? 0.82 : 1}>
         <meshStandardMaterial ref={material} color={carbon ? '#433229' : effect === 'flake' ? oxideColor ?? '#deceb2' : '#b8b9ba'}
           emissive={effect === 'flake' ? '#fff4db' : '#ff9d47'} emissiveIntensity={0} metalness={carbon ? 0.04 : 0.62} />
@@ -177,24 +181,58 @@ function Tongs({ motion }: { motion?: RefObject<number> }) {
   </group>
 }
 
-export function FactoryPiece({ part, slot, sealed, lit, ramp, bound = false, toolMotion, prototypeEffect, oxideColor, thinGlass }: {
+export function FactoryPiece({ part, slot, sealed, lit, ramp, bound = false, toolMotion, prototypeEffect, oxideColor, thinGlass, gatherOnly = false }: {
   part: Portable; slot?: SlotId; sealed: boolean; lit: boolean; ramp?: RefObject<number>; bound?: boolean; toolMotion?: RefObject<number>;
-  prototypeEffect?: PrototypeEffect; oxideColor?: string; thinGlass?: boolean
+  prototypeEffect?: PrototypeEffect; oxideColor?: string; thinGlass?: boolean; gatherOnly?: boolean
 }) {
   switch (part) {
     case 'tongs': return <Tongs motion={toolMotion} />
+    case 'cottonThread':
+    case 'carbonizedThread':
+    case 'straightCarbon':
+      return <group position-y={slot === 'assemblyFilament' ? 0 : 0.059}>
+        <mesh geometry={STRAIGHT_THREAD}><meshStandardMaterial color={part === 'cottonThread' ? '#ded4be' : '#3a2920'} /></mesh>
+        {part !== 'cottonThread' && [-0.125, 0.125].map((x) => <Block key={x} at={[x, 0, 0.11]} size={[0.015, 0.015, 0.23]} color="#c2c4c4" />)}
+      </group>
     case 'platinumSpiral':
     case 'platinumIridium':
     case 'tarLampblack':
-    case 'cottonThread':
-      return <mesh position-y={0.059} geometry={part === 'cottonThread' ? STRAIGHT_THREAD : SPIRAL}>
-        <meshStandardMaterial color={part === 'tarLampblack' || part === 'cottonThread' ? '#3a2920' : '#c2c4c4'} />
+      return <mesh position-y={0.059} geometry={SPIRAL}>
+        <meshStandardMaterial color={part === 'tarLampblack' ? '#3a2920' : '#c2c4c4'} />
       </mesh>
+    case 'platinumWire':
+    case 'platinumIridiumWire':
+      return <Block at={[0, 0.01, 0]} size={[0.4, 0.018, 0.018]} color={part === 'platinumWire' ? '#d3d1c9' : '#b9c3cb'} />
+    case 'copperWire':
+      return <group rotation-x={-Math.PI / 2} position-y={0.04}>
+        {[0.08, 0.102, 0.124, 0.146].map((radius) => <mesh key={radius}>
+          <torusGeometry args={[radius, 0.009, 6, 24]} />
+          <meshStandardMaterial color="#ba6d43" metalness={0.52} roughness={0.4} />
+        </mesh>)}
+      </group>
+    case 'shuntParts':
+      return <><Block at={[-0.055, 0.02, -0.065]} size={[0.2, 0.035, 0.058]} color="#a77b45" />
+        <Block at={[-0.05, 0.015, 0.08]} size={[0.23, 0.016, 0.016]} color="#d3d1c9" />
+        <Block at={[0.13, 0.029, -0.022]} size={[0.056, 0.058, 0.068]} color="#777067" /></>
+    case 'cottonSpool':
+      return <group rotation-x={Math.PI / 2} position-y={0.07}>
+        <mesh><cylinderGeometry args={[0.061, 0.061, 0.16, 14]} /><meshStandardMaterial color="#e0d0ad" /></mesh>
+        {[-0.083, 0.083].map((y) => <mesh key={y} position-y={y}>
+          <cylinderGeometry args={[0.07, 0.07, 0.015, 14]} /><meshStandardMaterial color="#765438" />
+        </mesh>)}
+      </group>
+    case 'carbonStock':
+      return <><Block at={[0, 0.035, 0]} size={[0.16, 0.06, 0.09]} color="#332a23" />
+        {[-0.105, 0.105].map((x) => <Block key={x} at={[x, 0.014, 0]} size={[0.014, 0.014, 0.22]} color="#c2c4c4" />)}</>
+    case 'tarLampblackStock':
+      return <mesh position-y={0.035}><cylinderGeometry args={[0.095, 0.077, 0.062, 14]} /><meshStandardMaterial color="#3b3025" /></mesh>
     case 'regulator':
       return <><Block at={[0, 0.021, 0]} size={[0.23, 0.042, 0.073]} color="#a77b45" />
         <Block at={[0.086, 0.053, 0]} size={[0.06, 0.052, 0.08]} color="#55473b" /></>
     case 'oxidePaste':
       return <mesh position-y={0.055}><cylinderGeometry args={[0.078, 0.062, 0.091, 10]} /><meshStandardMaterial color={oxideColor ?? '#ded0b4'} /></mesh>
+    case 'oxideStock':
+      return <Block at={[0, 0.03, 0]} size={[0.19, 0.058, 0.115]} color={oxideColor ?? '#ded0b4'} />
     case 'prototype':
       return <PrototypeBurner effect={prototypeEffect} sealed={sealed} lit={lit && (slot === 'testHolder' || slot === 'carbonOven')} ramp={ramp} oxideColor={oxideColor}
         placed={slot === 'pumpCradle' || slot === 'testHolder' || slot === 'carbonOven'} />
@@ -220,7 +258,7 @@ export function FactoryPiece({ part, slot, sealed, lit, ramp, bound = false, too
     case 'gather':
       return (
         <>
-          <Block at={[0, 0.07, -0.16]} size={[0.043, 0.043, 0.49]} color="#776f61" />
+          {!gatherOnly && <Block at={[0, 0.07, -0.16]} size={[0.043, 0.043, 0.49]} color="#776f61" />}
           <mesh position={[0, 0.075, 0.102]}>
             <sphereGeometry args={[0.087, 12, 8]} />
             <meshStandardMaterial color="#ffb25b" emissive="#ff8a2a" emissiveIntensity={1.25} />
@@ -234,8 +272,7 @@ export function FactoryPiece({ part, slot, sealed, lit, ramp, bound = false, too
     case 'copperA':
     case 'copperB':
       return (
-        <mesh position={[0, 0.045, 0.01]} rotation-x={-Math.PI / 2}>
-          <torusGeometry args={[0.111, 0.026, 7, 24, Math.PI * 1.72]} />
+        <mesh position-y={0.035} geometry={COPPER_LEAD}>
           <meshStandardMaterial color="#ca7843" metalness={0.48} roughness={0.36} />
         </mesh>
       )

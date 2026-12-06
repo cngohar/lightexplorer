@@ -2,7 +2,7 @@
 
 /**
  * Achievements — the laboratory cabinet's "career" layer: a small set of
- * discoveries across the three eras (first light, the brittle sample,
+ * discoveries across the timeline (first light, the brittle sample,
  * the 1913 recipe…) plus a few timeline-spanning charms.
  *
  * Same architecture decision as sinter-records / filament-trials: the
@@ -15,7 +15,7 @@
 
 import { useSyncExternalStore } from 'react'
 
-export type AchievementEra = '1879' | '1904' | '1913' | '1936' | '1938' | '1959' | 'timeline'
+export type AchievementEra = '1879' | '1904' | '1913' | '1936' | '1938' | '1959' | '1962' | '1980' | 'timeline'
 
 export interface Achievement {
   id: string
@@ -201,6 +201,34 @@ export const ACHIEVEMENTS: Achievement[] = [
     detail: 'You followed the Quartzline tour to its last stop.',
     hint: 'Take the guided tour in the 1959 Free Lab.',
   },
+  {
+    id: 'shift-1962',
+    era: '1962',
+    title: 'Built for the arc',
+    detail: 'You assembled and lit a Multi-Vapor or Lucalox lamp at Nela Park.',
+    hint: 'Finish a guided arc-lamp build at the engineering shop.',
+  },
+  {
+    id: 'tour-1962',
+    era: '1962',
+    title: 'From Multi-Vapor to Lucalox',
+    detail: 'You followed the Nela Park tour to its last stop.',
+    hint: 'Take the guided tour through the HID campus.',
+  },
+  {
+    id: 'shift-1980',
+    era: '1980',
+    title: 'The SL-18 on test',
+    detail: 'You assembled and tested the Philips SL-18 at Terneuzen.',
+    hint: 'Finish the guided SL-18 build at Terneuzen.',
+  },
+  {
+    id: 'tour-1980',
+    era: '1980',
+    title: 'The compact fluorescent era',
+    detail: 'You followed the Terneuzen tour to its last stop.',
+    hint: 'Take the guided tour through the SL-18 works.',
+  },
   // ── Across the timeline ──────────────────────────────────────
   {
     id: 'traveled-light',
@@ -232,6 +260,8 @@ const ERA_LABEL: Record<AchievementEra, string> = {
   '1936': 'Lamp Engineering Works · 1936',
   '1938': 'Nela Park · 1938',
   '1959': 'Nela Park · 1959',
+  '1962': 'Nela Park · 1962',
+  '1980': 'Terneuzen · 1980',
   timeline: 'Across the timeline',
 }
 
@@ -253,6 +283,7 @@ const VISIT_FOR_VIEW: Record<string, string> = {
   fluorescent: 'visit-1938',
   halogen: 'visit-1959',
   hid: 'visit-1962',
+  cfl: 'visit-1980',
 }
 const VISIT_IDS = Object.values(VISIT_FOR_VIEW)
 const UNLOCK_IDS = [...ACHIEVEMENTS.map(({ id }) => id), ...VISIT_IDS]

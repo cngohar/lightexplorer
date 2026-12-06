@@ -1,12 +1,13 @@
 'use client'
 
-import { useState, type ReactNode, type RefObject } from 'react'
+import { useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { getSources } from '@/data/sources'
+import { loadMenloRuns, MENLO_RUN_LABELS, menloRunTitle } from '@/lib/menlo-progress'
 import { useExplorer } from '@/lib/explorer-store'
 import type { CampusPoint } from '../edison/campus-layout'
-import type { CampusScenario } from '../edison/campus-scenarios'
 import { BUILDING_KEYS, CHRISTIE_X, INSPECT, INSPECT_NAMES, ROOM_NAMES, SITE, START, STAIRS, WOODBRIDGE_Z, doorPoint, workStand, type MenloFocus, type MenloRoom } from './menlo-layout'
-import { EVIDENCE, SOURCES } from './menlo-evidence'
+import { EVIDENCE, LAMP_RECORDS, menloRegisterSearch, SOURCES } from './menlo-evidence'
 
 export const CONTROL = 'inline-flex min-h-10 items-center rounded-md border border-[#cfbc98] bg-[#fffaf0] px-3 text-xs font-semibold text-[#503821] hover:bg-[#f3e6ca] focus-visible:outline-2 focus-visible:outline-[#3f6e8c] disabled:opacity-50'
 
@@ -71,31 +72,85 @@ export function MenloDialog({ kind, open, onOpenChange, restoreFocus, children }
   return <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent onCloseAutoFocus={restoreFocus} className="max-h-[88dvh] max-w-2xl overflow-y-auto border-[#cfbc98] bg-[#fffaf0] text-[#453321]">
       <DialogHeader>
-        <DialogTitle>{kind === 'map' ? 'Menlo Park campus map' : 'Menlo Park campus records'}</DialogTitle>
-        <DialogDescription className="text-[#725b41]">{kind === 'map' ? 'Choose a destination to walk there.' : 'Evidence and reconstruction notes for December 1879.'}</DialogDescription>
+        <DialogTitle>{kind === 'map' ? 'Menlo Park campus map' : '1879 lamp-work register'}</DialogTitle>
+        <DialogDescription className="text-[#725b41]">{kind === 'map' ? 'Choose a destination to walk there.' : 'Source-linked register for Edison electric-light work in 1879, with reconstruction notes.'}</DialogDescription>
       </DialogHeader>
       {children}
     </DialogContent>
   </Dialog>
 }
 
-export function MenloRecords({ room, scenario }: { room: MenloRoom; scenario: CampusScenario }) {
+function SourceLinks({ ids }: { ids: readonly string[] }) {
+  return <div className="flex flex-wrap gap-x-3 gap-y-1">{getSources([...ids]).map((source) => (
+    <a className="text-xs text-[#345e70] underline" key={source.id} href={source.url} target="_blank" rel="noreferrer">{source.title}</a>
+  ))}</div>
+}
+
+function BuildingNotes({ room, expanded = false }: { room: MenloRoom; expanded?: boolean }) {
+  return <details open={expanded || undefined} className="rounded-lg border border-[#e1d1af] bg-[#faf1dc] p-3">
+    <summary className="cursor-pointer font-semibold">{ROOM_NAMES[room]}</summary>
+    <ul className="mt-2 space-y-2.5 text-sm">
+      {EVIDENCE[room].map(([type, confidence, claim, ...refs]) => <li key={type}>
+        <strong>{type} · {confidence}</strong>
+        <p>{claim}</p>
+        <div className="flex flex-wrap gap-x-3">
+          {refs.map((ref) => <a className="text-xs text-[#345e70] underline" key={ref} href={SOURCES[ref][2]} target="_blank" rel="noreferrer">{SOURCES[ref][0]} ({SOURCES[ref][1]})</a>)}
+        </div>
+      </li>)}
+    </ul>
+  </details>
+}
+
+export function MenloRecords({ room }: { room: MenloRoom }) {
+  const [query, setQuery] = useState('')
+  const [runs] = useState(loadMenloRuns)
+  const history = useRef<HTMLHeadingElement>(null)
+  const matches = menloRegisterSearch(query)
+  const sourceTitles = (ids: readonly string[]) => getSources([...ids]).map((source) => source.title).join(' ')
+  const historical = LAMP_RECORDS.filter(({ date, specimen, result, status, refs }) => matches(`${date} ${specimen} ${result} ${status} ${sourceTitles(refs)}`))
+  const visitorRuns = runs.filter((run) => matches(`${run.recordedAt} ${new Date(run.recordedAt).toLocaleString()} ${menloRunTitle(run)} ${run.detail} ${run.historical ?? ''} ${MENLO_RUN_LABELS[run.outcome]} ${sourceTitles(run.sourceIds)}`))
+  const showLocalNotes = room !== 'yard'
   return <div className="space-y-3">
-    <p className="text-sm">The campus represents the 31 December demonstration. Documented claims have dated support. Approximate claims use nearby-period views or later maps. Interpretive claims describe reconstructed details.</p>
-    {Object.entries(EVIDENCE).map(([id, claims]) => <details key={id} open={id === room || undefined} className="rounded-lg border border-[#e1d1af] bg-[#faf1dc] p-3">
-      <summary className="cursor-pointer font-semibold">{ROOM_NAMES[id as MenloRoom]}</summary>
-      <ul className="mt-2 space-y-2.5 text-sm">
-        {claims.map(([type, confidence, claim, ...refs]) => <li key={type}>
-          <strong>{type} · {confidence}</strong>
-          <p>{claim}</p>
-          <div className="flex flex-wrap gap-x-3">
-            {refs.map((ref) => <a className="text-xs text-[#345e70] underline" key={ref} href={SOURCES[ref][2]} target="_blank" rel="noreferrer">{SOURCES[ref][0]} ({SOURCES[ref][1]})</a>)}
-          </div>
+    <p className="text-sm">A modern index of Edison’s 1879 lighting work. Staff kept experiment notebooks around the laboratory and used the upstairs library for books and journals.</p>
+    <div className="flex flex-wrap items-end gap-2">
+      <label className="grid min-w-0 flex-1 gap-1 text-sm font-semibold">Search the 1879 lamp-work register
+        <input className="min-h-10 rounded-md border border-[#cfbc98] bg-white px-3 font-normal" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Date, material, result, source…" />
+      </label>
+      <button type="button" className={CONTROL} onClick={() => history.current?.focus()}>View your attempts</button>
+    </div>
+    {!query.trim() && showLocalNotes && <BuildingNotes room={room} expanded={room !== 'office' && room !== 'library'} />}
+    {!query.trim() && room === 'library' && <section className="rounded-lg border border-[#e1d1af] bg-[#faf1dc] p-3">
+      <h3 className="font-semibold">Selected lighting references</h3>
+      <SourceLinks ids={['rutgers-carbon-filament', 'rutgers-batchelor-1831', 'rutgers-december-orders', 'si-nmah-995925']} />
+    </section>}
+    <section aria-label="Historical lamp-work records" className="rounded-lg border border-[#e1d1af] bg-[#faf1dc] p-3">
+      <h3 className="font-semibold">Historical records</h3>
+      <ul className="mt-2 space-y-3 text-sm">
+        {historical.map((record) => <li key={`${record.date}-${record.specimen}`}>
+          <strong>{record.date} · {record.specimen}</strong><p>{record.result}</p><p className="text-xs text-[#725b41]">{record.status}</p>
+          <SourceLinks ids={record.refs} />
         </li>)}
+        {!historical.length && <li className="text-sm">No historical entries match this search.</li>}
       </ul>
-    </details>)}
-    <p className="text-sm">{scenario.result}</p>
-    <a className="text-sm text-[#345e70] underline" href={scenario.artifact} target="_blank" rel="noreferrer">See the December demonstration lamp</a>
+    </section>
+    <section aria-label="Player experiment history" className="rounded-lg border border-[#e1d1af] bg-[#faf1dc] p-3">
+      <h3 ref={history} tabIndex={-1} className="font-semibold">Your experiment history</h3>
+      <p className="text-xs text-[#725b41]">The register uses browser storage for up to 100 recent attempts.</p>
+      <ul className="mt-2 space-y-3 text-sm">
+        {visitorRuns.map((run, index) => <li key={`${run.recordedAt}-${index}`}>
+          <strong>{menloRunTitle(run)}</strong>
+          <p className="text-xs text-[#725b41]">{new Date(run.recordedAt).toLocaleString()} · {MENLO_RUN_LABELS[run.outcome]}</p>
+          <p>{run.detail}</p>
+          {run.historical && <p className="mt-1"><strong>Historical</strong> · {run.historical}</p>}
+          <SourceLinks ids={run.sourceIds} />
+        </li>)}
+        {!visitorRuns.length && <li className="text-sm">No saved experiment attempts match this search.</li>}
+      </ul>
+    </section>
+    {!query.trim() && <section className="space-y-2" aria-label="Building and room notes">
+      <h3 className="font-semibold">Building and room notes</h3>
+      {(Object.keys(EVIDENCE) as MenloRoom[]).filter((id) => !showLocalNotes || id !== room).map((id) => <BuildingNotes key={id} room={id} />)}
+    </section>}
   </div>
 }
 
@@ -112,7 +167,7 @@ export function StationActions({ focus, onWalk, openRecords, trialsButton, trial
   const office = focus === 'office' || focus === 'library'
   return <nav aria-label={INSPECT_NAMES[focus]} className="absolute inset-x-0 bottom-3 z-40 flex flex-wrap justify-center gap-2 px-3">
     <button className={CONTROL} type="button" onClick={onWalk}>Walk campus</button>
-    {(shed || office || focus === 'generator') && <button className={CONTROL} type="button" onClick={openRecords}>{office ? 'Campus records' : 'Display notes'}</button>}
+    {(shed || office || focus === 'generator') && <button className={CONTROL} type="button" onClick={openRecords}>{office ? '1879 lamp-work register' : 'Display notes'}</button>}
     {office && <>
       <button className={CONTROL} type="button" aria-pressed={activeTool === 'history'} onClick={() => st.setActiveTool(activeTool === 'history' ? 'none' : 'history')}>History</button>
       <button className={CONTROL} type="button" onClick={() => st.setPanel('notebook')}>Notebook & report</button>

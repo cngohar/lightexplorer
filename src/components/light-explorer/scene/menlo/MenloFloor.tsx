@@ -24,7 +24,7 @@ import { getComponentWorldPos } from '../lamp/EdisonLamp'
 import { Block } from '../WorkshopAvatar'
 import { SprengelTubes } from '../BenchEquipment'
 import MenloScene from './MenloScene'
-import { CARBON_TEST_DEFLECTION, DECEMBER_SPRENGEL, DECEMBER_THIN_GLASS, type MuffleWeight } from './menlo-campaign'
+import { CARBON_TEST_DEFLECTION, type MuffleWeight } from './menlo-campaign'
 import { TEST_BENCH, VACUUM_BENCH, TOUR_ROOMS, menloFrame } from './menlo-camera'
 import { GENERATOR, UPPER, WORKSTATIONS, floorHeight, menloWorkSpot, placeAt, routeMenlo, segmentWalk, stationOrigin, stationRoom, stepOnCampus, type MenloFocus, type MenloRoom } from './menlo-layout'
 import type { MenloProp } from './menlo-evidence'
@@ -200,9 +200,10 @@ export default function MenloFloor({ job, scenario, prototypeEffect, rapidBake, 
     resetCamera.current = false
   }, -2)
 
-  const thinGlass = december && Boolean(shift.completed?.includes(DECEMBER_THIN_GLASS))
-  const visuals = { bound: shift.inventory.cord === 'testCord', showProcess: !(december && (animation?.effect === 'pump' || animation?.effect === 'mercury')), renderPiece: (props: PieceProps) =>
-    <FactoryPiece {...props} prototypeEffect={prototypeEffect} oxideColor={oxideColor} thinGlass={thinGlass} /> }
+  const preparation = animation && scenario.orders[animation.index]?.phase === 'Prepare stock' && animation.effect !== 'blow'
+  const showProcess = !preparation && animation?.slot !== 'paperJig' && !(december && (animation?.effect === 'pump' || animation?.effect === 'mercury'))
+  const visuals = { bound: shift.inventory.cord === 'testCord', showProcess, renderPiece: (props: PieceProps) =>
+    <FactoryPiece {...props} prototypeEffect={prototypeEffect} oxideColor={oxideColor} gatherOnly /> }
   const demoSlot = demo?.action.slot
   const demoHere = demoSlot && stationRoom(SLOTS[demoSlot].station) === visibleRoom
   const atExhaust = shift.inventory.lamp === 'pumpCradle' || shift.inventory.prototype === 'pumpCradle'
@@ -220,7 +221,7 @@ export default function MenloFloor({ job, scenario, prototypeEffect, rapidBake, 
   const lampSlot = shift.inventory.lamp
   const showLamp = focus === 'test' || tour >= 0 || (!prototypeEffect && done) || ((!job.guided || !prototypeEffect) && lampSlot !== 'testHolder' && lampSlot !== 'contactRest' &&
     !(animation?.part === 'lamp' && SLOTS[animation.slot].station === 'test') && !(demoHere && demoSlot === 'testSwitch'))
-  const carbonTest = job.guided && prototypeEffect === 'steady' && (done || animation?.effect === 'light')
+  const carbonTest = job.guided && prototypeEffect === 'carbon' && (done || animation?.effect === 'light')
 
   return (
     <>
@@ -230,22 +231,27 @@ export default function MenloFloor({ job, scenario, prototypeEffect, rapidBake, 
             {id !== 'test' && <FactoryBench station={id} layout={stations[id]} lit={done}
               effect={id === station ? animation?.effect : undefined} fraction={fraction} onVisit={() => onBench(id)}
               apparatus={id === 'vacuum' && !jobVacuum ? <></> : undefined} />}
+            {id === 'glass' && <group position={SLOTS.blower.point} name="Glassblower's tools">
+              {animation?.effect !== 'blow' && <Block at={[0, 0.07, -0.36]} size={[0.043, 0.043, 0.7]} color="#776f61" />}
+              <group position={[-0.5, -0.068, 0.45]}>
+                {[0, 0.05, 0.1].map((y) => <Block key={y} at={[0, y, 0]} size={[0.26, 0.038, 0.29]} color={y === 0.05 ? '#3d2c23' : '#8b6848'} />)}
+                <Block at={[0, 0.055, -0.17]} size={[0.041, 0.041, 0.12]} color="#816a4c" />
+              </group>
+            </group>}
             <StationWork station={id} job={job} work={work} visuals={visuals} walker={walker} origin={stationOrigin(id)} spotFor={menloWorkSpot}
               reducedMotion={reducedMotion} onBench={onBench} onTongs={onTongs}
-              hidePart={(part, slot) => (part === 'stem' && slot === 'stemJig' && december && animation?.index === DECEMBER_THIN_GLASS) ||
-                (part === 'prototype' && slot === 'testHolder' && (focus === 'test' || tour >= 0)) ||
+              hidePart={(part, slot) => (part === 'prototype' && slot === 'testHolder' && (focus === 'test' || tour >= 0)) ||
                 (part === 'lamp' && ((slot === 'contactRest' && focus === 'test') ||
                 (slot === 'testHolder' && (done || focus === 'test' || Boolean(demoHere && demoSlot === 'testSwitch' && samplePart)))))}
               sample={samplePiece && demoSlot && SLOTS[demoSlot].station === id ? samplePiece : undefined} />
             {id === 'vacuum' && ((atExhaust && !sealed) || activeDemo?.action.effect === 'pump') && <PumpLine />}
             {id === 'vacuum' && december && jobVacuum && <group position={[stations.vacuum.x + 0.17, 0, stations.vacuum.z]}>
-              <SprengelTubes guided={animation?.index === DECEMBER_SPRENGEL ? fraction : undefined} />
+              <SprengelTubes guided={animation?.effect === 'mercury' ? fraction : undefined} />
             </group>}
             {id === 'filament' && rapidBake && job.guided && animation?.effect === 'bake' && <CarbonBakeSmoke fraction={fraction} reducedMotion={reducedMotion} />}
             {id === 'filament' && december && shift.inventory.paperLoop === 'carbonOven' && <group name="Weighted muffle" position={SLOTS.carbonOven.point}>
               <Block at={[0.29, 0.02, 0]} size={[0.23, 0.045, 0.19]} color="#4f4339" />
-              <Block at={[0.29, 0.055, 0]} size={[0.19, 0.016, 0.14]} color="#cfb18b" />
-              <Block at={[0.29, 0.078, 0]} size={[0.19, 0.016, 0.14]} color="#b69770" />
+              <Block at={[0.29, 0.055, 0]} size={[0.19, 0.026, 0.14]} color="#cfb18b" />
               {Boolean(weight) && <mesh position={[0.29, 0.115, 0]}>
                 <cylinderGeometry args={[0.041 + (weight ?? 0) / 9500, 0.048 + (weight ?? 0) / 9500, 0.06, 12]} /><meshStandardMaterial color="#524c44" />
               </mesh>}

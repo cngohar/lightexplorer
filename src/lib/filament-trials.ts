@@ -1,6 +1,7 @@
 'use client'
 
-import { NOVEMBER_NO40_OHMS, OCTOBER_NO17_OHMS, type TrialProfile } from '@/data/trial-candidates'
+import { NOVEMBER_NO40_OHMS, OCTOBER_NO17_OHMS, TRIAL_CANDIDATES, type TrialProfile } from '@/data/trial-candidates'
+import { saveMenloRun } from './menlo-progress'
 
 /**
  * Filament Trials records — the small "laboratory notebook" behind the
@@ -138,6 +139,12 @@ export function recordTrialsRun(opts: {
     if (opts.burnedOut) r.burnouts += 1
   }
   saveTrialsRecord(r)
+  const candidate = TRIAL_CANDIDATES.find(({ id }) => id === opts.materialId)
+  if (candidate?.year.includes('1879')) {
+    const setup = voltage === null ? 'Screened before electrical test' : `${voltage} V · ${formatBurnHours(hours)}`
+    saveMenloRun({ chapterId: null, specimen: candidate.name, outcome: failureReason ? 'failed' : 'completed',
+      detail: [setup, opts.grade, failureReason].filter(Boolean).join(' · '), sourceIds: candidate.sourceRefs })
+  }
   return { record: r, isBest }
 }
 

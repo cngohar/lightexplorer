@@ -7,7 +7,7 @@ import { leAudio } from '@/lib/explorer-audio'
 import { branchCircuit, MENLO_SUPPLY, MENLO_LAMP_OHMS } from '@/lib/menlo-circuit'
 import { menloNeedsVacuum } from '@/lib/explorer-physics'
 import { useExplorer } from '@/lib/explorer-store'
-import { menloChapterUnlocked } from '@/lib/menlo-progress'
+import { menloChapterUnlocked, saveMenloRun, type MenloRunOutcome } from '@/lib/menlo-progress'
 import { SEPTEMBER_OXIDES, type TrialCandidate } from '@/data/trial-candidates'
 import BuildPanel from '../../ui/BuildPanel'
 import EdisonTourCard from '../../ui/EdisonTourCard'
@@ -33,7 +33,7 @@ import { MenloDialog, MenloMap, MenloRecords, StationActions } from './MenloHud'
 import { INSPECT, INSPECT_NAMES, ROOM_NAMES, START, canWalkMenlo, menloWorkSpot, placeAt, stationRoom, workStand, type MenloFocus, type MenloRoom } from './menlo-layout'
 import { MENLO_SCENARIO } from './menlo-scenario'
 import { MenloCampaign, MenloChapterHud, MuffleCharge, OxideCharge, ThermalShunt } from './MenloCampaign'
-import { DECEMBER_BAKE, SHUNT_RESULT, menloMission, menloScenario, muffleOutcome, nextMenloChapter, type CarbonMethod, type MuffleWeight } from './menlo-campaign'
+import { CARBON_TEST_DEFLECTION, SHUNT_RESULT, menloMission, menloScenario, muffleOutcome, nextMenloChapter, type CarbonMethod, type MuffleWeight } from './menlo-campaign'
 
 const INSPECTIONS = Object.keys(INSPECT) as MenloFocus[]
 const UPSTAIRS_BENCHES = [
@@ -137,10 +137,15 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
   const walking = useCampusControls<MenloTarget>(START, canWalkTo, startWalk)
   const { controls, walkTo, stopWalking, setMessage } = walking
   const oxide = SEPTEMBER_OXIDES[oxideIndex]
-  const selectedMission = menloMission(chapterId, carbonMethod)
+  const selectedMission = menloMission(chapterId, carbonMethod, chapterId === 3 ? oxide.name : undefined)
   const chapter = chapterId === 2 && shuntResult ? { ...selectedMission, effect: shuntResult, result: `Simulated · ${SHUNT_RESULT[shuntResult]}` }
     : chapterId === 3 ? { ...selectedMission, result: `${oxide.name}. ${selectedMission.result}` } : selectedMission
   const scenario = menloScenario(chapter, chapterId === 3 ? oxide.name : undefined)
+  const specimen = chapterId === 4 ? carbonMethod === 'paper-core' || carbonMethod === 'clay' ? 'Tar and lampblack spiral' : 'Straight carbon'
+    : chapterId === 6 ? 'December 31 · Bristol-board horseshoe' : chapter.title
+  const recordAttempt = (outcome: MenloRunOutcome, detail: string, sourceIds: string[], historical?: string) => {
+    saveMenloRun({ chapterId, specimen, outcome, detail, sourceIds, historical })
+  }
   const job = useCampusJob({
     scenario, ...walking, spotFor: menloWorkSpot, workplace: placeAt, open: chapterId > 1,
     isAvailable: (action) => {
@@ -152,33 +157,39 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
         setShuntTask(action)
         return false
       }
-      if (chapterId === 6 && action.index === DECEMBER_BAKE) {
+      if (chapterId === 6 && action.effect === 'bake') {
         const outcome = muffleOutcome(weight)
         if (outcome === 'empty') { setMessage('Choose a muffle weight before heating.'); return false }
         if (outcome === 'warped') {
           setWarped(true)
           leAudio.burnout()
+          recordAttempt('failed', 'The unweighted muffle warped the paper horseshoe.', ['rutgers-december-muffle'])
           return false
         }
       }
       if (progress.unforgiving && handlesGlass(action) && performance.now() - glassHandledAt.current < 1250) {
         const glasshouse = action.slot === 'stemJig' || action.slot === 'blower'
-        setBrittleFailure(glasshouse ? {
-          description: 'Simulated · The glass cracked at the Glass House bench. October Nos. 12–13 were recorded as “Busted by Bohm.”', source: 'rutgers-october-glass',
-        } : {
-          description: 'Simulated · The glass broke during handling. Batchelor marked December No. 145 “Busted in putting in.”', source: 'rutgers-december-muffle',
-        })
+        const description = glasshouse ? 'The glass cracked at the Glass House bench.' : 'The glass broke during assembly or sealing.'
+        const source = chapterId === 6 ? 'rutgers-december-resistance' : 'rutgers-october-glass'
+        setBrittleFailure({ description: `Simulated · ${description}`, source })
+        if (chapterId >= 4) recordAttempt('failed', description, [source])
         return false
       }
       return true
     },
     onActionCompleted: (action) => {
       if (handlesGlass(action) || action.effect === 'pump' || action.effect === 'dry' || action.effect === 'blow' || action.effect === 'mercury') glassHandledAt.current = performance.now()
-      if (chapterId === 6 && action.index === DECEMBER_BAKE) setWarped(false)
+      if (chapterId === 6 && action.effect === 'bake') setWarped(false)
     },
     onCompleted: () => {
-      if (chapterId === 4 && carbonMethod !== 'staged') return
+      if (chapterId === 4 && carbonMethod !== 'staged') {
+        recordAttempt('failed', `Replayed the carbon bake with ${carbonMethod === 'rapid' ? 'rapid heating' : carbonMethod === 'paper-core' ? 'a paper core' : 'clay insulation'}.`, ['rutgers-batchelor-1830'], selectedMission.result)
+        return
+      }
       if (chapterId === 5) { useExplorer.getState().prepareOctoberTest(); return }
+      if (chapterId === 4) recordAttempt('completed', 'Completed the staged bake and straight-carbon replay.', ['rutgers-batchelor-1830-results'],
+        `The straight-carbon specimen gave a ${CARBON_TEST_DEFLECTION}° galvanometer deflection on nine cells.`)
+      if (chapterId === 6) recordAttempt('completed', `The sealed lamp lit at the test bench. Muffle weight used in this build was ${weight} grains Troy.`, ['rutgers-december-orders', 'rutgers-december-muffle', 'si-nmah-995925'])
       completeChapter(chapterId)
       if (chapterId === 6) {
         useExplorer.getState().completeMenloLamp()
@@ -455,7 +466,7 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
         {mapPosition && <MenloMap room={room} position={mapPosition} navigate={walkTo} focus={visit} onClose={() => showMap(false)} />}
       </MenloDialog>
       <MenloDialog kind="records" open={records} onOpenChange={showRecords} restoreFocus={restoreModalFocus}>
-        <MenloRecords room={room} scenario={MENLO_SCENARIO} />
+        {records && <MenloRecords room={room} />}
       </MenloDialog>
       {campaignOpen && <MenloCampaign open={campaignOpen} onOpenChange={showCampaign} progress={progress} current={chapterId} currentMethod={carbonMethod}
         canResume={attempted && (!job.done || octoberPending)} onStart={startChapter} restoreFocus={restoreModalFocus} update={(patch) => {
@@ -491,6 +502,7 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
           <MissionTracker available={!job.guided && !build} />
           {focus === 'test' && job.guided && chapterId === 5 && nextChapterButton}
           {focus === 'test' && !build && <>
+            <button type="button" className={STATUS_BUTTON} onClick={() => useExplorer.getState().setPanel('notebook')}>Notebook &amp; report</button>
             <button type="button" className={STATUS_BUTTON} aria-pressed={pins} onClick={() => {
               if (!pins) useExplorer.getState().setActiveTool('none')
               setPins(!pins)
@@ -515,14 +527,10 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
         </CampusHeader>
         {!focus && (job.guided && (chapterId > 1 || job.done || brittleFailure)
           ? <MenloChapterHud chapter={chapter} job={job} brittleFailure={brittleFailure} testing={octoberPending}
-            setup={chapterId === 3 ? <OxideCharge index={oxideIndex} change={setOxideIndex} disabled={job.disabled || !job.shift.inventory.oxidePaste}
-            /> : chapterId === 6 && (job.available.some((task) => task.index === DECEMBER_BAKE) || job.animation?.index === DECEMBER_BAKE) ?
+            setup={chapterId === 3 ? <OxideCharge index={oxideIndex} change={setOxideIndex} disabled={job.disabled || !job.shift.inventory.oxideStock}
+            /> : chapterId === 6 && (job.available.some((task) => task.effect === 'bake') || job.animation?.effect === 'bake') ?
               <MuffleCharge weight={weight} change={setWeight} warped={warped} disabled={job.disabled} /> : undefined}
-            carbonMethod={carbonMethod} onBakeMethod={chapterId === 4 && job.shift.index === 1 && !job.carried ? (method) => {
-              if (controls.current.busy) return
-              stopWalking()
-              setCarbonMethod(method)
-            } : undefined} onRetry={() => startChapter(chapterId, carbonMethod, true)} completion={chapterActions}>
+            carbonMethod={carbonMethod} onRetry={() => startChapter(chapterId, carbonMethod, true)} completion={chapterActions}>
             <MenloInspectionButtons room={room} onVisit={visit} />
           </MenloChapterHud>
           : <CampusJobHud scenario={scenario} job={job} area={area} workLocation={(id) => ROOM_NAMES[stationRoom(id)]}

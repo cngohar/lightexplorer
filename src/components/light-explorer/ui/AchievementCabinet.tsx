@@ -45,7 +45,7 @@ import { CardHeader, CardProse, FillMeter, MeterRow, PeriodCard } from './card-k
 
 // ── The cabinet card ─────────────────────────────────────────
 
-const ERA_ORDER: AchievementEra[] = ['1879', '1904', '1913', '1936', '1938', '1959', 'timeline']
+const ERA_ORDER: AchievementEra[] = ['1879', '1904', '1913', '1936', '1938', '1959', '1962', '1980', 'timeline']
 
 /** Per-achievement icon — shown lit once unlocked, as a dim silhouette
  *  while locked (the row keeps its title, never its how-to). */
@@ -74,6 +74,10 @@ const ACH_ICON: Record<string, typeof Lightbulb> = {
   'shift-1959': Lightbulb,
   'comparison-1959': Timer,
   'tour-1959': Map,
+  'shift-1962': Lightbulb,
+  'tour-1962': Map,
+  'shift-1980': Lightbulb,
+  'tour-1980': Map,
   'traveled-light': Map,
   'night-watch': Moon,
   'osram-cheers': Type,
@@ -281,6 +285,8 @@ const TOUR_ID: Record<string, string> = {
   'incandescent-era': 'tour-1936',
   fluorescent: 'tour-1938',
   halogen: 'tour-1959',
+  hid: 'tour-1962',
+  cfl: 'tour-1980',
 }
 
 /**
@@ -293,7 +299,7 @@ export function AchievementDirector() {
   useEffect(() => {
     return useExplorer.subscribe((st, prev) => {
       // Visits — a clean era entry is the discovery. recordEraVisit
-      // persists hidden per-era entries and answers "all three seen?".
+      // persists hidden per-era entries and answers whether every playable lab was visited.
       if (prev.view !== st.view && recordEraVisit(st.view)) {
         unlockAchievement('traveled-light')
       }

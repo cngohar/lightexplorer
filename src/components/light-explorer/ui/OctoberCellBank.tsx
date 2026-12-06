@@ -7,9 +7,10 @@ import { getSources } from '@/data/sources'
 export default function OctoberCellBank({ needsVacuum }: { needsVacuum: boolean }) {
   const run = useExplorer((s) => s.octoberRun)
   const start = useExplorer((s) => s.startOctoberRun)
-  return <section aria-label="October 22 cell bank" className="mt-3 rounded-lg border border-[#d8c9a8] bg-[#faf4e2] p-2.5 text-xs text-[#4a4033]">
-    <h4 className="font-semibold">October 22 Cell Bank <span className="ml-1 text-[10px] uppercase text-[#8a5a20]">Simulated</span></h4>
-    <p className="mt-1 text-[11px]">The notebook records 18 carbon cells and roughly ½ candlepower. The model settings ({OCTOBER_BASELINE} V and {OCTOBER_BOOST} V) speed up the test.</p>
+  return <section aria-label="October 21–22 cell bank" className="mt-3 rounded-lg border border-[#d8c9a8] bg-[#faf4e2] p-2.5 text-xs text-[#4a4033]">
+    <h4 className="font-semibold">October 21–22 Cell Bank</h4>
+    <p className="mt-1 text-[11px]"><strong>Historical ·</strong> Batchelor’s 22 October entry records 18 carbon cells and about ½ candlepower.</p>
+    <p className="mt-1 text-[11px]"><strong>Simulated ·</strong> The replay uses {OCTOBER_BASELINE} V and {OCTOBER_BOOST} V with compressed timing.</p>
     <div className="mt-2 grid grid-cols-2 gap-1.5">
       <button type="button" className="min-h-9 rounded border border-[#b08d57] px-1 font-semibold disabled:opacity-50" disabled={needsVacuum || run === 'baseline' || run === 'boost'} onClick={() => start('baseline')}>18-cell baseline</button>
       <button type="button" className="min-h-9 rounded border border-[#b08d57] px-1 font-semibold disabled:opacity-50" disabled={needsVacuum || run !== 'ready'} onClick={() => start('boost')}>Add cells (13½ h)</button>

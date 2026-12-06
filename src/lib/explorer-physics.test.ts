@@ -18,6 +18,7 @@ import {
 import { BRISTOL_BOARD, filamentDef } from '@/data/filament-materials'
 import { OCTOBER_NO17_OHMS } from '@/data/trial-candidates'
 import { buildExperimentReport } from './experiment-report'
+import { loadMenloRuns, saveMenloRun } from './menlo-progress'
 import { useExplorer } from './explorer-store'
 import {
   blackeningRate,
@@ -187,6 +188,44 @@ describe('persisted mini-game records', () => {
     assert.deepEqual([record.testsRun, record.burnouts, isBest], [1, 0, false])
     assert.equal(loadTrialsRecord().byMaterial['card-no40'].voltage, 110)
     assert.equal(loadTrialsRecord().byMaterial['card-no40'].failureReason, TRIAL_FAILURES.dark.reason)
+    assert.deepEqual(loadMenloRuns().map(({ chapterId, outcome }) => [chapterId, outcome]), [[null, 'failed'], [null, 'failed']])
+  })
+
+  test('the 1879 register reads old runs, rejects malformed entries and retains the latest 100 attempts', () => {
+    const legacy = { recordedAt: '2026-01-01T12:00:00Z', chapterId: 6, detail: 'A lamp lit.', outcome: 'completed', sourceIds: ['si-nmah-995925'] }
+    restoreWindow = installMockStorage({ 'le-menlo-1879-runs': JSON.stringify([legacy, { ...legacy, outcome: 'constructor' }, { ...legacy, recordedAt: 'invalid' }]) })
+    assert.deepEqual(loadMenloRuns(), [legacy])
+    for (let i = 0; i < 101; i++) saveMenloRun({ chapterId: 6, outcome: 'failed', detail: `Attempt ${i}`, sourceIds: [] })
+    const runs = loadMenloRuns()
+    assert.equal(runs.length, 100)
+    assert.equal(runs[0]?.detail, 'Attempt 100')
+    assert.equal(runs.at(-1)?.detail, 'Attempt 1')
+  })
+
+  test('a free October cell-bank replay saves once after both stages finish', () => {
+    restoreWindow = installMockStorage()
+    const lab = useExplorer.getState()
+    try {
+      lab.setView('gateway')
+      lab.enterEra('edison-1879')
+      lab.focusMenlo('test')
+      lab.loadMenloSpecimen('october')
+      lab.setVacuumLevel(1)
+      lab.sealTip()
+      assert.equal(useExplorer.getState().octoberPending, false)
+      lab.startOctoberRun('baseline')
+      lab.advanceOctoberRun()
+      assert.equal(loadMenloRuns().length, 0)
+      lab.startOctoberRun('boost')
+      lab.advanceOctoberRun()
+      lab.advanceOctoberRun()
+      const [run] = loadMenloRuns()
+      assert.equal(loadMenloRuns().length, 1)
+      assert.equal(run.chapterId, 5)
+      assert.match(run.historical ?? '', /18 cells.*13½ hours.*113 Ω.*140 Ω/)
+    } finally {
+      lab.setView('gateway')
+    }
   })
 
   test('the exported report labels saved trial results and archival benchmarks separately', () => {
@@ -199,6 +238,7 @@ describe('persisted mini-game records', () => {
       assert.match(report, /CAMPAIGN & TRIALS SUMMARY[\s\S]+6 of 6 chapters completed/)
       assert.match(report, /RECORDED BENCHMARKS \[HISTORICAL\][\s\S]+43°[\s\S]+113 Ω → ≈140 Ω[\s\S]+295 → 154 Ω/)
       assert.match(report, /\[SIMULATED\] 110 V · 0\.0 h · Sound bake/)
+      assert.match(report, /1879 LAMP-WORK HISTORY[\s\S]+Filament Trials[\s\S]+\[SIMULATED · FAILED\] 110 V/)
       assert.match(report, /\[HISTORICAL\] Batchelor recorded excessive resistance of 40,000 Ω/)
     } finally {
       updateMenloProgress(menloProgress)
@@ -259,6 +299,7 @@ describe('achievements', () => {
     for (const view of ['lab', 'tungsten', 'langmuir', 'incandescent-era', 'fluorescent', 'halogen']) {
       assert.equal(recordEraVisit(view), false)
     }
-    assert.equal(recordEraVisit('hid'), true)
+    assert.equal(recordEraVisit('hid'), false)
+    assert.equal(recordEraVisit('cfl'), true)
   })
 })

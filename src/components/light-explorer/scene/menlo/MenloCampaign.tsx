@@ -8,7 +8,7 @@ import { STAGED_BAKE } from '@/lib/filament-trials'
 import { menloChapterUnlocked, type MenloProgress } from '@/lib/menlo-progress'
 import { STATUS_BUTTON } from '../campus/CampusJobHud'
 import type { CampusJob } from '../campus/useCampusJob'
-import { SLOTS, STATIONS } from '../edison/factory-work'
+import { SLOTS, STATIONS, type Order } from '../edison/factory-work'
 import { CONTROL } from './MenloHud'
 import { MENLO_MISSIONS, MUFFLE_WEIGHTS, SHUNT_RESULT, menloMission, nextMenloChapter, shuntEffect, type CarbonMethod, type MuffleWeight } from './menlo-campaign'
 import { ROOM_NAMES, stationRoom } from './menlo-layout'
@@ -17,6 +17,20 @@ function ChapterSources({ ids }: { ids: string[] }) {
   return <ul className="flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
     {getSources(ids).map((source) => <li key={source.id}><a href={source.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">{source.title}</a></li>)}
   </ul>
+}
+
+function CraftingNotes({ orders }: { orders: Order[] }) {
+  const steps = orders.filter((order) => order.kind === 'work' && order.source)
+  return <details className="mt-2 text-xs">
+    <summary className="cursor-pointer font-semibold">How the parts are made</summary>
+    <ul className="mt-1.5 space-y-2">
+      {steps.map((step) => step.kind === 'work' && step.source && <li key={step.label}>
+        <strong>{step.label}</strong>
+        <p>{step.description}</p>
+        <ChapterSources ids={[step.source]} />
+      </li>)}
+    </ul>
+  </details>
 }
 
 export function ThermalShunt({ onClose, onApply, restoreFocus }: {
@@ -56,7 +70,7 @@ export function OxideCharge({ index, change, disabled }: { index: number; change
       onChange={(event) => change(Number(event.target.value))}>
       {SEPTEMBER_OXIDES.map(({ id, name }, i) => <option key={id} value={i}>{name}</option>)}
     </select>
-    <span className="text-[#e0c6a1]">The coating response is simulated. No burn time was recorded.</span>
+    <span className="text-[#e0c6a1]">Use the patent’s mixing method for magnesia. The other notebook samples use issued charges. Test response is simulated.</span>
   </label>
 }
 
@@ -96,7 +110,7 @@ export function MenloCampaign({ open, onOpenChange, progress, update, onStart, c
         <label className={CONTROL}><input className="mr-2 accent-[#81532b]" type="checkbox" checked={progress.sandbox} onChange={(event) => update({ sandbox: event.target.checked })} />Sandbox / Unlock all</label>
         <label className={CONTROL}><input className="mr-2 accent-[#81532b]" type="checkbox" checked={progress.unforgiving} onChange={(event) => update({ unforgiving: event.target.checked })} />1879 Unforgiving Bench</label>
       </div>
-      {progress.unforgiving && <p className="text-xs">Allow thin glass to settle before the next assembly or seal. The early pump also loses vacuum at rest.</p>}
+      {progress.unforgiving && <p className="text-xs">Allow glass to settle before the next assembly or seal. The early pump also loses vacuum at rest.</p>}
       <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2" role="group" aria-label="Campaign chapters">
         {MENLO_MISSIONS.map(({ id, title, date }) => {
           const locked = !menloChapterUnlocked(progress, id)
@@ -108,6 +122,7 @@ export function MenloCampaign({ open, onOpenChange, progress, update, onStart, c
       </div>
       <section aria-label={chapter.title} className="rounded-lg border border-[#d8c9a8] p-3">
         <p className="text-sm">{chapter.brief}</p>
+        <CraftingNotes orders={chapter.orders} />
         {selected === 4 && <label className="mt-2 block text-xs font-semibold">Carbon bake method
           <select className="ml-2 rounded border border-[#cbb98e] bg-[#fffdf6] p-1.5" value={method}
             onChange={(event) => setMethod(event.target.value as CarbonMethod)}>
@@ -130,16 +145,18 @@ export function MenloCampaign({ open, onOpenChange, progress, update, onStart, c
   </Dialog>
 }
 
-export function MenloChapterHud({ chapter, job, brittleFailure, testing, carbonMethod, onBakeMethod, onRetry, completion, setup, children }: {
+export function MenloChapterHud({ chapter, job, brittleFailure, testing, carbonMethod, onRetry, completion, setup, children }: {
   chapter: ReturnType<typeof menloMission>; job: CampusJob; brittleFailure: { description: string; source: string } | null; testing: boolean;
-  carbonMethod: CarbonMethod; onBakeMethod?: (method: 'staged' | 'rapid') => void;
+  carbonMethod: CarbonMethod;
   onRetry: () => void; completion?: ReactNode; setup?: ReactNode; children?: ReactNode
 }) {
   const { id, title, brief, result, sources, effect } = chapter
   const failed = id < 4 || effect === 'soot'
   const action = job.action
   const currentWork = job.animation ?? action
-  const atBake = id === 4 && currentWork?.slot === 'carbonOven'
+  const currentOrder = currentWork && chapter.orders[currentWork.index]
+  const atBake = id === 4 && carbonMethod === 'staged' && currentWork?.slot === 'carbonOven'
+  const firstHold = atBake ? chapter.orders.findIndex((order) => order.kind === 'work' && order.slot === 'carbonOven' && order.effect === 'bake') : -1
   return <footer className="pointer-events-none absolute inset-x-0 bottom-0 p-2.5 sm:p-5 lg:px-10">
     <section aria-label="Chapter work" className="pointer-events-auto mx-auto max-h-[44dvh] max-w-3xl overflow-y-auto rounded-xl border border-[#c49b63]/75 bg-[#272017]/95 px-3.5 py-2.5 text-[#f6ebd7] shadow-2xl sm:px-5 sm:py-3">
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -153,10 +170,10 @@ export function MenloChapterHud({ chapter, job, brittleFailure, testing, carbonM
         <button type="button" className={STATUS_BUTTON} onClick={onRetry}>Retry with fresh glass</button>
         <ChapterSources ids={[brittleFailure.source]} />
       </div> : job.done ? <>
-        {testing ? <p className="mt-1 text-xs">The lamp is fitted and sealed. At the Test Bench, run the October 22 Cell Bank baseline, then add cells to finish the chapter.</p> :
+        {testing ? <p className="mt-1 text-xs">The lamp is fitted and sealed. At the Test Bench, run the 18-cell baseline, then add cells to finish the overnight replay.</p> :
           <details open className="mt-1 text-xs">
             <summary className="cursor-pointer font-semibold text-[#ffd08a]">{failed ? 'Why it failed' : 'Test results'}</summary>
-            <p className="mt-1">{result}</p>
+            <p className="mt-1">{id === 4 && <strong>Historical · </strong>}{result}</p>
             <div className="mt-2"><ChapterSources ids={sources} /></div>
           </details>}
         <div className="mt-2 flex flex-wrap gap-2">{completion}</div>
@@ -164,29 +181,22 @@ export function MenloChapterHud({ chapter, job, brittleFailure, testing, carbonM
         <p className="mt-1 text-xs text-[#e9d3b3]">{brief}</p>
         {setup}
         {atBake && <div className="mt-2 rounded-md border border-[#c49b63]/45 p-2">
-          {onBakeMethod && <div role="group" aria-label="Carbon bake method" className="flex flex-wrap gap-1.5">
-            <button type="button" className={`${STATUS_BUTTON} aria-pressed:bg-[#634722]`} disabled={job.disabled}
-              aria-pressed={carbonMethod === 'staged'} onClick={() => onBakeMethod('staged')}>Staged heating</button>
-            <button type="button" className={`${STATUS_BUTTON} aria-pressed:bg-[#634722]`} disabled={job.disabled}
-              aria-pressed={carbonMethod === 'rapid'} onClick={() => onBakeMethod('rapid')}>Rapid heating</button>
-          </div>}
-          {carbonMethod === 'staged' && <>
-            <p className="text-[11px] text-[#e0c6a1]">Historical holds · Simulated timing</p>
-            <ol className="mt-1 flex flex-wrap gap-1.5" aria-label="Staged bake holds">
-              {STAGED_BAKE.map(({ fahrenheit, hold }, index) => {
-                const complete = job.shift.completed?.includes(index + 1)
-                const current = currentWork.effect === 'bake' && currentWork.index === index + 1
-                return <li key={fahrenheit} aria-current={current ? 'step' : undefined}
-                  className={`rounded px-1.5 py-0.5 text-[11px] ${current ? 'bg-[#ffd08a] text-[#272017]' : 'bg-[#3d3225] text-[#f6ebd7]'}`}>
-                  {fahrenheit}°F · {hold}{complete && <span className="sr-only"> complete</span>}
-                  {complete && <span aria-hidden="true"> ✓</span>}
-                </li>
-              })}
-            </ol>
-          </>}
+          <p className="text-[11px] text-[#e0c6a1]">Historical holds · Simulated timing</p>
+          <ol className="mt-1 flex flex-wrap gap-1.5" aria-label="Staged bake holds">
+            {STAGED_BAKE.map(({ fahrenheit, hold }, index) => {
+              const complete = job.shift.completed?.includes(firstHold + index)
+              const current = currentWork.effect === 'bake' && currentWork.index === firstHold + index
+              return <li key={fahrenheit} aria-current={current ? 'step' : undefined}
+                className={`rounded px-1.5 py-0.5 text-[11px] ${current ? 'bg-[#ffd08a] text-[#272017]' : 'bg-[#3d3225] text-[#f6ebd7]'}`}>
+                {fahrenheit}°F · {hold}{complete && <span className="sr-only"> complete</span>}
+                {complete && <span aria-hidden="true"> ✓</span>}
+              </li>
+            })}
+          </ol>
         </div>}
         {job.carried && <p className="mt-1 text-xs">Carrying {job.carried.toLowerCase()}</p>}
         {job.showHints && action && <p className="mt-1 text-xs font-semibold text-[#ffd08a]">Hint · {action.label} at {STATIONS[SLOTS[action.slot].station].name}</p>}
+        {currentOrder?.kind === 'work' && (job.animation || job.showHints) && <p className="mt-1 text-xs text-[#e9d3b3]">{currentOrder.description}</p>}
         <p role="status" className="mt-1 text-xs text-[#ffd08a]">{job.animation ? 'Working…' : job.message}</p>
         <div className="mt-2 grid max-h-[19dvh] gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2" role="group" aria-label="Available work">
           {job.available.map((task) => {
@@ -197,6 +207,7 @@ export function MenloChapterHud({ chapter, job, brittleFailure, testing, carbonM
             </button>
           })}
         </div>
+        <CraftingNotes orders={chapter.orders} />
         <details className="mt-2 text-xs"><summary className="cursor-pointer">Chapter sources</summary><ChapterSources ids={sources} /></details>
       </>}
       {children && <nav aria-label="Workshop destinations" className="mt-2 flex flex-wrap gap-1.5">{children}</nav>}

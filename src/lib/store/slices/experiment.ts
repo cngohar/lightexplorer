@@ -2,7 +2,7 @@
 
 import type { StateCreator } from 'zustand'
 import { MAX_VOLTAGE, MODEL_OVERLOAD_THRESHOLD, NOMINAL_VOLTAGE, menloNeedsVacuum, setActiveFilament } from '@/lib/explorer-physics'
-import { MENLO_DEGAS_AT, OCTOBER_BASELINE, OCTOBER_BOOST, loadMenloProgress, menloChapterUnlocked, menloMaterialLock, saveMenloProgress } from '@/lib/menlo-progress'
+import { MENLO_DEGAS_AT, OCTOBER_BASELINE, OCTOBER_BOOST, OCTOBER_THREAD_READING, loadMenloProgress, menloChapterUnlocked, menloMaterialLock, saveMenloProgress, saveMenloRun } from '@/lib/menlo-progress'
 import { setActiveLangmuirFilament } from '@/lib/langmuir-physics'
 import { filamentDef, type FilamentMaterialId } from '@/data/filament-materials'
 import { LANGMUIR_FILAMENT_DEFS } from '@/data/langmuir-era'
@@ -87,6 +87,9 @@ export const createExperimentSlice: ExperimentCreator = (set, get) => ({
     if (octoberRun === 'baseline') set({ octoberRun: 'ready' })
     if (octoberRun === 'boost') {
       set({ octoberRun: 'cracked', octoberPending: false, broken: true, powered: false })
+      saveMenloRun({ chapterId: 5, specimen: '21–22 October · Straight cotton thread', outcome: 'completed',
+        detail: 'Completed the two-stage cell-bank replay with compressed timing.', historical: OCTOBER_THREAD_READING,
+        sourceIds: ['rutgers-batchelor-1831', 'rutgers-carbon-filament'] })
       if (octoberPending && menloChapterUnlocked(menloProgress, 5) && !menloProgress.completed.includes(5)) {
         updateMenloProgress({ completed: [...menloProgress.completed, 5] })
       }

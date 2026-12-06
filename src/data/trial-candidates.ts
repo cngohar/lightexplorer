@@ -232,7 +232,7 @@ export const TRIAL_CANDIDATES: TrialCandidate[] = [
   oct27('punk', 'Punk', WOODS, 18),
   oct27('cork', 'Cork', WOODS, 19),
   oct22('lampblack-lime', 'Tarred lampblack with lime', PASTES, 7, 'Batchelor describes a straight .020-inch sample of tarred lampblack mixed with finely divided lime.', true),
-  notebookCandidate('tar-lampblack', 'Tar and lampblack spiral', PASTES, '21 Oct 1879', 'rutgers-batchelor-1830', 'Fast heating released oil and white smoke and the carbon broke. Batchelor tried three lower-temperature holds.', true),
+  notebookCandidate('tar-lampblack', 'Tar and lampblack spiral', PASTES, '21 Oct 1879', 'rutgers-batchelor-1830', 'Batchelor records spiral failures separately from the staged straight-carbon trial. This screening applies that heating schedule as a simulation.', true),
   ...SEPTEMBER_OXIDES.map(({ id, name, color }): TrialCandidate => ({
     ...notebookCandidate(id, name, OXIDES, '24 Sept 1879', 'rutgers-september-oxides',
       `${name} appears in the September notebook’s oxide list. This rig simulates a coated platinum-iridium spiral.`),

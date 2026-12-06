@@ -1,5 +1,6 @@
 import type { ReactNode, RefObject } from 'react'
 import { ArrowRight, Check, Hand, LampDesk, MapPin, RotateCcw } from 'lucide-react'
+import { getSources } from '@/data/sources'
 import type { CampusArea } from '../edison/campus-layout'
 import type { CampusJobScenario } from '../edison/campus-scenarios'
 import { practiceAt } from '../edison/campus-work'
@@ -62,6 +63,7 @@ export function CampusJobHud({ scenario, job, area, workLocation, stationHere, o
   const { shift, animation, sample, tongs, message, guided, selected, setSelected, disabled, action, station, done, carried,
     queue, request, handleTongs, clearSample, playAgain } = job
   const order = orders[shift.index]
+  const source = order?.kind === 'work' && order.source ? getSources([order.source])[0] : undefined
   const practice = practiceAt(area, practices, stations).filter(({ action: demo }) => {
     const id = SLOTS[demo.slot].station
     return (!stationHere || stationHere(id)) && (!selected || id === selected)
@@ -83,7 +85,8 @@ export function CampusJobHud({ scenario, job, area, workLocation, stationHere, o
               <span className="inline-flex items-center gap-1"><MapPin className="size-3" aria-hidden="true" />{workLocation(station)} · {stations[station].name}</span>
               {carried && <span className="inline-flex items-center gap-1"><Hand className="size-3" aria-hidden="true" />Carrying {carried.toLowerCase()}</span>}
             </p>
-            {order.kind === 'work' && <p className={`mt-1 text-xs text-[#e0c7a7] ${era === 'fluorescent' || era === 'hid' || era === 'cfl' ? '' : 'hidden sm:block'}`}>{order.description}</p>}
+            {order.kind === 'work' && <p className={`mt-1 text-xs text-[#e0c7a7] ${source || era === 'fluorescent' || era === 'hid' || era === 'cfl' ? '' : 'hidden sm:block'}`}>{order.description}</p>}
+            {source && <a className="mt-1 inline-block text-xs text-[#ffd48d] underline" href={source.url} target="_blank" rel="noreferrer">{source.title}</a>}
             <p role="status" className="mt-1 text-[11px] text-[#efcd9c]">{message || (animation ? 'Working…' : 'WASD, arrows, or tap to walk · E or tap at the work spot')}</p>
           </div>
           <button type="button" aria-disabled={disabled} className={WORK_BUTTON} onClick={request} aria-label={action.label}>

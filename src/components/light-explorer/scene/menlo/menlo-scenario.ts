@@ -13,7 +13,7 @@ export const MENLO_SCENARIO: CampusScenario = {
   notebook: 'December 1879 · The New Year’s Eve demonstration lamp',
   notes: [
     'The demonstration lamp used a carbonized Bristol-board horseshoe, platinum clamps and lead-ins, a free-blown glass envelope, and contact strips bound to the neck with thread.',
-    'The team drew a vacuum through the glass tip, sealed it with a torch, and fitted the lamp into a separate holder. The Technical Library keeps the separate October experiment with carbonized cotton thread.',
+    'The team drew a vacuum through the glass tip, sealed it with a torch, and fitted the lamp into a separate holder. The modern lamp-work register links to Batchelor’s laboratory notebook entry for the October cotton-thread experiment.',
     'The historic compound sets the broad building order. Bench locations, tool pickups and working times are reconstructed.',
     'The original laboratory had an internal machine shop; the separate brick Machine Shop belongs to the later expansion. Its position here is a gameplay abstraction, not a verified December 1879 location. The Henry Ford reconstruction also spans multiple periods.',
     'Ludwig Boehm was Menlo Park’s first master glassblower and worked in the Glass House. The worker actions and individual task assignments in this scene are reconstructed.',

@@ -33,6 +33,9 @@ export const SLOTS = {
   shopTongs: slot('stores', 0.52, -0.94, 1.16),
   glassTongs: slot('glass', -0.53, 0.77, 1.08),
   shopVise: slot('stores', -0.38, 0.96, 1.24),
+  menloWireWork: slot('stores', -0.23, 0.42),
+  menloCoiling: slot('stores', 0.24, -0.09, 1.13),
+  menloShuntWork: slot('stores', -0.25, -0.48),
   tube: slot('glass', -0.24, -0.79),
   gather: slot('glass', -0.24, 0.75),
   stemA: slot('stem', 0.21, -0.4),
@@ -40,7 +43,10 @@ export const SLOTS = {
   stemTube: slot('stem', -0.04, 0.29),
   stemJig: slot('stem', -0.07, -0.08, 1.12),
   paperJig: slot('filament', 0.21, -0.43),
+  menloFilamentPrep: slot('filament', -0.23, -0.72),
   carbonOven: slot('filament', -0.03, 0.5, 1.22),
+  chamberLeadA: slot('filament', -0.155, 0.54, 1.22),
+  chamberLeadB: slot('filament', 0.095, 0.54, 1.22),
   blower: slot('glass', 0.18, 0.07, 1.13),
   assemblyMount: slot('assembly', -0.16, -0.12, 1.13),
   assemblyClampA: slot('assembly', -0.285, -0.12, 1.61),
@@ -164,10 +170,20 @@ export const PARTS = {
   cflSubassembly: 'Tube & control-gear core',
   platinumSpiral: 'Platinum spiral',
   platinumIridium: 'Platinum-iridium spiral',
+  platinumWire: 'Platinum wire',
+  platinumIridiumWire: 'Platinum-iridium wire',
+  copperWire: 'Copper wire',
+  shuntParts: 'Shunt lever, contact and expansion wire',
   regulator: 'Thermal shunt arm',
+  oxideStock: 'Magnesia and finely divided iridium',
   oxidePaste: 'Magnesium and zirconium oxide charge',
+  cottonSpool: 'Spool of Coats six-cord cotton thread',
   cottonThread: 'Straight Coats six-cord cotton thread',
+  carbonizedThread: 'Carbonized thread with platinum wires',
+  carbonStock: 'Carbon stock and two mounting wires',
+  tarLampblackStock: 'Tarred lampblack stock',
   tarLampblack: 'Tar and lampblack spiral',
+  straightCarbon: 'Straight carbon test specimen',
   prototype: 'Prototype burner',
 } as const
 
@@ -176,11 +192,11 @@ export type Portable = PartId | 'tongs'
 export type Inventory = Partial<Record<PartId, SlotId>>
 type Phase = string
 export type Effect = 'heat' | 'cut' | 'bake' | 'blow' | 'pump' | 'seal' | 'light' | 'fit' | 'solder' | 'mix' | 'press' | 'sinter' | 'wind' | 'rewind' | 'mount' | 'dry' | 'fill' | 'coat' | 'preheat' | 'mercury' | 'dose'
-export type PrototypeEffect = 'melt' | 'shunt-melt' | 'chatter' | 'regulator' | 'flake' | 'soot' | 'steady' | 'cotton'
+export type PrototypeEffect = 'melt' | 'shunt-melt' | 'chatter' | 'regulator' | 'flake' | 'soot' | 'steady' | 'cotton' | 'carbon'
 type Move = { kind: 'move'; phase: Phase; part: PartId; destination: SlotId; placement: string; after?: number[] }
 type Work = {
   kind: 'work'; phase: Phase; slot: SlotId; label: string; description: string; effect: Effect
-  remove?: PartId[]; output?: Inventory; after?: number[]
+  remove?: PartId[]; output?: Inventory; after?: number[]; source?: string
 }
 export type Order = Move | Work
 
@@ -194,9 +210,9 @@ export const ORDERS: Order[] = [
   { kind: 'move', phase: 'Glass globe', part: 'gather', destination: 'blower', placement: 'Rest the blowpipe in the glassblower’s cradle' },
   { kind: 'work', phase: 'Glass globe', slot: 'blower', label: 'Blow the glass globe', description: 'Free-blow the softened glass without a mold. The small exhaust tube stays open for pumping.', effect: 'blow', remove: ['gather'], output: { globe: 'blower' } },
   { kind: 'move', phase: 'Carbon filament', part: 'paper', destination: 'paperJig', placement: 'Lay the Bristol board on the cutting jig' },
-  { kind: 'work', phase: 'Carbon filament', slot: 'paperJig', label: 'Cut the horseshoe', description: 'Cut the thin horseshoe shape used for the December demonstration.', effect: 'cut', remove: ['paper'], output: { paperLoop: 'paperJig' } },
+  { kind: 'work', phase: 'Carbon filament', slot: 'paperJig', label: 'Cut the horseshoe', description: 'A November 24 order documents a paper-cutting clamp for electric-light work. This fixture’s exact design is interpretive.', effect: 'cut', remove: ['paper'], output: { paperLoop: 'paperJig' } },
   { kind: 'move', phase: 'Carbon filament', part: 'paperLoop', destination: 'carbonOven', placement: 'Load the paper into the carbonizing oven' },
-  { kind: 'work', phase: 'Carbon filament', slot: 'carbonOven', label: 'Carbonize the filament', description: 'Carbonize the paper horseshoe between cards so the thin carbon holds its shape.', effect: 'bake', remove: ['paperLoop'], output: { carbon: 'carbonOven' } },
+  { kind: 'work', phase: 'Carbon filament', slot: 'carbonOven', label: 'Carbonize the filament', description: 'Carbonize the paper horseshoe in the chamber/muffle context. The support method for the December 31 specimen is not established.', effect: 'bake', remove: ['paperLoop'], output: { carbon: 'carbonOven' } },
   { kind: 'move', phase: 'Assembly', part: 'stem', destination: 'assemblyMount', placement: 'Seat the glass stem in the assembly jig' },
   { kind: 'move', phase: 'Assembly', part: 'clampA', destination: 'assemblyClampA', placement: 'Fit the left clamp to its lead' },
   { kind: 'move', phase: 'Assembly', part: 'clampB', destination: 'assemblyClampB', placement: 'Fit the right clamp to its lead' },

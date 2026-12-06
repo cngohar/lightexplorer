@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { BookOpen, Footprints } from 'lucide-react'
+import { unlockAchievement } from '@/lib/achievements'
 import { hasOpenDialog } from '@/components/ui/dialog'
 import type { HidLamp, HidPart } from '@/data/hid-era'
 import { leAudio } from '@/lib/explorer-audio'
@@ -72,7 +73,10 @@ export default function HidCampus({ onRendererError, onOpenTextGuide }: { onRend
     onActionCompleted: (action) => {
       if (action.verb === 'place' && action.slot === 'hidTestHolder') setRun(coldHid(buildLamp))
     },
-    onCompleted: () => setRun(setHidPower(coldHid(buildLamp), true)),
+    onCompleted: () => {
+      unlockAchievement('shift-1962')
+      setRun(setHidPower(coldHid(buildLamp), true))
+    },
   })
 
   const trialActive = run.trial?.restart === null

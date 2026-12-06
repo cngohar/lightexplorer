@@ -260,8 +260,8 @@ function HelpDialog() {
         </ul>
         <p className="rounded-xl bg-[#faf4e2] px-3.5 py-2.5 text-[11.5px] leading-relaxed text-[#6a5a42]">
           Use <strong>How built</strong> at the Test Bench for the nine-step animation.
-          The Office and upstairs Technical Library hold history, the October notebook
-          and experiment reports. Photo mode supports drag to orbit and wheel or pinch to zoom.
+          Open the lamp-work register at the Office or upstairs Technical Library. Use Notebook &amp; report
+          at the Test Bench, Office or Library to download your experiment history. Photo mode supports drag to orbit and wheel or pinch to zoom.
         </p>
         <button
           type="button"
@@ -398,7 +398,7 @@ function NotebookDialog() {
       }} className="max-h-[88dvh] max-w-md overflow-y-auto rounded-2xl border-[#c9a86a] bg-[#faf1da] text-[#3b3226] shadow-2xl">
         <DialogHeader>
           <DialogTitle className="font-serif text-lg text-[#4a3a20]">
-            Laboratory Notebook — 22 October 1879
+            Laboratory Notebook — 21–22 October 1879
           </DialogTitle>
           <DialogDescription className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8a6a3a]">
             Documented history · Menlo Park
@@ -411,7 +411,7 @@ function NotebookDialog() {
             by pump. Current applied through platinum leads.&rdquo;
           </p>
           <p>
-            The notebook account records the filament&apos;s{' '}
+            The 22 October entry records the filament&apos;s{' '}
             <strong>starting resistance of 113 Ω</strong>, later noted at{' '}
             <strong>about 140 Ω</strong>, and a glow of roughly{' '}
             <strong>half candle power</strong>.
@@ -449,7 +449,7 @@ function NotebookDialog() {
             Your bench, right now
           </p>
           <p className="mt-1 text-[11px] leading-relaxed text-[#6a5a42]">
-            Copy or download the fitted specimen, bench readings, Menlo Park campaign progress, and saved filament trials.
+            Copy or download the bench readings, Menlo Park campaign progress, and saved workshop attempts and filament trials.
           </p>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <button

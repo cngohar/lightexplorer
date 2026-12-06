@@ -103,7 +103,7 @@ export default function PowerPanel({ onVacuum }: { onVacuum: () => void }) {
         <Flag kind="simulated" />
       </div>
 
-      <p className="mt-2 text-xs text-[#725b41]">{specimen === 'experiment' ? 'Filament experiment · simulated comparison' : specimen === 'october' ? '22 October · straight cotton thread' : '31 December · Bristol-board arch'}</p>
+      <p className="mt-2 text-xs text-[#725b41]">{specimen === 'experiment' ? 'Filament experiment · simulated comparison' : specimen === 'october' ? '21–22 October overnight · straight cotton thread' : '31 December · Bristol-board arch'}</p>
       {station === 'test' && needsVacuum && (
         <div className="mt-3 rounded-lg border border-[#e0c8a0] bg-[#faf0da] p-2.5 text-[#7a5a20]">
           <p className="flex items-start gap-1.5 text-[11px] leading-snug">

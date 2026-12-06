@@ -6,16 +6,76 @@ import type { Source } from './types'
  */
 export const SOURCES: Source[] = [
   {
+    id: 'rutgers-platinum-spiral-paper', organization: 'Rutgers Edison Papers',
+    title: 'Edison’s paper on heating platinum, August 1879 · Doc. 1796',
+    url: 'https://edison.rutgers.edu/images/innovations/TAEBdocs/Doc1796_AAASpaper_plat_linked.pdf#page=2',
+    notes: 'Edison describes winding platinum wire into a spiral and securing it to clamping posts. He also describes making a magnesia coat on an incandescent spiral.',
+  },
+  {
+    id: 'rutgers-platinum-iridium-coil', organization: 'Rutgers Edison Papers',
+    title: 'Edison’s draft vacuum-lamp patent, 1 March 1879 · Doc. 1695',
+    url: 'https://edison.rutgers.edu/images/innovations/TAEBdocs/Doc1695_Vacuum_Mar1879_linked.pdf#page=2',
+    notes: 'The draft describes winding platinum-iridium wire on a small spool and gives a separate vacuum-lamp design.',
+  },
+  {
+    id: 'pope-1872-binding-posts', organization: 'The Telegrapher',
+    title: 'Franklin L. Pope, “Relays, Keys, Registers and Sounders,” 27 July 1872',
+    url: 'https://www.telegraph-history.org/pope-articles/',
+    notes: 'Pope describes looping a connecting wire around the stem of a binding post and tightening the nut over it. This documents period practice for wiring a test circuit.',
+  },
+  {
     id: 'rutgers-batchelor-1830', organization: 'Rutgers Edison Papers',
     title: 'Carbon Spirals, 21 October 1879',
     url: 'https://edison.rutgers.edu/images/archive/innovations/TAEBdocs/Doc1830_CarbonSpirals_10-21-79_linked.pdf',
     notes: 'Batchelor records breakage at platinum junctions, oil and smoke, and experiments with staged heating.',
   },
   {
+    id: 'rutgers-batchelor-1830-results', organization: 'Rutgers Edison Papers',
+    title: 'Carbon Spirals, 21 October 1879 · straight-carbon test',
+    url: 'https://edison.rutgers.edu/images/archive/innovations/TAEBdocs/Doc1830_CarbonSpirals_10-21-79_linked.pdf#page=2',
+    notes: 'The separate straight-carbon specimen, staged heating, flame treatment, evacuated test and 43° galvanometer deflection on nine cells.',
+  },
+  {
     id: 'rutgers-batchelor-1831', organization: 'Rutgers Edison Papers',
     title: 'Electric Light, 22 October 1879',
     url: 'https://edison.rutgers.edu/images/archive/innovations/TAEBdocs/Doc1831_EL_10-22-79_linked.pdf',
     notes: 'Batchelor’s eleven-candidate list and the record of the 18-cell cotton-thread test.',
+  },
+  {
+    id: 'rutgers-december-orders', organization: 'Rutgers Edison Papers',
+    title: 'John Kruesi, Technical Note, 20 December 1879 · Doc. 1867',
+    url: 'https://edison.rutgers.edu/images/innovations/TAEBdocs/Doc1867_Kruesi_NewYear_exhibit_linked.pdf#page=2',
+    notes: 'The memorandum lists 100 lamp cups and 100 pairs of platinum clamps; its notes identify December orders for additional glassblower tables, wrought-iron carbonizing chambers, a resistance instrument and muffles.',
+  },
+  {
+    id: 'rutgers-november-card-work', organization: 'Rutgers Edison Papers',
+    title: 'Menlo Park notebook N-79-07-31, TAEM 33 · 11 November card samples',
+    url: 'https://archive.org/details/edisonmicrofilm33/page/n621/mode/1up',
+    notes: 'A November entry says some card samples were carbonized between cards. The notebook does not establish that support method for the December 31 lamp.',
+  },
+  {
+    id: 'rutgers-november-cutting-clamp', organization: 'Rutgers Edison Papers',
+    title: 'Order No. 295, 24 November 1879 · Shop order book, p. 193',
+    url: 'https://archive.org/details/edisonmicrofilm90/page/n776/mode/1up',
+    notes: 'Kruesi orders a paper-cutting clamp and refers to a drawing. The drawing immediately below belongs to the separate order for wooden lamp stands and platinum contacts.',
+  },
+  {
+    id: 'rutgers-november-shop-orders', organization: 'Rutgers Edison Papers',
+    title: 'Orders Nos. 299–300, 27–30 November 1879 · Shop order book, p. 195',
+    url: 'https://archive.org/details/edisonmicrofilm90/page/n777/mode/1up',
+    notes: 'No. 299 orders 50 pairs of lamp clamps on 27 November. No. 300 is a later, struck-through sketch for another paper-cutting clamp with screws.',
+  },
+  {
+    id: 'rutgers-december-shop-orders', organization: 'Rutgers Edison Papers',
+    title: 'Orders Nos. 302–306, 2 December 1879 · Shop order book, p. 197',
+    url: 'https://archive.org/details/edisonmicrofilm90/page/n778/mode/1up',
+    notes: 'No. 302 orders fifty more electric-light clamps. Nos. 304–305 order four glassblower tables with bellows and four wrought-iron carbonizing chambers.',
+  },
+  {
+    id: 'new-york-sun-horseshoe-1879', organization: 'The Sun (New York)',
+    title: 'Edison’s Horseshoe Light, 23 December 1879 · Front page',
+    url: 'https://www.rarenewspapers.com/newspaper/731195-edison-invents-his-famous-electric-lamp',
+    notes: 'Photographs of the original issue show its date and its account of charred-paper horseshoe filaments at Menlo Park, including a reference to Bristol board.',
   },
   {
     id: 'rutgers-reel-33', organization: 'Rutgers Edison Papers',
@@ -33,7 +93,9 @@ export const SOURCES: Source[] = [
     ['october-no17', 615, 'October 28 thread No. 17 · N-79-07-31, p. 123', 'Recorded readings fell from 48 Ω at red heat to 35 Ω. The preceding entry on p. 121 records breakage at three gas jets.'],
     ['october-glass', 613, 'October 28 lamp breakages · N-79-07-31, p. 119', 'Nos. 12–13 were marked “Busted by Bohm.”'],
     ['november-no40', 621, 'November 10 card No. 40 · N-79-07-31, p. 135', 'Batchelor noted excessive resistance of 40,000 Ω.'],
-    ['december-muffle', 658, 'December 6–8 glass and muffle trials · N-79-07-31, pp. 207–211', 'Böhm blew the inside glass thinner. Separate entries record weighted carbonization and before/after resistance readings.'],
+    ['december-muffle', 658, 'December 6–8 glass and muffle trials · N-79-07-31, p. 207', 'Böhm blew the inside glass thinner for lamps 137–140. The December 8 entry records the 126-grain batch.'],
+    ['december-muffle-weights', 659, 'December 8 weighted muffle trials · N-79-07-31, p. 209', 'Batchelor recorded two lamps from the 250-grain trial and a half hour in the muffle for his 400-grain trial.'],
+    ['december-resistance', 660, 'December 8 resistance readings · N-79-07-31, p. 211', 'Before and after heating, Nos. 141–142 measured 295 to 154 Ω and 300 to 150 Ω. No. 145 broke during fitting.'],
   ] as const).map(([id, frame, title, notes]) => ({
     id: `rutgers-${id}`, organization: 'Rutgers Edison Papers', title, notes,
     url: `https://archive.org/details/edisonmicrofilm33/page/n${frame}/mode/1up`,

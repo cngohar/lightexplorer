@@ -665,7 +665,7 @@ export default function FilamentTrialsCard({ onCandidate, onClose, sootSample, c
           {candidate.staged && <NoteBox className="mt-2 text-[11px]">
             {STAGED_BAKE.map((stage, i) => <span key={stage.fahrenheit} className={i === bakeStage ? 'font-bold' : undefined}>
               {i ? ' → ' : ''}{stage.fahrenheit}°F · {stage.hold}
-            </span>)}. Stage {bakeStage + 1} of 3 · {candidate.id === 'tar-lampblack' ? 'Recorded holds, simulated timing.' : 'Simulated use of the October 21 soak schedule.'}
+            </span>)}. Stage {bakeStage + 1} of 3 · Simulated use of the October 21 straight-carbon heating schedule.
             {candidate.id === 'boiling-tar-cotton' && ' The notebook reports that these samples broke during carbonizing.'}
           </NoteBox>}
           <div className="mt-3">

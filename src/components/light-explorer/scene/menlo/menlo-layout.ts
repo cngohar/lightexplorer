@@ -47,7 +47,7 @@ export type MenloFocus = keyof typeof INSPECT
 export type MenloRoom = SiteBuilding | 'yard' | 'upperLab' | 'library' | 'trials'
 export const INSPECT_NAMES: Record<MenloFocus, string> = {
   test: 'Lamp inspection & test bench', vacuum: 'Vacuum experiment', filament: 'Filament materials',
-  trials: 'Filament Trials', office: 'Office records', library: 'Library records',
+  trials: 'Filament Trials', office: 'Office desk', library: 'Technical library index',
   carbon: 'Soot collection display', carpenter: 'Carpenter’s tools', smith: 'Blacksmith’s tools', generator: 'Demonstration generator',
 }
 

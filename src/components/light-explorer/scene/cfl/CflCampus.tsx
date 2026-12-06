@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { BookOpen, Footprints } from 'lucide-react'
 import { hasOpenDialog } from '@/components/ui/dialog'
+import { unlockAchievement } from '@/lib/achievements'
 import type { CflDesignPathId, CflPart, CflVariantId } from '@/data/cfl-era'
 import { leAudio } from '@/lib/explorer-audio'
 import { useExplorer } from '@/lib/explorer-store'
@@ -96,7 +97,10 @@ export default function CflCampus({
     onActionCompleted: (action) => {
       if (action.verb === 'place' && action.slot === 'cflTestHolder') setRun((current) => coldCfl(current.variant))
     },
-    onCompleted: () => setRun((current) => setCflPower(coldCfl(current.variant), true)),
+    onCompleted: () => {
+      unlockAchievement('shift-1980')
+      setRun((current) => setCflPower(coldCfl(current.variant), true))
+    },
   })
 
   const ticking = !transitioning && cflNeedsTick(run)

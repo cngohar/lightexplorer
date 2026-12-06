@@ -3,6 +3,61 @@ import type { FilamentMaterialId } from '@/data/filament-materials'
 export type MenloProgress = { completed: number[]; sandbox: boolean; unforgiving: boolean }
 
 const KEY = 'le-menlo-campaign'
+const RUNS_KEY = 'le-menlo-1879-runs'
+const RUN_LIMIT = 100
+let unsavedRuns: MenloRunRecord[] | null = null
+
+export const MENLO_RUN_LABELS = {
+  completed: 'Simulated · Completed', failed: 'Simulated · Failed',
+  recorded: 'Historical reading', mixed: 'Historical replay · Simulated timing',
+} as const
+export type MenloRunOutcome = keyof typeof MENLO_RUN_LABELS
+export type MenloRunRecord = {
+  recordedAt: string
+  chapterId: number | null
+  specimen?: string
+  outcome: MenloRunOutcome
+  detail: string
+  historical?: string
+  sourceIds: string[]
+}
+
+export function menloRunTitle(run: MenloRunRecord) {
+  const activity = run.chapterId === null ? 'Filament Trials' : `Chapter ${run.chapterId}`
+  return run.specimen ? `${activity} · ${run.specimen}` : activity
+}
+
+export function loadMenloRuns(): MenloRunRecord[] {
+  if (unsavedRuns) return unsavedRuns
+  try {
+    const value = JSON.parse(window.localStorage.getItem(RUNS_KEY) ?? '[]') as unknown
+    if (!Array.isArray(value)) return []
+    return value.filter((run): run is MenloRunRecord => Boolean(run && typeof run === 'object' &&
+      typeof run.recordedAt === 'string' && run.recordedAt.length <= 40 && Number.isFinite(Date.parse(run.recordedAt)) &&
+      (run.chapterId === null || (Number.isInteger(run.chapterId) && run.chapterId >= 1 && run.chapterId <= 6)) &&
+      typeof run.outcome === 'string' && Object.hasOwn(MENLO_RUN_LABELS, run.outcome) &&
+      typeof run.detail === 'string' && run.detail.length <= 500 && Array.isArray(run.sourceIds) && run.sourceIds.length <= 12 &&
+      (run.specimen === undefined || (typeof run.specimen === 'string' && run.specimen.length <= 120)) &&
+      (run.historical === undefined || (typeof run.historical === 'string' && run.historical.length <= 500)) &&
+      run.sourceIds.every((id: unknown) => typeof id === 'string' && id.length <= 100))).slice(0, RUN_LIMIT)
+  } catch {
+    return []
+  }
+}
+
+export function saveMenloRun(record: Omit<MenloRunRecord, 'recordedAt'>) {
+  if (typeof window === 'undefined') return
+  const entry = { ...record, recordedAt: new Date().toISOString(), detail: record.detail.slice(0, 500),
+    specimen: record.specimen?.slice(0, 120), historical: record.historical?.slice(0, 500),
+    sourceIds: record.sourceIds.filter((id) => id.length <= 100).slice(0, 12) }
+  const runs = [entry, ...loadMenloRuns()].slice(0, RUN_LIMIT)
+  try {
+    window.localStorage.setItem(RUNS_KEY, JSON.stringify(runs))
+    unsavedRuns = null
+  } catch {
+    unsavedRuns = runs
+  }
+}
 
 export function loadMenloProgress(): MenloProgress {
   const defaults = { completed: [], sandbox: false, unforgiving: false }
@@ -38,6 +93,7 @@ export function menloMaterialLock(progress: MenloProgress, material: FilamentMat
 
 export const OCTOBER_BASELINE = 85
 export const OCTOBER_BOOST = 135
+export const OCTOBER_THREAD_READING = '18 cells for 13½ hours at about half a candle. Resistance rose from 113 Ω to about 140 Ω. The glass cracked about an hour after more cells were added.'
 export const MENLO_ROUGH_AT = 0.85
 export const MENLO_DEGAS_AT = 0.95
 
