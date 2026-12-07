@@ -18,6 +18,8 @@ import { motionPref } from '@/lib/motion-preference'
 
 const BODY = 1.48
 const RADIUS = 0.044
+const COIL_EDGE = 0.019
+const WALL_EDGE = 0.037
 
 const AXIAL_COIL = new TubeGeometry(
   new CatmullRomCurve3(
@@ -128,14 +130,14 @@ export function QuartzlineTube({
       particles.current.forEach((mesh, idx) => {
         if (!mesh) return
         const s = seeds[idx]
-        const cycle = motionPref.reduced ? 0.5 : 0.5 + 0.5 * Math.sin(t * 2.2 + s.phase)
-        const rad = 0.015 + cycle * 0.024
+        const cycle = motionPref.reduced ? 0.36 : (t * 0.12 + s.phase / (Math.PI * 2)) % 1
+        const radial = cycle < 0.28
+          ? MathUtils.lerp(COIL_EDGE, WALL_EDGE, MathUtils.smoothstep(cycle, 0, 0.28))
+          : cycle < 0.46
+            ? WALL_EDGE
+            : MathUtils.lerp(WALL_EDGE, COIL_EDGE, MathUtils.smoothstep(cycle, 0.46, 0.86))
         mesh.visible = true
-        mesh.position.set(
-          s.x + (motionPref.reduced ? 0 : Math.cos(t * 1.1 + s.phase) * 0.03),
-          Math.cos(s.angle) * rad,
-          Math.sin(s.angle) * rad,
-        )
+        mesh.position.set(s.x, Math.cos(s.angle) * radial, Math.sin(s.angle) * radial)
       })
     } else {
       particles.current.forEach((mesh) => {

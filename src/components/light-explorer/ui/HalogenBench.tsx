@@ -85,7 +85,7 @@ export default function HalogenBench() {
         {mode === 'cutaway' && (
           <p className="mt-2 text-xs leading-relaxed text-[#594a39]">
             {halogenMode === 'iodine'
-              ? 'Simulated cycle: tungsten leaves the axial C-8 coil, reacts near the warm quartz wall, and cycles back to the filament—not a fluorescent discharge.'
+              ? 'Simulated cycle: tungsten leaves the axial C-8 coil, reacts near the warm quartz wall, and returns to the filament. Moving dots show this schematic path, not molecular scale.'
               : 'Without iodine, evaporated tungsten condenses directly onto the close quartz wall.'}
           </p>
         )}
