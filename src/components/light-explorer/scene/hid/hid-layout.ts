@@ -4,11 +4,11 @@ import { SLOTS, STATIONS, type Action, type StationId } from '../edison/factory-
 type Footprint = CampusPoint & { width: number; depth: number }
 
 export const HID_BUILDINGS = {
-  engineering: { name: 'Engineering Building', sign: 'ENGINEERING', x: 0, z: -13, width: 15, depth: 7.5, turn: 0 },
-  advertising: { name: 'Advertising Building', sign: 'ADVERTISING', x: 16, z: 0, width: 12, depth: 7.5, turn: -1 },
-  laboratory: { name: 'Lamp Laboratory', sign: 'LAMP LABORATORY', x: 0, z: 13, width: 15, depth: 7.5, turn: 2 },
-  institute: { name: 'Lighting Institute', sign: 'LIGHTING INSTITUTE', x: -16, z: 0, width: 12, depth: 7.5, turn: 1 },
-  research: { name: 'Niskayuna Research Annex', sign: 'NISKAYUNA, NY · OFF-SITE EXHIBIT', x: 31, z: -13, width: 10.5, depth: 7, turn: -1 },
+  engineering: { name: 'Engineering Building', sign: 'ENGINEERING', x: 0, z: -13.5, width: 16.5, depth: 8, turn: 0 },
+  advertising: { name: 'Advertising Building', sign: 'ADVERTISING', x: 16.5, z: 0, width: 13, depth: 7.8, turn: -1 },
+  laboratory: { name: 'Lamp Laboratory', sign: 'LAMP LABORATORY', x: 0, z: 14.1, width: 21, depth: 9.2, turn: 2 },
+  institute: { name: 'Lighting Institute', sign: 'LIGHTING INSTITUTE', x: -16.5, z: 0, width: 13.5, depth: 8, turn: 1 },
+  research: { name: 'Niskayuna Research Annex', sign: 'NISKAYUNA, NY · OFF-SITE EXHIBIT', x: 32, z: -13, width: 12, depth: 7.5, turn: -1 },
 } as const
 
 export type HidBuilding = keyof typeof HID_BUILDINGS
@@ -16,7 +16,7 @@ export type HidRoom = HidBuilding | 'yard'
 export const BUILDING_IDS = Object.keys(HID_BUILDINGS) as HidBuilding[]
 export const HID_START = { x: -5.6, z: 5.3 }
 export const POOL_RADIUS = 4.05
-export const HID_BOUNDS = { left: -24, right: 37, north: -21, south: 20 }
+export const HID_BOUNDS = { left: -25, right: 39, north: -21, south: 22 }
 
 export const HID_BENCHES = {
   stores: { x: -4, z: -13.5, room: 'engineering', side: 1 },
@@ -61,6 +61,7 @@ const furniture: Footprint[] = [
   ...(['institute', 'research', 'exhibit', 'endurance'] as const).map((id) => ({ ...HID_FOCUSES[id], width: 2.5, depth: 1.15 })),
   { ...HID_FOCUSES.compare, ...HID_COMPARE_TABLE },
   { ...HID_FOCUSES.yard, width: 0.42, depth: 0.42 },
+  ...[-10.6, 10.6].flatMap((x) => [-7.6, 7.6].map((z) => ({ x, z, width: 0.34, depth: 0.34 }))),
 ]
 
 const obstacles = [

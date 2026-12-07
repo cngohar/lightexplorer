@@ -206,8 +206,8 @@ export default function HidFloor({ controls, scenario, job, buildLamp, room, foc
       desired.set(target.x + 1.24, target.y + 1.35, target.z + 2.44 + portrait)
     } else {
       const outdoors = currentRoom.current === 'yard'
-      desired.set(position.x + (outdoors ? 3.3 : 1.5), outdoors ? 11.6 + portrait * 2.4 : 6.2, position.z + (outdoors ? 7.6 : 5.6) + portrait * 4)
-      target.set(position.x + (outdoors ? 1.25 : 0), outdoors ? 0.65 : 0.8, position.z - (outdoors ? 4.6 : 1.3))
+      desired.set(position.x + (outdoors ? 3.0 : 1.5), outdoors ? 14.5 + portrait * 2.6 : 6.2, position.z + (outdoors ? 6.0 : 5.6) + portrait * 3.5)
+      target.set(position.x + (outdoors ? 0.8 : 0), outdoors ? 0.8 : 0.8, position.z - (outdoors ? 3.8 : 1.3))
     }
     const blend = !cameraReady.current || reducedMotion || reset.current ? 1 : 1 - Math.exp(-dt * (inspection ? 13 : 6.8))
     camera.position.lerp(desired, blend)

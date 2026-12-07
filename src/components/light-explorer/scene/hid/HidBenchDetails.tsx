@@ -6,7 +6,7 @@ import { setSceneCursor } from '@/lib/safe-canvas-events'
 import { FactorySign } from '../edison/FactoryProps'
 import { steelTexture } from '../tungsten/period-textures'
 import { Block } from '../WorkshopAvatar'
-import type { HidRoom } from './hid-layout'
+import { HID_BUILDINGS, type HidRoom } from './hid-layout'
 import { useHidDrag } from './useHidDrag'
 
 export type HidDrawer = 'quartz' | 'alumina'
@@ -111,7 +111,10 @@ export function HidWorkLamp({ lamp, reducedMotion, aim, toggle }: {
 export function HidLabConduit({ room }: { room: HidRoom }) {
   if (room !== 'laboratory' && room !== 'engineering') return null
   const laboratory = room === 'laboratory'
-  const z = laboratory ? 9.51 : -16.68
+  // Mount conduit along the north interior wall of each room regardless of building depth.
+  const z = laboratory
+    ? HID_BUILDINGS.laboratory.z - HID_BUILDINGS.laboratory.depth / 2 + 0.26
+    : HID_BUILDINGS.engineering.z - HID_BUILDINGS.engineering.depth / 2 + 0.18
   return <group position-z={z}>
     {[-1, 1].map((side) => <group key={side} position-x={side * 4.25}>
       <mesh position-y={1.03} rotation-z={Math.PI / 2}>

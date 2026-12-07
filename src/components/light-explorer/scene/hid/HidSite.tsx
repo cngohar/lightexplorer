@@ -13,15 +13,141 @@ import { hidFloodTarget } from './hid-simulation'
 const STONE = '#d5c6aa'
 const SLATE = '#425252'
 const FLOOR = '#aaa38c'
-const TREES = [[-22, -13], [-21, 11], [-9, -19], [10, -17], [13, -15], [14, 12], [21, 12], [24, 3], [36, -19], [36, -6], [-12, 16]]
+const BRICK_GABLE = '#975b49'
+const TREES: [number, number][] = [
+  [-22, -13], [-21, 11], [-10.5, -19], [11, -17.5], [13.5, -15],
+  [14, 12], [21, 12], [24, 3], [38, -20.5], [38, -5.5], [-13.5, 16],
+]
 
-function Sash({ x, z, y = 2.04 }: { x: number; z: number; y?: number }) {
-  return <group position={[x, y, z]}>
-    <Block at={[0, 0, 0]} size={[0.88, 1.44, 0.085]} color={STONE} />
-    <Block at={[0, 0, 0.053]} size={[0.76, 1.26, 0.038]} color="#44616d" />
-    <Block at={[0, 0, 0.08]} size={[0.045, 1.27, 0.018]} color="#ede1c8" />
-    <Block at={[0, 0, 0.08]} size={[0.78, 0.045, 0.019]} color="#ede1c8" />
-    <Block at={[0, -0.71, 0.042]} size={[1, 0.08, 0.18]} color={STONE} />
+function GeorgianWindow({ at, rotY = 0, w = 0.88, h = 1.38, night = false }: {
+  at: [number, number, number]; rotY?: number; w?: number; h?: number; night?: boolean
+}) {
+  return <group position={at} rotation-y={rotY}>
+    <Block at={[0, 0, 0]} size={[w, h, 0.085]} color={STONE} />
+    <mesh position={[0, 0, 0.048]}>
+      <boxGeometry args={[w - 0.12, h - 0.16, 0.04]} />
+      <meshStandardMaterial color={night ? '#f4cd8a' : '#3e5965'} emissive="#ffb964" emissiveIntensity={night ? 0.52 : 0} roughness={0.3} />
+    </mesh>
+    {[-0.14, 0.14].map((x) => <Block key={x} at={[x, 0, 0.074]} size={[0.032, h - 0.15, 0.02]} color="#ede1c8" />)}
+    {[-0.22, 0.22].map((y) => <Block key={y} at={[0, y, 0.075]} size={[w - 0.1, 0.032, 0.02]} color="#ede1c8" />)}
+    <Block at={[0, -h / 2 + 0.01, 0.046]} size={[w + 0.14, 0.085, 0.19]} color={STONE} />
+    <Block at={[0, h / 2 + 0.05, 0.046]} size={[w + 0.1, 0.12, 0.15]} color={STONE} />
+    <Block at={[0, h / 2 + 0.07, 0.068]} size={[0.16, 0.18, 0.16]} color="#e2d5bc" />
+  </group>
+}
+
+function RibbonWindow({ at, rotY = 0, length, height = 0.84, bays = 4, night = false }: {
+  at: [number, number, number]; rotY?: number; length: number; height?: number; bays?: number; night?: boolean
+}) {
+  return <group position={at} rotation-y={rotY}>
+    <Block at={[0, 0, 0]} size={[length, height + 0.08, 0.08]} color="#343d3d" />
+    <mesh position-z={0.045}>
+      <planeGeometry args={[length - 0.1, height - 0.04]} />
+      <meshPhysicalMaterial color={night ? '#c8ded8' : '#678691'} emissive="#cbe5da" emissiveIntensity={night ? 0.35 : 0} roughness={0.16} clearcoat={0.7} metalness={0.15} />
+    </mesh>
+    {Array.from({ length: bays - 1 }, (_, i) => (
+      <Block key={i} at={[-length / 2 + ((i + 1) * length) / bays, 0, 0.05]} size={[0.045, height, 0.03]} color="#2b3333" />
+    ))}
+    <Block at={[0, -height / 2 - 0.03, 0.05]} size={[length + 0.08, 0.06, 0.14]} color="#d7d2c2" />
+  </group>
+}
+
+function Quoins({ w, d, h }: { w: number; d: number; h: number }) {
+  const rows = Math.floor((h - 0.85) / 0.48)
+  return <>
+    {[-1, 1].flatMap((sx) => [-1, 1].map((sz) =>
+      Array.from({ length: rows }, (_, i) => {
+        const wide = i % 2 === 0
+        return <Block key={`${sx}:${sz}:${i}`}
+          at={[sx * (w / 2 - (wide ? 0.16 : 0.09)), 0.78 + i * 0.48, sz * (d / 2 - (wide ? 0.09 : 0.16))]}
+          size={[wide ? 0.4 : 0.24, 0.23, wide ? 0.24 : 0.4]} color={STONE} />
+      }),
+    ))}
+  </>
+}
+
+function GeorgianPortico({ d, sign, night }: { d: number; sign: string; night: boolean }) {
+  const pediment = useMemo(() => {
+    const geometry = new BufferGeometry()
+    geometry.setAttribute('position', new Float32BufferAttribute([-2.05, 0, 0, 2.05, 0, 0, 0, 0.92, 0], 3))
+    geometry.computeVertexNormals()
+    return geometry
+  }, [])
+  return <group position={[0, 0, d / 2]}>
+    <Block at={[0, 0.07, 0.68]} size={[4.2, 0.14, 1.4]} color={STONE} />
+    <Block at={[0, 0.035, 1.48]} size={[3.6, 0.07, 0.36]} color="#c8baa0" />
+    {[-1.72, -1.08, 1.08, 1.72].map((cx) => <group key={cx} position={[cx, 0.14, 1.1]}>
+      <Block at={[0, 0.09, 0]} size={[0.3, 0.18, 0.3]} color={STONE} />
+      <mesh position-y={1.65} castShadow>
+        <cylinderGeometry args={[0.1, 0.12, 2.96, 12]} />
+        <meshStandardMaterial color="#e7dcc4" roughness={0.78} />
+      </mesh>
+      <Block at={[0, 3.19, 0]} size={[0.32, 0.14, 0.32]} color={STONE} />
+    </group>)}
+    <Block at={[0, 3.51, 0.65]} size={[4.22, 0.34, 1.38]} color={STONE} />
+    <Block at={[0, 3.71, 0.65]} size={[4.36, 0.1, 1.4]} color="#e5dac0" />
+    <mesh geometry={pediment} position={[0, 3.76, 1.32]}>
+      <meshStandardMaterial color={BRICK_GABLE} side={DoubleSide} />
+    </mesh>
+    {[-1, 1].map((side) => <mesh key={side} position={[side * 1.07, 4.24, 0.68]} rotation-z={-side * Math.atan2(0.92, 2.05)}>
+      <boxGeometry args={[Math.hypot(2.05, 0.92) + 0.25, 0.12, 1.42]} />
+      <meshStandardMaterial color={SLATE} roughness={0.86} />
+    </mesh>)}
+    <Block at={[0, 1.24, 0.03]} size={[2.06, 2.34, 0.1]} color="#354749" />
+    <Block at={[0, 2.52, 0.05]} size={[2.16, 0.28, 0.12]} color={STONE} />
+    {[-1.95, 1.95].map((sx) => <group key={sx} position={[sx, 2.35, 0.16]}>
+      <Block at={[0, 0, 0]} size={[0.08, 0.24, 0.14]} color="#3c4645" />
+      <mesh position={[0, 0.15, 0.07]}>
+        <sphereGeometry args={[0.09, 12, 8]} />
+        <meshStandardMaterial color="#f6e7c4" emissive="#ffd185" emissiveIntensity={night ? 2.2 : 0.15} />
+      </mesh>
+    </group>)}
+    {[-2.48, 2.48].map((px) => <group key={px} position={[px, 0, 0.28]}>
+      <Block at={[0, 0.18, 0]} size={[0.68, 0.36, 0.42]} color={STONE} />
+      <Block at={[0, 0.48, 0]} size={[0.56, 0.28, 0.32]} color="#4d6846" />
+    </group>)}
+    <FactorySign name={sign} color="#f1e1c0" at={[0, 3.49, 1.385]} size={[3.7, 0.33]} />
+  </group>
+}
+
+function LightingBellTower({ y }: { y: number }) {
+  return <group position={[0, y, 0.2]} name="Lighting Institute 72-ft bell tower">
+    <Block at={[0, 0.95, 0]} size={[2.55, 2.1, 2.55]} color="#d3b29d" />
+    {[-1, 1].flatMap((sx) => [-1, 1].map((sz) => (
+      <Block key={`${sx}:${sz}`} at={[sx * 1.24, 0.95, sz * 1.24]} size={[0.24, 2.05, 0.24]} color={STONE} />
+    )))}
+    {[0, Math.PI / 2, Math.PI, -Math.PI / 2].map((rot, idx) => <group key={idx} rotation-y={rot}>
+      <Block at={[0, 1.05, 1.29]} size={[0.84, 1.14, 0.06]} color={STONE} />
+      <Block at={[0, 1.05, 1.31]} size={[0.68, 0.98, 0.06]} color="#334547" />
+      <mesh position={[0, 1.2, 1.35]} rotation-x={Math.PI / 2}>
+        <cylinderGeometry args={[0.26, 0.26, 0.03, 18]} />
+        <meshStandardMaterial color="#f0e5cc" roughness={0.5} />
+      </mesh>
+    </group>)}
+    <Block at={[0, 2.08, 0]} size={[2.82, 0.2, 2.82]} color={STONE} />
+    <Block at={[0, 2.32, 0]} size={[2.68, 0.28, 2.68]} color="#e5dac2" />
+    {[-1.24, 1.24].flatMap((ux) => [-1.24, 1.24].map((uz) => (
+      <mesh key={`urn:${ux}:${uz}`} position={[ux, 2.58, uz]}>
+        <cylinderGeometry args={[0.08, 0.13, 0.26, 10]} />
+        <meshStandardMaterial color={STONE} roughness={0.78} />
+      </mesh>
+    )))}
+    <Block at={[0, 3.15, 0]} size={[1.65, 1.45, 1.65]} color="#2f3f41" />
+    {[-0.86, 0, 0.86].flatMap((px) => [-0.86, 0.86].map((pz) => (
+      <Block key={`${px}:${pz}`} at={[px, 3.15, pz]} size={[0.18, 1.5, 0.18]} color={STONE} />
+    )))}
+    {[-0.86, 0.86].map((px) => (
+      <Block key={`mid:${px}`} at={[px, 3.15, 0]} size={[0.18, 1.5, 0.18]} color={STONE} />
+    ))}
+    <Block at={[0, 3.96, 0]} size={[2.12, 0.2, 2.12]} color={STONE} />
+    <mesh position-y={5.15} rotation-y={Math.PI / 4} castShadow>
+      <coneGeometry args={[1.36, 2.2, 4]} />
+      <meshStandardMaterial color={SLATE} roughness={0.85} />
+    </mesh>
+    <mesh position-y={6.45}>
+      <cylinderGeometry args={[0.03, 0.055, 0.52, 8]} />
+      <meshStandardMaterial color="#caa65e" metalness={0.68} roughness={0.32} />
+    </mesh>
   </group>
 }
 
@@ -45,64 +171,107 @@ function LaboratoryWall({ width }: { width: number }) {
   </>
 }
 
-function NelaBuilding({ id, open, walk, brick }: { id: HidBuilding; open: boolean; walk: (p: CampusPoint) => void; brick: Texture }) {
+function NelaBuilding({ id, open, night, walk, brick }: { id: HidBuilding; open: boolean; night: boolean; walk: (p: CampusPoint) => void; brick: Texture }) {
   const { x, z, turn, width: w, depth: d, sign } = HID_BUILDINGS[id]
   const annex = id === 'research'
+  const isLab = id === 'laboratory'
+  const h = annex ? 4.5 : isLab ? 6.4 : 5.8
+  const ridge = isLab ? 1.85 : 1.55
   const gable = useMemo(() => {
     const geometry = new BufferGeometry()
-    geometry.setAttribute('position', new Float32BufferAttribute([0, 0, -d / 2, 0, 0, d / 2, 0, 1.04, 0], 3))
+    geometry.setAttribute('position', new Float32BufferAttribute([0, 0, -d / 2, 0, 0, d / 2, 0, ridge, 0], 3))
     geometry.computeVertexNormals()
     return geometry
-  }, [d])
+  }, [d, ridge])
   const transition = (event: { stopPropagation: () => void }) => { event.stopPropagation(); walk(hidDoor(id)) }
-  const wall = (at: [number, number, number], dims: [number, number, number]) => <mesh position={at} receiveShadow>
+  const wall = (at: [number, number, number], dims: [number, number, number]) => <mesh position={at} receiveShadow castShadow={!open}>
     <boxGeometry args={dims} />
-    <meshStandardMaterial color={annex ? '#b9a88c' : '#d9b9a6'} map={annex ? undefined : brick} roughness={0.92} />
+    <meshStandardMaterial color={annex ? '#bfa98d' : '#cf9b87'} map={annex ? undefined : brick} roughness={0.9} />
   </mesh>
+  const frontOffsets = isLab ? [0.19, 0.31, 0.42] : [0.22, 0.38]
+  const sideOffsets = d >= 9 ? [-0.26, 0.26] : [0]
   return <group position={[x, 0, z]} rotation-y={turn * Math.PI / 2}>
     <Block at={[0, -0.08, 0]} size={[w, 0.16, d]} color={FLOOR} />
-    <Block at={[0, -0.035, d / 2 + 0.57]} size={[3.1, 0.07, 1.28]} color={STONE} />
+    <Block at={[0, -0.035, d / 2 + 0.57]} size={[3.6, 0.07, 1.32]} color={STONE} />
     {[-1, 1].map((side) => <group key={side}>
-      {wall([side * (w / 2 - 0.1), open ? 0.47 : 1.7, 0], [0.2, open ? 0.94 : 3.4, d])}
-      {open && id === 'laboratory' ? <group position={[side * (w / 4 + 0.54), 0, d / 2 - 0.15]}><LaboratoryWall width={w / 2 - 1.08} /></group>
-        : wall([side * (w / 4 + 0.54), open ? 0.25 : 1.7, d / 2 - 0.1], [w / 2 - 1.08, open ? 0.5 : 3.4, 0.2])}
-      {!open && [0.21, 0.38].map((spacing) => <Sash key={spacing} x={side * w * spacing} z={d / 2 + 0.005} />)}
+      {wall([side * (w / 2 - 0.1), open ? 0.47 : h / 2, 0], [0.2, open ? 0.94 : h, d])}
+      {open && isLab ? <group position={[side * (w / 4 + 0.54), 0, d / 2 - 0.15]}><LaboratoryWall width={w / 2 - 1.08} /></group>
+        : wall([side * (w / 4 + 0.54), open ? 0.25 : h / 2, d / 2 - 0.1], [w / 2 - 1.08, open ? 0.5 : h, 0.2])}
+      {!open && !annex && <>
+        {frontOffsets.map((spacing) => [1.78, 4.25].map((wy) => (
+          <GeorgianWindow key={`${spacing}:${wy}`} at={[side * w * spacing, wy, d / 2 + 0.005]} night={night} />
+        )))}
+        {sideOffsets.map((sz) => [1.78, 4.25].map((wy) => (
+          <GeorgianWindow key={`s:${sz}:${wy}`} at={[side * (w / 2 + 0.005), wy, sz * d]} rotY={side * Math.PI / 2} night={night} />
+        )))}
+      </>}
     </group>)}
-    {wall([0, open && turn === 2 ? 0.42 : 1.7, -d / 2 + 0.1], [w, open && turn === 2 ? 0.84 : 3.4, 0.2])}
+    {wall([0, open && turn === 2 ? 0.42 : open ? 1.7 : h / 2, -d / 2 + 0.1], [w, open && turn === 2 ? 0.84 : open ? 3.4 : h, 0.2])}
     {!open && <>
-      {wall([0, 2.94, d / 2 - 0.1], [2.16, 0.92, 0.2])}
-      <Block at={[0, 3.37, d / 2 + 0.01]} size={[w + 0.16, 0.17, 0.24]} color={STONE} />
-      <Block at={[0, 3.37, -d / 2]} size={[w + 0.16, 0.17, 0.22]} color={STONE} />
-      {annex ? <Block at={[0, 3.51, 0]} size={[w + 0.35, 0.22, d + 0.25]} color={SLATE} /> : <>
-        {[-1, 1].map((side) => <group key={side}>
-          <mesh geometry={gable} position={[side * (w / 2 - 0.07), 3.41, 0]}>
-            <meshStandardMaterial color="#975b49" side={DoubleSide} />
+      {wall([0, (h + 2.48) / 2, d / 2 - 0.1], [2.16, h - 2.48, 0.2])}
+      {annex ? <>
+        {/* 1950s Mid-Century Corporate Modernism for GE Research Niskayuna */}
+        <RibbonWindow at={[0, 3.2, d / 2 + 0.01]} length={w - 1.6} bays={5} night={night} />
+        {[-w * 0.29, w * 0.29].map((wx) => (
+          <RibbonWindow key={`low:${wx}`} at={[wx, 1.55, d / 2 + 0.01]} length={w * 0.32} bays={2} night={night} />
+        ))}
+        {[-1, 1].map((side) => [1.55, 3.2].map((wy) => (
+          <RibbonWindow key={`r:${side}:${wy}`} at={[side * (w / 2 + 0.01), wy, 0]} rotY={side * Math.PI / 2} length={d - 1.4} bays={3} night={night} />
+        )))}
+        <Block at={[0, 2.38, 0]} size={[w + 0.06, 0.42, d + 0.06]} color="#4d5c5c" />
+        <Block at={[0, 0.28, 0]} size={[w + 0.12, 0.56, d + 0.12]} color="#9e998b" />
+        <Block at={[0, h + 0.16, 0]} size={[w + 0.9, 0.32, d + 0.9]} color="#d7dacd" />
+        <Block at={[0, h + 0.62, -0.9]} size={[w * 0.44, 0.62, d * 0.36]} color="#76807c" />
+        {[-1.2, 1.2].map((sx) => (
+          <mesh key={sx} position={[sx, h + 1.15, -0.9]}>
+            <cylinderGeometry args={[0.14, 0.17, 0.62, 12]} />
+            <meshStandardMaterial color="#8c9691" metalness={0.55} roughness={0.4} />
           </mesh>
-          <mesh position={[0, 3.92, side * d / 4]} rotation-x={side * Math.atan2(1.04, d / 2)} castShadow>
-            <boxGeometry args={[w + 0.44, 0.17, Math.hypot(d / 2, 1.04) + 0.32]} />
+        ))}
+        {/* Cantilevered modernist entry canopy */}
+        <Block at={[0, 2.75, d / 2 + 0.68]} size={[4.4, 0.22, 1.38]} color="#d7dacd" />
+        {[-1.9, 1.9].map((cx) => <Block key={cx} at={[cx, 1.35, d / 2 + 1.24]} size={[0.09, 2.7, 0.09]} color="#3e4747" />)}
+        <Block at={[0, 1.25, d / 2 + 0.04]} size={[2.12, 2.5, 0.08]} color="#495f66" />
+        <FactorySign name={sign} color="#dde4db" at={[0, 2.77, d / 2 + 1.39]} size={[4.1, 0.34]} />
+      </> : <>
+        {/* Classical 1913–1921 Georgian Revival facade trim & pitched slate roofs */}
+        <Block at={[0, 0.28, 0]} size={[w + 0.14, 0.56, d + 0.14]} color={STONE} />
+        <Block at={[0, 3.04, 0]} size={[w + 0.18, 0.14, d + 0.18]} color={STONE} />
+        <Block at={[0, h - 0.1, 0]} size={[w + 0.32, 0.24, d + 0.32]} color={STONE} />
+        <Quoins w={w} d={d} h={h} />
+        <GeorgianPortico d={d} sign={sign} night={night} />
+        {id === 'engineering' && [-1, 1].flatMap((side) => frontOffsets.map((spacing) => [1.78, 4.25].map((wy) => (
+          <GeorgianWindow key={`back:${side}:${spacing}:${wy}`} at={[side * w * spacing, wy, -d / 2 - 0.005]} rotY={Math.PI} night={night} />
+        ))))}
+        {id === 'engineering' && <Block at={[0, h - 0.85, -d / 2 - 0.06]} size={[3.8, 1.3, 0.14]} color={STONE} />}
+        {[-1, 1].map((side) => <group key={side}>
+          <mesh geometry={gable} position={[side * (w / 2 - 0.06), h, 0]}>
+            <meshStandardMaterial color={BRICK_GABLE} side={DoubleSide} />
+          </mesh>
+          <mesh position={[0, h + ridge / 2, side * d / 4]} rotation-x={side * Math.atan2(ridge, d / 2)} castShadow>
+            <boxGeometry args={[w + 0.54, 0.18, Math.hypot(d / 2, ridge) + 0.4]} />
             <meshStandardMaterial color={SLATE} roughness={0.87} />
           </mesh>
         </group>)}
+        {(isLab || id === 'engineering') && <>
+          {[-w * 0.38, w * 0.38].map((cx) => <group key={cx} position={[cx, h + ridge * 0.85, 0]}>
+            <Block at={[0, 0.65, 0]} size={[0.72, 1.5, 0.72]} color={BRICK_GABLE} />
+            <Block at={[0, 1.44, 0]} size={[0.86, 0.14, 0.86]} color={STONE} />
+          </group>)}
+          {(isLab ? [-0.28, 0, 0.28] : [-0.24, 0.24]).map((dx) => (
+            <group key={dx} position={[dx * w, h + ridge * 0.46 + 0.36, d * 0.27]}>
+              <Block at={[0, 0, 0]} size={[1.18, 0.82, 1.15]} color={STONE} />
+              <Block at={[0, 0.02, 0.59]} size={[0.72, 0.6, 0.06]} color="#3c5661" />
+              <Block at={[0, 0.46, 0.03]} size={[1.34, 0.16, 1.3]} color={SLATE} />
+            </group>
+          ))}
+        </>}
+        {id === 'institute' && <LightingBellTower y={h + ridge - 0.25} />}
       </>}
-      {id === 'institute' && <group position={[0, 4.1, 0.32]}>
-        <Block at={[0, 0.68, 0]} size={[1.72, 1.7, 1.72]} color="#dfd0b4" />
-        <Block at={[0, 0.92, 0.87]} size={[0.58, 0.65, 0.05]} color="#364749" />
-        <Block at={[0, 1.5, 0]} size={[1.91, 0.15, 1.91]} color={STONE} />
-        <mesh position-y={1.93} rotation-y={Math.PI / 4}>
-          <coneGeometry args={[1.2, 0.82, 4]} />
-          <meshStandardMaterial color={SLATE} />
-        </mesh>
-        <Block at={[0, 2.42, 0]} size={[0.075, 0.25, 0.075]} color={STONE} />
-      </group>}
     </>}
     <group onClick={transition}>
-      {!open && <>
-        {[-1, 1].map((side) => <Block key={side} at={[side * 1.16, 1.27, d / 2 + 0.046]} size={[0.23, 2.54, 0.25]} color={STONE} />)}
-        <Block at={[0, 2.55, d / 2 + 0.071]} size={[2.58, 0.2, 0.32]} color={STONE} />
-        <FactorySign name={sign} color={annex ? '#cbd6cd' : '#e5d0a7'} at={[0, 2.9, d / 2 + 0.065]} size={[annex ? 5.25 : 4.15, 0.48]} />
-      </>}
-      <mesh position={[0, 1.12, d / 2 + 0.12]}>
-        <boxGeometry args={[2.15, 2.24, 0.1]} />
+      <mesh position={[0, 1.18, d / 2 + (open ? 0.12 : 0.72)]}>
+        <boxGeometry args={[2.3, 2.36, 0.85]} />
         <meshBasicMaterial visible={false} />
       </mesh>
     </group>
@@ -127,15 +296,30 @@ function PoolWater({ night, reducedMotion }: { night: boolean; reducedMotion: bo
     texture.needsUpdate = true
     return texture
   }, [])
+  const plume = useRef<Group>(null)
   useEffect(() => () => ripples.dispose(), [ripples])
-  useFrame((_, delta) => {
-    if (!reducedMotion) ripples.offset.set((ripples.offset.x + delta * 0.023) % 1, (ripples.offset.y + delta * 0.038) % 1)
+  useFrame(({ clock }, delta) => {
+    if (!reducedMotion) {
+      ripples.offset.set((ripples.offset.x + delta * 0.023) % 1, (ripples.offset.y + delta * 0.038) % 1)
+      if (plume.current) plume.current.scale.y = 0.92 + 0.1 * Math.sin(clock.elapsedTime * 5.2)
+    }
   })
-  return <mesh position-y={0.131} rotation-x={-Math.PI / 2}>
-    <circleGeometry args={[POOL_RADIUS - 0.17, 64]} />
-    <meshPhysicalMaterial color={night ? '#2b4963' : '#658e91'} map={ripples} bumpMap={ripples} bumpScale={0.072}
-      roughness={0.26} metalness={0.19} clearcoat={0.68} />
-  </mesh>
+  return <>
+    <mesh position-y={0.131} rotation-x={-Math.PI / 2}>
+      <circleGeometry args={[POOL_RADIUS - 0.17, 64]} />
+      <meshPhysicalMaterial color={night ? '#2b4963' : '#658e91'} map={ripples} bumpMap={ripples} bumpScale={0.072}
+        roughness={0.26} metalness={0.19} clearcoat={0.68} />
+    </mesh>
+    <group position-y={0.13}>
+      <mesh position-y={0.16}><cylinderGeometry args={[0.45, 0.56, 0.32, 24]} /><meshStandardMaterial color={STONE} roughness={0.8} /></mesh>
+      <mesh position-y={0.44}><cylinderGeometry args={[0.14, 0.22, 0.36, 16]} /><meshStandardMaterial color={STONE} roughness={0.78} /></mesh>
+      <group ref={plume} position-y={0.62}>
+        <mesh position-y={0.46}><cylinderGeometry args={[0.025, 0.075, 0.92, 12]} />
+          <meshPhysicalMaterial color="#dceff2" transparent opacity={0.55} roughness={0.14} clearcoat={0.7} />
+        </mesh>
+      </group>
+    </group>
+  </>
 }
 
 export const HidSite = memo(function HidSite({ interior, night, reducedMotion, walk }: {
@@ -185,7 +369,7 @@ export const HidSite = memo(function HidSite({ interior, night, reducedMotion, w
     <fog attach="fog" args={[night ? '#142337' : '#afc2c0', 36, 88]} />
     <hemisphereLight color={night ? '#aabfff' : '#fff3e1'} groundColor={night ? '#524759' : '#817b68'} intensity={night ? 0.54 : 1.39} />
     <directionalLight position={[-15, 24, 13]} color={night ? '#acc7ff' : '#ffedce'} intensity={night ? 0.45 : 1.92} castShadow={!night}
-      shadow-mapSize={[1024, 1024]} shadow-camera-left={-24} shadow-camera-right={24} shadow-camera-top={23} shadow-camera-bottom={-23} shadow-normalBias={0.035} />
+      shadow-mapSize={[1024, 1024]} shadow-camera-left={-26} shadow-camera-right={38} shadow-camera-top={24} shadow-camera-bottom={-24} shadow-normalBias={0.035} />
     <mesh rotation-x={-Math.PI / 2} position-y={-0.035} receiveShadow onClick={(event) => {
       event.stopPropagation()
       walk({ x: event.point.x, z: event.point.z })
@@ -202,14 +386,32 @@ export const HidSite = memo(function HidSite({ interior, night, reducedMotion, w
       <meshStandardMaterial color="#c8bba1" map={paving} roughness={0.96} />
     </mesh>
     {[-1, 1].map((side) => <group key={side}>
-      <Block at={[side * 9, -0.043, 0]} size={[9.2, 0.085, 2.06]} color="#c9b99d" />
-      <Block at={[0, -0.043, side * 7.6]} size={[2.1, 0.085, 6.8]} color="#c9b99d" />
+      <mesh position={[side * 9, -0.043, 0]} receiveShadow>
+        <boxGeometry args={[9.2, 0.085, 2.06]} />
+        <meshStandardMaterial color="#c8bba1" map={paving} roughness={0.95} />
+      </mesh>
+      <mesh position={[0, -0.043, side * 7.6]} receiveShadow>
+        <boxGeometry args={[2.1, 0.085, 6.8]} />
+        <meshStandardMaterial color="#c8bba1" map={paving} roughness={0.95} />
+      </mesh>
     </group>)}
-    <Block at={[23, -0.056, -11.6]} size={[10.5, 0.108, 2.05]} color="#aa9f8c" />
-    <Block at={[23, -0.056, 0]} size={[2.05, 0.108, 23.9]} color="#aa9f8c" />
-    <group position={[26, 0, -10.02]}>
+    {[-10.6, 10.6].flatMap((lx) => [-7.6, 7.6].map((lz) => <group key={`lamp:${lx}:${lz}`} position={[lx, 0, lz]}>
+      <Block at={[0, 0.16, 0]} size={[0.32, 0.32, 0.32]} color="#3a4545" />
+      <mesh position-y={1.65} castShadow>
+        <cylinderGeometry args={[0.045, 0.075, 2.8, 10]} />
+        <meshStandardMaterial color="#2f3a3a" metalness={0.55} roughness={0.42} />
+      </mesh>
+      <mesh position-y={3.14}>
+        <sphereGeometry args={[0.2, 14, 10]} />
+        <meshStandardMaterial color="#f5e7c6" emissive="#ffd185" emissiveIntensity={night ? 2.4 : 0.18} />
+      </mesh>
+      {night && <pointLight position={[0, 3.1, 0]} color="#ffd58e" intensity={4.5} distance={14} />}
+    </group>))}
+    <Block at={[25.1, -0.056, -13]} size={[6.3, 0.108, 2.05]} color="#aa9f8c" />
+    <Block at={[23, -0.056, -1.04]} size={[2.05, 0.108, 25.97]} color="#aa9f8c" />
+    <group position={[25.8, 0, -10.95]}>
       <Block at={[0, 0.77, 0]} size={[0.11, 1.54, 0.11]} color="#575c59" />
-      <FactorySign name="OFF-SITE EXHIBIT · NISKAYUNA, NY" color="#d7dbba" at={[0, 1.44, 0.04]} size={[4.4, 0.5]} />
+      <FactorySign name="OFF-SITE EXHIBIT · NISKAYUNA, NY" color="#d7dbba" at={[0, 1.44, 0.04]} size={[3.2, 0.42]} />
     </group>
     <mesh position-y={0.046}>
       <cylinderGeometry args={[POOL_RADIUS, POOL_RADIUS, 0.16, 64]} />
@@ -227,7 +429,7 @@ export const HidSite = memo(function HidSite({ interior, night, reducedMotion, w
         <meshStandardMaterial color={['#5d7750', '#708355', '#4c6c51'][i % 3]} flatShading roughness={0.96} />
       </mesh>
     </group>)}
-    {BUILDING_IDS.map((id) => <NelaBuilding key={id} id={id} open={interior === id} walk={walk} brick={brick} />)}
+    {BUILDING_IDS.map((id) => <NelaBuilding key={id} id={id} open={interior === id} night={night} walk={walk} brick={brick} />)}
   </>
 })
 

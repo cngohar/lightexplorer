@@ -51,22 +51,22 @@ export function HidMap({ position, visit, enter, visitQuad }: {
   position: CampusPoint; visit: (focus: HidFocus) => void; enter: (id: HidBuilding) => void; visitQuad: () => void
 }) {
   return <>
-    <svg role="img" aria-label="Engineering is north, Advertising east, Lamp Laboratory south and the Institute west. Niskayuna is an off-site exhibit." viewBox="-24 -22 62 44" className="max-h-[39dvh] w-full rounded-lg border border-[#d5c4a7] bg-[#e8e8d4]">
-      <rect x="-22" y="-19.5" width="44" height="39" rx="1" fill="#d3d6bc" />
-      <path d="M -12 0 H 12 M 0 -9.5 V 9.5" stroke="#f6ebd4" strokeWidth="1.7" />
+    <svg role="img" aria-label="Engineering is north, Advertising east, Lamp Laboratory south and the Institute west. Niskayuna is an off-site exhibit." viewBox="-25 -22 65 45" className="max-h-[39dvh] w-full rounded-lg border border-[#d5c4a7] bg-[#e8e8d4]">
+      <rect x="-23" y="-20" width="46" height="41" rx="1" fill="#d3d6bc" />
+      <path d="M -12.5 0 H 12.6 M 0 -9.5 V 9.5" stroke="#f6ebd4" strokeWidth="1.7" />
       <circle r={POOL_RADIUS + 1.15} fill="#f5ebd5" />
       <circle r={POOL_RADIUS} fill="#6b9999" stroke="#faf0d8" strokeWidth=".31" />
-      <path d="M 21 0 H 23 V -13 H 27" stroke="#8c826a" strokeWidth=".58" strokeDasharray="1 .65" fill="none" />
+      <path d="M 20.4 0 H 23 V -13 H 28.25" stroke="#8c826a" strokeWidth=".58" strokeDasharray="1 .65" fill="none" />
       {BUILDING_IDS.map((id) => {
         const { x, z, width, depth, turn } = HID_BUILDINGS[id]
         return <rect key={id} width={width} height={depth} x={-width / 2} y={-depth / 2} rx=".42" transform={`translate(${x} ${z}) rotate(${-turn * 90})`}
           fill={id === 'research' ? '#8a8f79' : '#a5634c'} stroke="#6c4e38" strokeWidth=".34" />
       })}
       <g fontFamily="system-ui, sans-serif" fontSize="1.65" fontWeight="650" textAnchor="middle" fill="#45372a">
-        <text x="0" y="-18.1">Engineering</text><text x="-16" y="8.1">Institute</text>
-        <text x="16" y="8.1">Advertising</text><text x="0" y="19">Lamp Laboratory</text>
-        <text x="30.5" y="-5.3">Niskayuna, NY</text><text x="30.5" y="-3.25" fontSize="1.36">Off-site exhibit</text>
-        <text x="7" y="5.15" textAnchor="start" fontSize="1.45">Floodlight</text>
+        <text x="0" y="-18.6">Engineering</text><text x="-16.5" y="8.8">Institute</text>
+        <text x="16.5" y="8.6">Advertising</text><text x="0" y="20.7">Lamp Laboratory</text>
+        <text x="32" y="-4.7">Niskayuna, NY</text><text x="32" y="-2.65" fontSize="1.36">Off-site exhibit</text>
+        <text x="6.2" y="5.4" textAnchor="end" fontSize="1.45">Floodlight</text>
         <text x="-20.5" y="-15.6">N</text>
       </g>
       <path d="M-20.5 -14.5 l-1 2.1 h2 z" fill="#45372a" />
