@@ -35,7 +35,7 @@ export const HID_FOCUSES = {
   test: { name: 'Photometric Test Bay', ...HID_BENCHES.test, stand: { x: -1.43, z: 13.8 } },
   compare: { name: 'Lamp Comparison Bench', room: 'laboratory', x: 0.59, z: 13.18, stand: { x: 0.59, z: 14.65 } },
   endurance: { name: 'Endurance Bay', room: 'laboratory', x: 4, z: 13.5, stand: { x: 4, z: 15 } },
-  yard: { name: 'Test Yard Floodlight', room: 'yard', x: 7, z: 6.4, stand: { x: 5.9, z: 7.1 } },
+  yard: { name: 'Test Yard Floodlight', room: 'yard', x: 5.8, z: 4.2, stand: { x: 4.8, z: 5 } },
 } as const
 export type HidFocus = keyof typeof HID_FOCUSES
 export const FOCUS_IDS = Object.keys(HID_FOCUSES) as HidFocus[]

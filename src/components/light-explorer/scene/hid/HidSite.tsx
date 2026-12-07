@@ -123,6 +123,8 @@ function LightingBellTower({ y }: { y: number }) {
         <cylinderGeometry args={[0.26, 0.26, 0.03, 18]} />
         <meshStandardMaterial color="#f0e5cc" roughness={0.5} />
       </mesh>
+      <Block at={[0, 1.27, 1.37]} size={[0.03, 0.16, 0.02]} color="#252c2d" />
+      <Block at={[0.06, 1.2, 1.37]} size={[0.13, 0.03, 0.02]} color="#252c2d" />
     </group>)}
     <Block at={[0, 2.08, 0]} size={[2.82, 0.2, 2.82]} color={STONE} />
     <Block at={[0, 2.32, 0]} size={[2.68, 0.28, 2.68]} color="#e5dac2" />

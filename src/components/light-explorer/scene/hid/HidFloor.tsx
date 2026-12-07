@@ -197,8 +197,8 @@ export default function HidFloor({ controls, scenario, job, buildLamp, room, foc
       const yard = framing === 'yard'
       const close = framing === 'research' || framing === 'endurance'
       target.set(frame.x, yard ? 2.12 : 1.23 - portrait * 0.32, frame.z)
-      desired.set(frame.x + (yard ? 4 : close ? 1.15 : 1.9), yard ? 4.8 : close ? 2.46 : 3.27,
-        frame.z + (yard ? 5.1 : close ? 2.68 : 3.8) + portrait * 1.55)
+      desired.set(frame.x + (yard ? 3.5 : close ? 1.15 : 1.9), yard ? 5 : close ? 2.46 : 3.27,
+        frame.z + (yard ? 4 : close ? 2.68 : 3.8) + portrait * 1.55)
     } else if (job.animation?.effect && !reducedMotion) {
       const { station, point } = SLOTS[job.animation.slot]
       const [x, , z] = hidStationOrigin(station)

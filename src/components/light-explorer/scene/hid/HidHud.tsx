@@ -66,7 +66,7 @@ export function HidMap({ position, visit, enter, visitQuad }: {
         <text x="0" y="-18.6">Engineering</text><text x="-16.5" y="8.8">Institute</text>
         <text x="16.5" y="8.6">Advertising</text><text x="0" y="20.7">Lamp Laboratory</text>
         <text x="32" y="-4.7">Niskayuna, NY</text><text x="32" y="-2.65" fontSize="1.36">Off-site exhibit</text>
-        <text x="6.2" y="5.4" textAnchor="end" fontSize="1.45">Floodlight</text>
+        <text x="5.8" y="6.2" textAnchor="middle" fontSize="1.45">Floodlight</text>
         <text x="-20.5" y="-15.6">N</text>
       </g>
       <path d="M-20.5 -14.5 l-1 2.1 h2 z" fill="#45372a" />
