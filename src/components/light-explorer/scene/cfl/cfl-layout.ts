@@ -7,44 +7,48 @@ type Footprint = CampusPoint & { width: number; depth: number }
  * Representative reconstruction of the Philips Terneuzen SL-production setting (c. 1989).
  * Layout is arranged for navigation; no dated 1980s room-by-room floor plan was recovered.
  */
-// Real Philips Terneuzen campus orientation: North = -Z, Mr. F.J. Haarmanweg = East (+X),
-// Gerard Philipsweg & Gent-Terneuzen Canal = West (-X), central Binnentuin courtyard in between.
+// Huge historical-proportion Philips Terneuzen campus (Haarmanweg 25 & Gerard Philipsweg):
+// North = -Z, Mr. F.J. Haarmanweg = East (+X), Gerard Philipsweg & Canal = West (-X), twin Binnentuin courtyards.
 export const CFL_BUILDINGS = {
-  hall: { name: 'SL Production Hall (1964 · Reconstruction)', sign: 'PHILIPS TERNEUZEN · HAL 1 (SL)', x: -5.5, z: -8.5, width: 18, depth: 7.6, turn: 0 },
-  testbay: { name: '1971 Hall 3 · Test & Fit Wing', sign: 'HAL 3 · TEST & FIT', x: -12.5, z: 2.8, width: 11.2, depth: 8, turn: 1 },
-  warehouse: { name: '1985 Energy-Saving Lamp Warehouse', sign: '1985 MAGAZIJN · DISPATCH', x: 10, z: 4, width: 10.6, depth: 7.6, turn: 0 },
+  hall: { name: 'SL Production Hall (1964 · Reconstruction)', sign: 'PHILIPS TERNEUZEN · HAL 1 (SL)', x: -12, z: -22, width: 44, depth: 13, turn: 0 },
+  testbay: { name: '1971 Hall 3 · Test & Fit Wing', sign: 'HAL 3 · TEST & FIT', x: -27.5, z: 4.5, width: 34, depth: 13, turn: 1 },
+  warehouse: { name: '1985 Energy-Saving Lamp Warehouse', sign: '1985 MAGAZIJN · DISPATCH', x: 21.5, z: 14, width: 24, depth: 16, turn: 0 },
 } as const
 
-// Contextual Kadaster/BAG structures flanking the Binnentuin & Haarmanweg entrance (excluded from walkability).
+// Contextual Kadaster/BAG structures forming the connected twin-courtyard E-plan & Haarmanweg entrance.
 export const CFL_ANNEXES = {
-  office: { name: '1976 Reception & Canteen (Haarmanweg 25)', x: 9, z: -8.8, width: 6.8, depth: 5.6 },
-  gatehouse: { name: '1964 Portiersloge (Gatehouse)', x: 15.6, z: 10.6, width: 2.6, depth: 1.8 },
-  connector: { name: 'West Spine Pipe-Bridge', x: -12, z: -3.75, width: 5, depth: 1.9 },
+  office: { name: '1976 Reception & Canteen (Haarmanweg 25)', x: 20.5, z: -22, width: 15, depth: 11 },
+  gatehouse: { name: '1964 Portiersloge (Gatehouse)', x: 38.5, z: -1.5, width: 4.4, depth: 3 },
+  connector: { name: 'West Spine Pipe-Bridge', x: -27.5, z: -14, width: 13, depth: 3 },
+  crossWest: { name: 'Center Cross-Wing (West)', x: -15.75, z: -1.75, width: 10.5, depth: 5.5 },
+  crossEast: { name: 'Center Cross-Wing (East)', x: 1, z: -1.75, width: 9, depth: 5.5 },
+  southWest: { name: 'Gerard Philipsweg 1 (South Wing West)', x: -23, z: 29.5, width: 22, depth: 10 },
+  southEast: { name: 'Gerard Philipsweg 1 (South Wing East)', x: 0.25, z: 29.5, width: 12.5, depth: 10 },
 } as const
 
 export type CflBuilding = keyof typeof CFL_BUILDINGS
 export type CflRoom = CflBuilding | 'yard'
 export const BUILDING_IDS = Object.keys(CFL_BUILDINGS) as CflBuilding[]
 export const ANNEX_IDS = Object.keys(CFL_ANNEXES) as (keyof typeof CFL_ANNEXES)[]
-export const CFL_START = { x: 0.5, z: 9.6 }
-export const CFL_CART_SPOT = { x: -2, z: 2.2 }
-export const CFL_BOUNDS = { left: -21, right: 22, north: -15, south: 14 }
+export const CFL_START = { x: -4.5, z: 14.5 }
+export const CFL_CART_SPOT = { x: -8.5, z: -9 }
+export const CFL_BOUNDS = { left: -44, right: 52, north: -38, south: 42 }
 
 export const CFL_BENCHES = {
-  stores: { x: -2.6, z: -8.5, room: 'hall', side: 1 },
-  assembly: { x: 1.5, z: -8.5, room: 'hall', side: -1 },
-  test: { x: -13.8, z: -0.2, room: 'testbay', side: 1 },
+  stores: { x: -9.6, z: -19.5, room: 'hall', side: 1 },
+  assembly: { x: -5.4, z: -19.5, room: 'hall', side: -1 },
+  test: { x: -28, z: 1.8, room: 'testbay', side: 1 },
 } as const
 export type CflBench = keyof typeof CFL_BENCHES
 export const CFL_BENCH_IDS = Object.keys(CFL_BENCHES) as CflBench[]
 
 export const CFL_FOCUSES = {
-  paths: { name: 'Compact Lamp Design Paths', room: 'hall', x: -11.6, z: -9.8, stand: { x: -11.6, z: -8.1 } },
-  engineering: { name: 'PL-Line Engineering Desk', room: 'hall', x: -7.4, z: -10.2, stand: { x: -7.4, z: -8.5 } },
-  assembly: { name: 'SL Assembly Workcell', ...CFL_BENCHES.assembly, stand: { x: 0.12, z: -8.5 } },
-  test: { name: 'SL-18 Test & Spec Bench', ...CFL_BENCHES.test, stand: { x: -12.42, z: -0.2 } },
-  fit: { name: 'Household Holder Fit Station', room: 'testbay', x: -13.6, z: 5.5, stand: { x: -13.6, z: 4 } },
-  dispatch: { name: 'Warehouse & Adoption Desk', room: 'warehouse', x: 11.4, z: 3.8, stand: { x: 9.4, z: 3.8 } },
+  paths: { name: 'Compact Lamp Design Paths', room: 'hall', x: -23.5, z: -20.5, stand: { x: -23.5, z: -18.5 } },
+  engineering: { name: 'PL-Line Engineering Desk', room: 'hall', x: -16.5, z: -20.8, stand: { x: -16.5, z: -18.8 } },
+  assembly: { name: 'SL Assembly Workcell', ...CFL_BENCHES.assembly, stand: { x: -6.78, z: -19.5 } },
+  test: { name: 'SL-18 Test & Spec Bench', ...CFL_BENCHES.test, stand: { x: -26.62, z: 1.8 } },
+  fit: { name: 'Household Holder Fit Station', room: 'testbay', x: -27.8, z: 8.6, stand: { x: -27.8, z: 7 } },
+  dispatch: { name: 'Warehouse & Adoption Desk', room: 'warehouse', x: 23, z: 16.5, stand: { x: 20.8, z: 16.5 } },
 } as const
 export type CflFocus = keyof typeof CFL_FOCUSES
 export const FOCUS_IDS = Object.keys(CFL_FOCUSES) as CflFocus[]

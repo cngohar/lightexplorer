@@ -38,12 +38,20 @@ const SLATE = '#374550'
 const FASCIA = '#dde1de'
 const FLOOR = '#9fa6a5'
 const TREES: [number, number][] = [
-  [-2.6, 4.8],
-  [2.2, -1.6],
-  [-19.2, -11.2],
-  [-19.2, 10.2],
-  [16.6, -12.6],
-  [16.6, 1.2],
+  [-17.5, -11.5],
+  [2.5, -10.5],
+  [-17.5, 11.5],
+  [-16.5, 19.5],
+  [2.5, 16.5],
+  [11.5, -9.5],
+  [34.5, -26.5],
+  [34.5, -13.5],
+  [34.5, 11.5],
+  [34.5, 28.5],
+  [41.5, -32],
+  [41.5, 32],
+  [-42.5, -24],
+  [-42.5, 22],
 ]
 
 function FactoryWindow({
@@ -176,25 +184,26 @@ function InteriorConduit({ width, depth }: { width: number; depth: number }) {
   )
 }
 
-function WarehouseRacking({ open, depth }: { open: boolean; depth: number }) {
+function WarehouseRacking({ open, depth, width }: { open: boolean; depth: number; width: number }) {
   const carton = useMemo(() => cartonTexture('PHILIPS SL 18W'), [])
   if (!open) return null
+  const xs = width > 18 ? [-8.4, -2.8, 2.8, 8.4] : [-2.4, 2.4]
   return (
-    <group position={[0, 0, -depth / 2 + 0.85]}>
-      {[-2.4, 2.4].map((x) => (
+    <group position={[0, 0, -depth / 2 + 1.0]}>
+      {xs.map((x) => (
         <group key={x} position={[x, 0, 0]}>
-          {[-0.9, 0.9].map((px) => (
-            <Block key={px} at={[px, 1.1, 0]} size={[0.08, 2.2, 0.55]} color="#495a66" />
+          {[-0.95, 0.95].map((px) => (
+            <Block key={px} at={[px, 1.45, 0]} size={[0.09, 2.9, 0.65]} color="#495a66" />
           ))}
-          {[0.65, 1.45].map((y) => (
+          {[0.65, 1.5, 2.35].map((y) => (
             <group key={y}>
-              <Block at={[0, y, 0]} size={[1.95, 0.06, 0.62]} color="#6f7f8a" />
-              <mesh position={[-0.46, y + 0.2, 0]}>
-                <boxGeometry args={[0.56, 0.34, 0.44]} />
+              <Block at={[0, y, 0]} size={[2.05, 0.06, 0.68]} color="#6f7f8a" />
+              <mesh position={[-0.48, y + 0.2, 0]}>
+                <boxGeometry args={[0.58, 0.34, 0.46]} />
                 <meshStandardMaterial map={carton} bumpMap={carton} bumpScale={0.006} roughness={0.84} />
               </mesh>
-              <mesh position={[0.38, y + 0.18, 0]}>
-                <boxGeometry args={[0.62, 0.3, 0.42]} />
+              <mesh position={[0.4, y + 0.18, 0]}>
+                <boxGeometry args={[0.64, 0.3, 0.44]} />
                 <meshStandardMaterial map={carton} bumpMap={carton} bumpScale={0.006} roughness={0.84} />
               </mesh>
             </group>
@@ -208,21 +217,20 @@ function WarehouseRacking({ open, depth }: { open: boolean; depth: number }) {
 function SawtoothBay({
   width,
   depth,
-  bays,
   axis,
   baseY,
   night,
 }: {
   width: number
   depth: number
-  bays: number
   axis: 'x' | 'z'
   baseY: number
   night: boolean
 }) {
-  // Orient clerestory glazing facing true world North (-Z) on both Hall 1 (turn=0) and Hall 3 (turn=1)
-  const span = axis === 'x' ? width - 0.6 : depth - 0.6
-  const length = axis === 'x' ? depth - 0.55 : width - 0.55
+  // Orient north-light sawtooth skylights facing true world North (-Z) at consistent ~3.8 m pitch
+  const span = axis === 'x' ? width - 0.8 : depth - 0.8
+  const length = axis === 'x' ? depth - 0.7 : width - 0.7
+  const bays = Math.max(3, Math.round(span / 3.8))
   const bayW = span / bays
   return (
     <group position={[0, baseY, 0]} rotation-y={axis === 'z' ? Math.PI / 2 : 0}>
@@ -230,12 +238,12 @@ function SawtoothBay({
         const bx = -span / 2 + (i + 0.5) * bayW
         return (
           <group key={i} position={[bx, 0, 0]}>
-            <mesh position={[-bayW * 0.1, 0.46, 0]} rotation-z={0.34} castShadow receiveShadow>
-              <boxGeometry args={[bayW * 0.92, 0.12, length]} />
+            <mesh position={[-bayW * 0.1, 0.58, 0]} rotation-z={0.34} castShadow receiveShadow>
+              <boxGeometry args={[bayW * 0.92, 0.14, length]} />
               <meshStandardMaterial color="#465560" roughness={0.78} metalness={0.22} />
             </mesh>
-            <mesh position={[bayW * 0.34, 0.44, 0]} rotation-z={-0.18}>
-              <boxGeometry args={[0.07, 0.92, length - 0.12]} />
+            <mesh position={[bayW * 0.34, 0.55, 0]} rotation-z={-0.18}>
+              <boxGeometry args={[0.08, 1.12, length - 0.16]} />
               <meshPhysicalMaterial
                 color="#cde0e8"
                 transparent
@@ -249,6 +257,35 @@ function SawtoothBay({
       })}
     </group>
   )
+}
+
+function HallAuxProps({ id, open, width }: { id: CflBuilding; open: boolean; width: number }) {
+  if (!open) return null
+  if (id === 'hall') {
+    return (
+      <group>
+        {/* Background production line benches at the wide outer ends of the 44 m hall */}
+        {[-17.2, 13.5].map((bx) => (
+          <group key={bx} position={[bx, 0, -4.1]}>
+            <Block at={[0, 0.42, 0]} size={[6.4, 0.84, 1.4]} color="#536572" />
+            <Block at={[0, 0.88, 0]} size={[6.6, 0.08, 1.5]} color="#d8dbd7" />
+          </group>
+        ))}
+      </group>
+    )
+  }
+  if (id === 'testbay') {
+    return (
+      <group>
+        {[-12.5, 11.5].map((bx) => (
+          <group key={bx} position={[bx, 0, -4.1]}>
+            <Block at={[0, 0.9, 0]} size={[4.2, 1.8, 0.7]} color="#4a5c68" />
+          </group>
+        ))}
+      </group>
+    )
+  }
+  return <WarehouseRacking open={open} depth={16} width={width} />
 }
 
 function TerneuzenBuilding({
@@ -266,7 +303,7 @@ function TerneuzenBuilding({
 }) {
   const { x, z, turn, width: w, depth: d, sign } = CFL_BUILDINGS[id]
   const isWarehouse = id === 'warehouse'
-  const wallH = isWarehouse ? 4.85 : 4.05
+  const wallH = isWarehouse ? 6.2 : 4.7
   const brick = useMemo(() => terneuzenBrickTexture(), [])
   const cladding = useMemo(() => corrugatedCladdingTexture(), [])
   const floorTex = useMemo(() => concreteFloorTexture(), [])
@@ -287,96 +324,110 @@ function TerneuzenBuilding({
       />
     </mesh>
   )
+  const frontWinCount = w >= 30 ? 3 : 2
+  const frontWinSpan = (w - 6.8) / (frontWinCount * 2)
+  const fixtureCount = Math.max(2, Math.round(w / 9))
+  const fixtureXs = Array.from({ length: fixtureCount }, (_, i) =>
+    ((i + 0.5) / fixtureCount - 0.5) * (w - 5),
+  )
+
   return (
     <group position={[x, 0, z]} rotation-y={(turn * Math.PI) / 2}>
       <mesh position={[0, -0.07, 0]} receiveShadow>
         <boxGeometry args={[w, 0.14, d]} />
         <meshStandardMaterial color={FLOOR} map={floorTex} bumpMap={floorTex} bumpScale={0.01} roughness={0.88} />
       </mesh>
-      <Block at={[0, -0.02, d / 2 + 0.65]} size={[isWarehouse ? 4.2 : 3.2, 0.08, 1.45]} color="#c4c7c2" />
+      <Block at={[0, -0.02, d / 2 + 0.85]} size={[isWarehouse ? 6.4 : 4.2, 0.08, 1.8]} color="#c4c7c2" />
       {open && (
         <>
-          <Block at={[0, 0.004, 0]} size={[w - 1.1, 0.008, d - 1.1]} color="#919897" />
+          <Block at={[0, 0.004, 0]} size={[w - 1.2, 0.008, d - 1.2]} color="#919897" />
           <InteriorConduit width={w} depth={d} />
         </>
       )}
       {[-1, 1].map((side) => (
         <group key={side}>
-          {wall([side * (w / 2 - 0.1), open ? 0.46 : wallH / 2, 0], [0.2, open ? 0.92 : wallH, d])}
+          {wall([side * (w / 2 - 0.12), open ? 0.46 : wallH / 2, 0], [0.24, open ? 0.92 : wallH, d])}
           {wall(
-            [side * (w / 4 + 0.54), open ? 0.25 : wallH / 2, d / 2 - 0.1],
-            [w / 2 - 1.08, open ? 0.5 : wallH, 0.2],
+            [side * (w / 4 + 0.54), open ? 0.25 : wallH / 2, d / 2 - 0.12],
+            [w / 2 - 1.08, open ? 0.5 : wallH, 0.24],
           )}
-          {!open && !isWarehouse && (
-            <FactoryWindow
-              x={side * w * 0.28}
-              z={d / 2 + 0.02}
-              y={2.45}
-              width={Math.min(3.8, w * 0.34)}
-              height={1.16}
-              panes={w > 14 ? 5 : 4}
-            />
-          )}
+          {!open &&
+            !isWarehouse &&
+            Array.from({ length: frontWinCount }, (_, wi) => (
+              <FactoryWindow
+                key={wi}
+                x={side * (3.2 + (wi + 0.5) * frontWinSpan)}
+                z={d / 2 + 0.02}
+                y={2.75}
+                width={Math.min(5.2, frontWinSpan * 0.82)}
+                height={1.36}
+                panes={5}
+              />
+            ))}
           {!open && !isWarehouse && (
             <group rotation-y={(side * Math.PI) / 2}>
-              <FactoryWindow x={0} z={w / 2 - 0.02} y={2.45} width={d - 1.9} height={1.1} panes={5} />
+              {[-d * 0.24, d * 0.24].map((wz) => (
+                <FactoryWindow key={wz} x={wz} z={w / 2 - 0.02} y={2.75} width={d * 0.4} height={1.3} panes={4} />
+              ))}
             </group>
           )}
-          {!open && <Block at={[side * (w / 2 - 0.04), wallH / 2, d / 2 - 0.04]} size={[0.26, wallH, 0.26]} color={STEEL} />}
+          {!open && <Block at={[side * (w / 2 - 0.05), wallH / 2, d / 2 - 0.05]} size={[0.3, wallH, 0.3]} color={STEEL} />}
         </group>
       ))}
-      {wall([0, wallH / 2, -d / 2 + 0.1], [w, wallH, 0.2])}
-      {!open && isWarehouse && <Block at={[0, 0.55, d / 2 + 0.03]} size={[w - 0.2, 1.1, 0.22]} color={SLATE} />}
+      {wall([0, wallH / 2, -d / 2 + 0.12], [w, wallH, 0.24])}
+      {!open && isWarehouse && <Block at={[0, 0.65, d / 2 + 0.03]} size={[w - 0.2, 1.3, 0.24]} color={SLATE} />}
 
       {open && (
-        <group position={[0, wallH - 0.3, 0]}>
-          {[-w * 0.25, w * 0.25].map((fx) => (
+        <group position={[0, wallH - 0.45, 0]}>
+          {fixtureXs.map((fx) => (
             <OverheadStripFixture key={fx} at={[fx, 0, -0.4]} lit={open || night} reducedMotion={reducedMotion} />
           ))}
         </group>
       )}
-      {id === 'warehouse' && <WarehouseRacking open={open} depth={d} />}
+      <HallAuxProps id={id} open={open} width={w} />
 
       {!open && (
         <>
-          {wall([0, (wallH + 2.45) / 2, d / 2 - 0.1], [2.18, wallH - 2.45, 0.2])}
+          {wall([0, (wallH + 2.45) / 2, d / 2 - 0.12], [2.2, wallH - 2.45, 0.24])}
           {/* White concrete roof fascia typical of Dutch Philips industrial blocks */}
-          <Block at={[0, wallH + 0.08, 0]} size={[w + 0.36, 0.22, d + 0.32]} color={FASCIA} />
-          <Block at={[0, wallH + 0.2, 0]} size={[w + 0.12, 0.06, d + 0.08]} color={SLATE} />
+          <Block at={[0, wallH + 0.1, 0]} size={[w + 0.48, 0.26, d + 0.42]} color={FASCIA} />
+          <Block at={[0, wallH + 0.25, 0]} size={[w + 0.16, 0.08, d + 0.12]} color={SLATE} />
           {isWarehouse ? (
             <>
-              {/* Truck dock bumpers, freight apron bollards & overhead sectional shutter frame */}
-              {[-1.55, 1.55].map((bx) => (
+              {/* Auxiliary freight loading bays flanking main dispatch dock */}
+              {[-7.2, 7.2].map((dx) => (
+                <group key={dx} position={[dx, 0, d / 2 + 0.04]}>
+                  <Block at={[0, 1.6, 0]} size={[3.6, 3.2, 0.16]} color="#53626d" />
+                  <Block at={[0, 3.32, 0.45]} size={[4.2, 0.14, 1.0]} color={STEEL} />
+                  {[-1.5, 1.5].map((bx) => (
+                    <Block key={bx} at={[bx, 0.65, 0.12]} size={[0.26, 0.85, 0.2]} color="#23292e" />
+                  ))}
+                </group>
+              ))}
+              {[-1.65, 1.65].map((bx) => (
                 <group key={bx}>
-                  <Block at={[bx * 0.85, 0.55, d / 2 + 0.12]} size={[0.24, 0.68, 0.18]} color="#23292e" />
-                  <mesh position={[bx, 0.44, d / 2 + 0.85]} castShadow>
-                    <cylinderGeometry args={[0.075, 0.075, 0.88, 12]} />
+                  <Block at={[bx * 0.85, 0.65, d / 2 + 0.14]} size={[0.28, 0.8, 0.2]} color="#23292e" />
+                  <mesh position={[bx, 0.46, d / 2 + 0.95]} castShadow>
+                    <cylinderGeometry args={[0.085, 0.085, 0.92, 12]} />
                     <meshStandardMaterial color="#d49b39" roughness={0.45} metalness={0.3} />
                   </mesh>
                 </group>
               ))}
-              <Block at={[0, 2.75, d / 2 + 0.09]} size={[2.35, 0.55, 0.14]} color="#7f8f99" />
-              <Block at={[0, 3.05, d / 2 + 0.42]} size={[3.6, 0.12, 0.9]} color={STEEL} />
-              {/* Shallow ribbed portal roof monitor & skylight strips */}
-              <Block at={[0, wallH + 0.32, 0]} size={[w - 0.6, 0.2, d * 0.45]} color="#4a5a66" />
-              {[-2.4, 2.4].map((rx) => (
+              <Block at={[0, 3.0, d / 2 + 0.1]} size={[2.5, 0.65, 0.16]} color="#7f8f99" />
+              <Block at={[0, 3.38, d / 2 + 0.5]} size={[4.2, 0.14, 1.05]} color={STEEL} />
+              {/* Ribbed portal roof monitor & skylight rows */}
+              <Block at={[0, wallH + 0.42, 0]} size={[w - 1.2, 0.28, d * 0.46]} color="#4a5a66" />
+              {[-6.5, 0, 6.5].map((rx) => (
                 <group key={rx}>
-                  <Block at={[rx, wallH + 0.28, -d * 0.22]} size={[2.2, 0.08, 1.3]} color="#b4c8d1" />
-                  <RoofVentilator at={[rx, wallH + 0.42, 0]} reducedMotion={reducedMotion} />
+                  <Block at={[rx, wallH + 0.34, -d * 0.25]} size={[4.2, 0.1, 1.9]} color="#b4c8d1" />
+                  <RoofVentilator at={[rx, wallH + 0.56, 0]} reducedMotion={reducedMotion} />
                 </group>
               ))}
             </>
           ) : (
-            <SawtoothBay
-              width={w}
-              depth={d}
-              bays={3}
-              axis={turn === 0 ? 'z' : 'x'}
-              baseY={wallH + 0.22}
-              night={night}
-            />
+            <SawtoothBay width={w} depth={d} axis={turn === 0 ? 'z' : 'x'} baseY={wallH + 0.28} night={night} />
           )}
-          {id === 'hall' && <RoofVentilator at={[-3.2, wallH + 0.22, 1.8]} reducedMotion={reducedMotion} />}
+          {id === 'hall' && <RoofVentilator at={[-8.5, wallH + 0.28, 3.2]} reducedMotion={reducedMotion} />}
         </>
       )}
 
@@ -384,14 +435,14 @@ function TerneuzenBuilding({
         {!open && (
           <>
             {[-1, 1].map((side) => (
-              <Block key={side} at={[side * 1.14, 1.27, d / 2 + 0.06]} size={[0.2, 2.54, 0.24]} color={STEEL} />
+              <Block key={side} at={[side * 1.18, 1.32, d / 2 + 0.06]} size={[0.22, 2.64, 0.26]} color={STEEL} />
             ))}
-            <Block at={[0, 2.56, d / 2 + 0.42]} size={[2.75, 0.14, 0.92]} color={STEEL} />
-            <FactorySign name={sign} color="#dde8ee" at={[0, isWarehouse ? 3.55 : 3.06, d / 2 + 0.08]} size={[5.1, 0.5]} />
+            <Block at={[0, 2.66, d / 2 + 0.48]} size={[3.1, 0.16, 1.05]} color={STEEL} />
+            <FactorySign name={sign} color="#dde8ee" at={[0, isWarehouse ? 4.35 : 3.45, d / 2 + 0.1]} size={[6.4, 0.62]} />
           </>
         )}
-        <mesh position={[0, 1.12, d / 2 + 0.12]}>
-          <boxGeometry args={[2.15, 2.24, 0.1]} />
+        <mesh position={[0, 1.18, d / 2 + 0.14]}>
+          <boxGeometry args={[2.25, 2.36, 0.1]} />
           <meshBasicMaterial visible={false} />
         </mesh>
       </group>
@@ -496,7 +547,7 @@ function DustMotes({
 
 function YardStreetlamp({ night, reducedMotion }: { night: boolean; reducedMotion: boolean }) {
   return (
-    <group position={[2.8, 0, 6.8]} name="Terneuzen yard lamp">
+    <group position={[4.5, 0, 13.5]} name="Terneuzen yard lamp">
       <Block at={[0, 0.12, 0]} size={[0.32, 0.24, 0.32]} color="#535d64" />
       <mesh position-y={2.1} castShadow>
         <cylinderGeometry args={[0.055, 0.085, 4.0, 12]} />
@@ -548,59 +599,99 @@ function SwayingTree({ x, z, index, reducedMotion }: { x: number; z: number; ind
 
 function TerneuzenContext({ night, interior }: { night: boolean; interior: CflRoom }) {
   const brick = useMemo(() => terneuzenBrickTexture(), [])
+  const cladding = useMemo(() => corrugatedCladdingTexture(), [])
   const walkway = useMemo(() => concreteFloorTexture(), [])
   const office = CFL_ANNEXES.office
   const gate = CFL_ANNEXES.gatehouse
   const link = CFL_ANNEXES.connector
+  const sawWings = [CFL_ANNEXES.crossWest, CFL_ANNEXES.crossEast, CFL_ANNEXES.southWest, CFL_ANNEXES.southEast]
   const openHall = interior === 'hall'
   const openBay = interior === 'testbay'
 
   return (
     <group>
-      {/* Mr. F.J. Haarmanweg (East) + Gerard Philipsweg (West) & red Dutch cycle path */}
-      <Block at={[19.6, -0.014, 0]} size={[3.6, 0.018, 34]} color="#4d555b" />
-      <Block at={[17.4, -0.012, 0]} size={[0.9, 0.018, 34]} color="#91574e" />
-      {[-12, -8, -4, 0, 4, 8, 12].map((dz) => (
-        <Block key={dz} at={[19.6, -0.002, dz]} size={[0.12, 0.008, 1.7]} color="#e3e7e4" />
+      {/* Mr. F.J. Haarmanweg dual industrial avenue + red cycle path (East) and Gerard Philipsweg (West) */}
+      <Block at={[47.2, -0.014, 0]} size={[6.4, 0.018, 96]} color="#4c545a" />
+      <Block at={[42.6, -0.012, 0]} size={[1.5, 0.018, 96]} color="#91574e" />
+      {[-36, -28, -20, -12, -4, 4, 12, 20, 28, 36].map((dz) => (
+        <Block key={dz} at={[47.2, -0.002, dz]} size={[0.18, 0.008, 3.2]} color="#e3e7e4" />
       ))}
-      <Block at={[-19.2, -0.014, 0]} size={[2.8, 0.018, 34]} color="#5b6369" />
+      <Block at={[-38.5, -0.014, 0]} size={[4.8, 0.018, 96]} color="#576066" />
 
-      {/* Central Binnentuin lawn parterres + tiled courtyard paths */}
-      <mesh position={[-2.2, -0.012, 2.2]} receiveShadow>
-        <boxGeometry args={[10.8, 0.016, 11.4]} />
-        <meshStandardMaterial color="#67815d" roughness={0.96} />
+      {/* Western canal-side industrial halls (Gerard Philipsweg 5) & Gent-Terneuzen Canal water horizon */}
+      <mesh position={[-50.5, 2.7, -8]} castShadow receiveShadow>
+        <boxGeometry args={[12, 5.4, 28]} />
+        <meshStandardMaterial color="#8f9ca6" map={cladding} roughness={0.78} metalness={0.2} />
       </mesh>
-      {/* Paved courtyard promenade connecting Hall 1 door (-5.5,-3.85), Test Bay (-7.65,2.8), Warehouse (10,8.65), and CFL_START (0.5,9.6) */}
-      <mesh position={[-5.5, -0.006, 2.6]} receiveShadow>
-        <boxGeometry args={[2.3, 0.016, 14]} />
+      <Block at={[-50.5, 5.5, -8]} size={[12.4, 0.25, 28.4]} color={FASCIA} />
+      <mesh position={[-67, -0.018, 0]} receiveShadow>
+        <boxGeometry args={[14, 0.02, 118]} />
+        <meshStandardMaterial color="#496879" roughness={0.28} metalness={0.25} />
+      </mesh>
+      <Block at={[-59, 0.35, 0]} size={[2.6, 0.7, 118]} color="#6f7a5e" />
+
+      {/* Twin Binnentuin landscaped inner courtyards */}
+      {[
+        { z: -10, d: 11 },
+        { z: 14.5, d: 17.5 },
+      ].map((yard, idx) => (
+        <mesh key={idx} position={[-7.5, -0.012, yard.z]} receiveShadow>
+          <boxGeometry args={[26.5, 0.016, yard.d]} />
+          <meshStandardMaterial color="#67815d" roughness={0.96} envMapIntensity={0.08} />
+        </mesh>
+      ))}
+
+      {/* Concrete courtyard promenades & cross-campus freight approaches */}
+      <mesh position={[-7, -0.006, 6.2]} receiveShadow>
+        <boxGeometry args={[3.2, 0.016, 48]} />
         <meshStandardMaterial color="#c9ccc6" map={walkway} bumpMap={walkway} bumpScale={0.008} roughness={0.9} />
       </mesh>
-      <mesh position={[1.4, -0.006, 2.8]} receiveShadow>
-        <boxGeometry args={[16.2, 0.016, 2.2]} />
+      <mesh position={[-11.5, -0.006, 4.5]} receiveShadow>
+        <boxGeometry args={[18.5, 0.016, 2.8]} />
         <meshStandardMaterial color="#c9ccc6" map={walkway} bumpMap={walkway} bumpScale={0.008} roughness={0.9} />
       </mesh>
-      <mesh position={[5.6, -0.006, 9.6]} receiveShadow>
-        <boxGeometry args={[14.5, 0.016, 2.3]} />
+      <mesh position={[9.5, -0.006, 23]} receiveShadow>
+        <boxGeometry args={[35, 0.016, 3.4]} />
         <meshStandardMaterial color="#c9ccc6" map={walkway} bumpMap={walkway} bumpScale={0.008} roughness={0.9} />
       </mesh>
-      {/* Haarmanweg entry drive leading in from gatehouse */}
-      <Block at={[15.6, -0.01, 9.5]} size={[5.4, 0.015, 2.8]} color="#687075" />
+      <mesh position={[12.5, -0.006, -15]} receiveShadow>
+        <boxGeometry args={[52, 0.016, 3.2]} />
+        <meshStandardMaterial color="#c9ccc6" map={walkway} bumpMap={walkway} bumpScale={0.008} roughness={0.9} />
+      </mesh>
+      {/* Haarmanweg Grand Entrance Boulevard & Forecourt Apron */}
+      <Block at={[26.5, -0.01, -1.5]} size={[34, 0.015, 7.5]} color="#656d72" />
 
-      {/* Low Gerard Philipsweg 1 south garden plinth marking south Binnentuin enclosure without camera occlusion */}
-      <Block at={[-10.2, 0.28, 11.6]} size={[11.6, 0.56, 0.42]} color="#9d8374" />
-      <Block at={[-10.2, 0.62, 11.6]} size={[11.8, 0.14, 0.54]} color={FASCIA} />
+      {/* Connected Twin-Courtyard Sawtooth Wings (Cross-Wing & Gerard Philipsweg 1 South Wing) */}
+      {sawWings.map((wing, idx) => (
+        <group key={idx} position={[wing.x, 0, wing.z]}>
+          <mesh position={[0, 2.25, 0]} castShadow receiveShadow>
+            <boxGeometry args={[wing.width, 4.5, wing.depth]} />
+            <meshStandardMaterial color="#c5afa0" map={brick} bumpMap={brick} bumpScale={0.016} roughness={0.86} />
+          </mesh>
+          <Block at={[0, 4.6, 0]} size={[wing.width + 0.36, 0.24, wing.depth + 0.34]} color={FASCIA} />
+          <FactoryWindow x={0} z={wing.depth / 2 + 0.02} y={2.55} width={wing.width * 0.62} height={1.22} panes={5} />
+          <FactoryWindow x={0} z={-wing.depth / 2 - 0.02} y={2.55} width={wing.width * 0.62} height={1.22} panes={5} />
+          <SawtoothBay width={wing.width} depth={wing.depth} axis="z" baseY={4.72} night={night} />
+        </group>
+      ))}
+      {/* Elevated Cross-Wing Skybridge linking crossWest & crossEast above the central N-S promenade */}
+      <mesh position={[-7, 4.05, -1.75]} castShadow receiveShadow>
+        <boxGeometry args={[7.4, 1.55, 3.4]} />
+        <meshStandardMaterial color="#75848e" roughness={0.72} metalness={0.2} />
+      </mesh>
+      <Block at={[-7, 4.88, -1.75]} size={[7.6, 0.2, 3.7]} color={FASCIA} />
 
-      {/* West Spine Verbindingsgang & elevated utility pipe-bridge joining Hall 1 (1964) & Hall 3 (1971) */}
-      <mesh position={[link.x, openHall || openBay ? 0.55 : 1.7, link.z]} castShadow receiveShadow>
-        <boxGeometry args={[link.width, openHall || openBay ? 1.1 : 3.4, link.depth]} />
+      {/* West Spine Verbindingsgang & insulated overhead process pipes joining Hall 1 (1964) & Hall 3 (1971) */}
+      <mesh position={[link.x, openHall || openBay ? 0.55 : 2.1, link.z]} castShadow receiveShadow>
+        <boxGeometry args={[link.width, openHall || openBay ? 1.1 : 4.2, link.depth]} />
         <meshStandardMaterial color="#c5afa0" map={brick} bumpMap={brick} bumpScale={0.015} roughness={0.86} />
       </mesh>
       {!openHall && !openBay && (
         <>
-          <Block at={[link.x, 3.48, link.z]} size={[link.width + 0.1, 0.18, link.depth + 0.18]} color={FASCIA} />
-          {[-0.35, 0.35].map((pz) => (
-            <mesh key={pz} position={[link.x + 1.1, 3.88, link.z + pz]} castShadow>
-              <cylinderGeometry args={[0.14, 0.14, 2.6, 12]} />
+          <Block at={[link.x, 4.28, link.z]} size={[link.width + 0.2, 0.22, link.depth + 0.2]} color={FASCIA} />
+          {[-0.45, 0.45].map((pz) => (
+            <mesh key={pz} position={[link.x + 1.8, 4.7, link.z + pz]} castShadow>
+              <cylinderGeometry args={[0.18, 0.18, 3.4, 12]} />
               <meshStandardMaterial color="#9aa6ad" metalness={0.45} roughness={0.42} />
             </mesh>
           ))}
@@ -608,47 +699,46 @@ function TerneuzenContext({ night, interior }: { night: boolean; interior: CflRo
       )}
 
       {/* Glazed corridor linking Hall 1 to 1976 Reception Wing */}
-      <Block at={[4.55, 1.5, -8.8]} size={[2.2, 3, 2.2]} color={STEEL} />
-      <Block at={[4.55, 3.1, -8.8]} size={[2.3, 0.18, 2.4]} color={FASCIA} />
+      <Block at={[11.5, 2.0, -22]} size={[3.6, 4.0, 3.2]} color={STEEL} />
+      <Block at={[11.5, 4.1, -22]} size={[3.8, 0.22, 3.4]} color={FASCIA} />
 
       {/* 1976 Philips Office & Canteen Pavilion (Haarmanweg 25 · pand 16370) */}
       <group position={[office.x, 0, office.z]}>
-        <mesh position={[0, 2.45, 0]} castShadow receiveShadow>
-          <boxGeometry args={[office.width, 4.9, office.depth]} />
+        <mesh position={[0, 3.1, 0]} castShadow receiveShadow>
+          <boxGeometry args={[office.width, 6.2, office.depth]} />
           <meshStandardMaterial color="#b9a596" map={brick} bumpMap={brick} bumpScale={0.016} roughness={0.85} />
         </mesh>
-        <Block at={[0, 4.98, 0]} size={[office.width + 0.32, 0.24, office.depth + 0.32]} color={FASCIA} />
-        {[1.55, 3.55].map((ry) => (
+        <Block at={[0, 6.32, 0]} size={[office.width + 0.45, 0.28, office.depth + 0.45]} color={FASCIA} />
+        {[1.85, 4.45].map((ry) => (
           <group key={ry}>
-            <FactoryWindow x={0} z={office.depth / 2 + 0.02} y={ry} width={office.width - 0.8} height={1.05} panes={6} />
+            <FactoryWindow x={0} z={office.depth / 2 + 0.02} y={ry} width={office.width - 1.4} height={1.28} panes={8} />
             <group rotation-y={Math.PI / 2}>
-              <FactoryWindow x={0} z={office.width / 2 + 0.02} y={ry} width={office.depth - 0.8} height={1.05} panes={5} />
+              <FactoryWindow x={0} z={office.width / 2 + 0.02} y={ry} width={office.depth - 1.4} height={1.28} panes={6} />
             </group>
           </group>
         ))}
-        <FactorySign name="PHILIPS NEDERLAND · HAARMANWEG 25" color="#dde8ee" at={[0, 5.4, office.depth / 2 + 0.08]} size={[5.4, 0.46]} />
+        <FactorySign name="PHILIPS NEDERLAND · HAARMANWEG 25" color="#dde8ee" at={[0, 6.9, office.depth / 2 + 0.1]} size={[8.2, 0.65]} />
       </group>
 
-      {/* 1964 Portiersloge / Gatehouse & entrance barrier (pand 16146) */}
+      {/* 1964 Portiersloge / Gatehouse & entrance boom barrier (pand 16146) */}
       <group position={[gate.x, 0, gate.z]}>
-        <mesh position={[0, 1.25, 0]} castShadow receiveShadow>
-          <boxGeometry args={[gate.width, 2.5, gate.depth]} />
+        <mesh position={[0, 1.45, 0]} castShadow receiveShadow>
+          <boxGeometry args={[gate.width, 2.9, gate.depth]} />
           <meshStandardMaterial color="#bfa998" map={brick} bumpMap={brick} bumpScale={0.015} roughness={0.86} />
         </mesh>
-        <Block at={[0, 2.6, 0]} size={[gate.width + 0.65, 0.18, gate.depth + 0.65]} color={FASCIA} />
-        <FactoryWindow x={0} z={gate.depth / 2 + 0.02} y={1.45} width={gate.width - 0.45} height={1.0} panes={3} />
-        {/* Counterweighted red/white Haarmanweg barrier arm */}
-        <Block at={[-0.2, 0.55, gate.depth / 2 + 0.4]} size={[0.18, 1.1, 0.18]} color={STEEL} />
-        <Block at={[0.85, 0.92, gate.depth / 2 + 0.4]} size={[2.2, 0.08, 0.08]} color={night ? '#d8dee2' : '#d24d43'} />
+        <Block at={[0, 3.0, 0]} size={[gate.width + 0.9, 0.22, gate.depth + 0.9]} color={FASCIA} />
+        <FactoryWindow x={0} z={gate.depth / 2 + 0.02} y={1.65} width={gate.width - 0.65} height={1.15} panes={4} />
+        <Block at={[0, 0.65, gate.depth / 2 + 0.55]} size={[0.24, 1.3, 0.24]} color={STEEL} />
+        <Block at={[1.8, 1.08, gate.depth / 2 + 0.55]} size={[3.6, 0.1, 0.1]} color={night ? '#d8dee2' : '#d24d43'} />
       </group>
 
-      <group position={[-2.2, 0, 7.6]}>
-        <Block at={[0, 0.72, 0]} size={[0.1, 1.44, 0.1]} color="#41525f" />
+      <group position={[2.4, 0, 19.5]}>
+        <Block at={[0, 0.78, 0]} size={[0.1, 1.56, 0.1]} color="#41525f" />
         <FactorySign
           name="PHILIPS TERNEUZEN · HAARMANWEG 25"
           color="#dde8ee"
-          at={[0, 1.38, 0.05]}
-          size={[4.8, 0.44]}
+          at={[0, 1.48, 0.05]}
+          size={[5.0, 0.44]}
         />
       </group>
     </group>
@@ -710,7 +800,7 @@ export const CflSite = memo(function CflSite({
   return (
     <>
       <color attach="background" args={[night ? '#121b24' : '#b7cad4']} />
-      <fog attach="fog" args={[night ? '#121b24' : '#b7cad4', 28, 64]} />
+      <fog attach="fog" args={[night ? '#121b24' : '#b7cad4', 70, 165]} />
       <Environment map={reflections} environmentIntensity={night ? 0.28 : 0.56} />
       <hemisphereLight
         color={night ? '#9fb5d9' : '#f4f7f8'}
@@ -718,27 +808,27 @@ export const CflSite = memo(function CflSite({
         intensity={night ? 0.45 : 1.05}
       />
       <directionalLight
-        position={[14, 24, 16]}
+        position={[30, 48, 34]}
         intensity={night ? 0.45 : 1.78}
         color={night ? '#9bb4d1' : '#fff5e6'}
         castShadow={!night}
-        shadow-mapSize={[1024, 1024]}
-        shadow-camera-left={-22}
-        shadow-camera-right={22}
-        shadow-camera-top={18}
-        shadow-camera-bottom={-18}
-        shadow-normalBias={0.035}
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-58}
+        shadow-camera-right={58}
+        shadow-camera-top={48}
+        shadow-camera-bottom={-48}
+        shadow-normalBias={0.04}
       />
       <mesh
         rotation-x={-Math.PI / 2}
-        position={[0.5, -0.02, -0.5]}
+        position={[2, -0.02, 0]}
         receiveShadow
         onClick={(e) => {
           e.stopPropagation()
           walk({ x: e.point.x, z: e.point.z })
         }}
       >
-        <planeGeometry args={[56, 44]} />
+        <planeGeometry args={[140, 118]} />
         <meshStandardMaterial color="#767f84" map={asphalt} bumpMap={asphalt} bumpScale={0.015} roughness={0.94} />
       </mesh>
 

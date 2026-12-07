@@ -306,7 +306,7 @@ export default function CflFloor({
     controls,
     animation: job.animation,
     reducedMotion,
-    speed: 8,
+    speed: 14,
     floor: groundHeight,
     origin: cflStationOrigin,
     route: routeCfl,
@@ -402,11 +402,11 @@ export default function CflFloor({
     } else {
       const outdoors = currentRoom.current === 'yard'
       desired.set(
-        position.x + (outdoors ? 2.4 : 1.4),
-        outdoors ? 12.6 + portrait * 2.2 : 6.0,
-        position.z + (outdoors ? 8.2 : 5.2) + portrait * 3.8,
+        position.x + (outdoors ? 4.2 : 1.5),
+        outdoors ? 17.5 + portrait * 2.8 : 6.2,
+        position.z + (outdoors ? 13.5 : 5.4) + portrait * 4.5,
       )
-      target.set(position.x + (outdoors ? 0.5 : 0), outdoors ? 0.7 : 0.85, position.z - (outdoors ? 4.4 : 1.2))
+      target.set(position.x + (outdoors ? 0.6 : 0), outdoors ? 0.8 : 0.85, position.z - (outdoors ? 6.5 : 1.2))
     }
 
     const blend = !cameraReady.current || reducedMotion || reset.current ? 1 : 1 - Math.exp(-dt * (inspection ? 13 : 6.8))
@@ -558,7 +558,7 @@ export default function CflFloor({
           onStart={() => {
             if (inspection && !photo) lastFrame.current = nextFrame.current
           }}
-          maxDistance={photo ? 30 : 6.4}
+          maxDistance={photo ? 88 : 6.4}
           maxPolarAngle={photo ? 1.55 : 1.5}
         />
       )}
