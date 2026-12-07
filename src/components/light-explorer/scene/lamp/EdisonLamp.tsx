@@ -904,20 +904,21 @@ export function ScrewBaseGhost() {
 
 /** Illustrative air tracers move through the glass tip and fade as the vacuum forms. */
 function VacuumMotes() {
+  const quality = useQualityRank()
+  const count = quality === 0 ? 10 : quality === 1 ? 24 : 42
   const ref = useRef<THREE.Points>(null!)
   const mat = useMemo(
     () =>
       new THREE.PointsMaterial({
         color: '#8a8378',
-        size: 0.0065,
+        size: quality === 0 ? 0.009 : quality === 1 ? 0.0075 : 0.0065,
         transparent: true,
         opacity: 0.5,
         depthWrite: false,
       }),
-    [],
+    [quality],
   )
   const base = useMemo(() => {
-    const count = 42
     const positions = new Float32Array(count * 3)
     for (let i = 0; i < count; i++) {
       const angle = i * 2.399963
@@ -927,7 +928,7 @@ function VacuumMotes() {
       positions[i * 3 + 2] = Math.sin(angle) * radius * 0.9
     }
     return positions
-  }, [])
+  }, [count])
   const geo = useMemo(() => {
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(base.slice(), 3))
@@ -945,20 +946,24 @@ function VacuumMotes() {
     const dt = Math.min(rawDt, 0.1)
     const st = useExplorer.getState()
     const pumping = st.view === 'lab' && !st.sealed && (st.buildActive ? st.buildStep === 6 : st.vacuumRunning)
-    if (pumping && !motionPref.reduced) flowTime.current += dt
+    if (quality === 0) flowTime.current = st.vacuumLevel * 9
+    else if (pumping && !motionPref.reduced) flowTime.current += dt
     if (!st.buildActive && !st.vacuumRunning && st.vacuumLevel < 0.01) flowTime.current = 0
     const target = st.buildActive ? (st.buildStep >= 6 ? 1 : 0) : st.vacuumLevel
     level.current = motionPref.reduced ? target : damp(level.current, target, 0.8, dt)
     mat.opacity = 0.5 * (1 - level.current)
     ref.current.visible = mat.opacity > 0.01
+    if (quality === 0 || motionPref.reduced) return
     const positions = geo.attributes.position.array as Float32Array
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < count; i++) {
       const progress = MathUtils.clamp((flowTime.current - i * 0.18) / 1.3, 0, 1)
       const eased = progress * progress * (3 - 2 * progress)
       const offset = i * 3
-      positions[offset] = base[offset] * (1 - eased)
+      const phase = progress * Math.PI * 2 + i * 2.4
+      const orbit = quality === 2 ? 0.004 * eased : 0
+      positions[offset] = base[offset] * (1 - eased) + Math.sin(phase) * orbit
       positions[offset + 1] = base[offset + 1] + (0.76 - base[offset + 1]) * eased
-      positions[offset + 2] = base[offset + 2] * (1 - eased)
+      positions[offset + 2] = base[offset + 2] * (1 - eased) + Math.cos(phase) * orbit
     }
     geo.attributes.position.needsUpdate = true
   })

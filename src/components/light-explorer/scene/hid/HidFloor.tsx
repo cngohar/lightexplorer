@@ -297,7 +297,7 @@ export default function HidFloor({ controls, scenario, job, buildLamp, room, foc
       </group>
       <pointLight position={[0, 0.75, 0]} intensity={output * 3.2} distance={4} color={color} />
       {output > 0 && interior === 'laboratory' && <group position={[0, 0.48, 0.07]} rotation-x={-0.36}>
-        <HidDust name="Dust in the test lamp's light" length={1.8} radius={0.74} size={0.021} color={color} opacity={output * 0.66} reducedMotion={reducedMotion} />
+        <HidDust name="Dust in the test lamp's light" length={1.8} radius={0.74} size={0.021} color={color} opacity={output * 0.66} reducedMotion={reducedMotion} interactive />
       </group>}
     </group>
     <CampusWorker scenario={scenario} job={job} work={work} visuals={visuals} walker={walker} reducedMotion={reducedMotion} visible={!framing} />

@@ -16,6 +16,7 @@ export default function DepositionCard({ stage, onStage }: { stage: number; onSt
         <h2 className="mt-1 font-serif text-xl font-semibold">{step.title}</h2>
         <p className="mt-1 text-sm leading-snug">{step.text}</p>
       </div>
+      <p className="mt-1 text-[10px] text-[#8a7356]">Glass and particle detail follows graphics quality.</p>
       <div className="mt-3 flex items-center justify-between gap-2">
         <span className="text-xs text-[#775b35]">{stage + 1} of {DEPOSITION_STAGES.length}</span>
         <button type="button" onClick={() => onStage(isLast ? 0 : stage + 1)}

@@ -18,6 +18,7 @@ import {
   Vector3,
 } from 'three'
 import type { CflDesignPathId, CflPart } from '@/data/cfl-era'
+import { useQualityRank } from '@/lib/explorer-quality'
 import { makeSoftDiscTexture } from '@/lib/scene-textures'
 import type { PieceProps } from '../campus/CampusWork'
 import type { Action } from '../edison/factory-work'
@@ -86,6 +87,7 @@ const FOLDED_TUBE_POINTS: [number, number, number][] = [
   [0.068, 0.695, -0.032],
   [0.068, 0.35, -0.032],
 ]
+const FOLDED_ARC_PATH = new CatmullRomCurve3(FOLDED_TUBE_POINTS.map((point) => new Vector3(...point)))
 const FOLDED_TUBE_OUTER = wire(FOLDED_TUBE_POINTS, 0.0225, 64)
 const FOLDED_TUBE_PHOSPHOR = wire(FOLDED_TUBE_POINTS, 0.019, 64)
 const FOLDED_ARC_CORE = wire(FOLDED_TUBE_POINTS, 0.0085, 64)
@@ -482,6 +484,11 @@ function OuterDiffuser({
   const lift = useRef(0)
   const prismTex = useMemo(() => prismaticGlassTexture(), [])
   const opalTex = useMemo(() => phosphorGrainTexture(), [])
+  const quality = useQualityRank()
+  const fluteCount = quality === 0 ? 0 : quality === 1 ? 8 : 16
+  const profileSegments = opal
+    ? quality === 2 ? 48 : quality === 1 ? 36 : 24
+    : quality === 2 ? 32 : quality === 1 ? 24 : 16
   const baseOpacity = selected ? 0.62 : opal ? 0.78 : 0.46
   useFrame(({ clock }, delta) => {
     if (!envelope.current || cutaway === undefined) return
@@ -498,14 +505,14 @@ function OuterDiffuser({
   return (
     <group ref={envelope} name="SL-18 outer diffuser bulb">
       <mesh renderOrder={3}>
-        <latheGeometry args={[OUTER_BULB_PROFILE, opal ? 36 : 16]} />
+        <latheGeometry args={[OUTER_BULB_PROFILE, profileSegments]} />
         <meshPhysicalMaterial
           ref={mat}
           color={selected ? '#ffe0a3' : opal ? '#efeae0' : '#dce6e3'}
           roughness={opal ? 0.54 : 0.16}
           clearcoat={opal ? 0.25 : 0.85}
-          bumpMap={opal ? opalTex : prismTex}
-          bumpScale={opal ? 0.004 : 0.012}
+          bumpMap={quality === 0 ? undefined : opal ? opalTex : prismTex}
+          bumpScale={quality === 2 ? opal ? 0.004 : 0.012 : quality === 1 ? opal ? 0.0025 : 0.006 : 0}
           onBeforeCompile={glassEdges}
           transparent
           opacity={baseOpacity}
@@ -517,8 +524,8 @@ function OuterDiffuser({
       </mesh>
       {/* Internal vertical prism flutes on the prismatic SL-18 diffuser */}
       {!opal &&
-        Array.from({ length: 16 }, (_, i) => {
-          const a = (i / 16) * Math.PI * 2
+        Array.from({ length: fluteCount }, (_, i) => {
+          const a = (i / fluteCount) * Math.PI * 2
           return (
             <mesh key={i} position={[Math.sin(a) * 0.145, 0.58, Math.cos(a) * 0.145]} renderOrder={3}>
               <cylinderGeometry args={[0.0035, 0.0035, 0.38, 4]} />
@@ -556,8 +563,11 @@ export function CflLampModel({
   const haloMat = useRef<SpriteMaterial>(null)
   const elecLeft = useRef<MeshStandardMaterial>(null)
   const elecRight = useRef<MeshStandardMaterial>(null)
+  const uvMarkers = useRef<(Mesh | null)[]>([])
   const glowTex = useMemo(() => makeSoftDiscTexture(), [])
   const phosphorTex = useMemo(() => phosphorGrainTexture(), [])
+  const quality = useQualityRank()
+  const markerCount = quality === 2 ? 3 : quality === 1 ? 1 : 0
   const output = run ? cflOutput(run) : 0
   const preheat = run?.starterPhase === 'preheat'
   const ignited = run?.starterPhase === 'ignited'
@@ -590,6 +600,18 @@ export function CflLampModel({
     const elecGlow = preheat ? (reducedMotion ? 2.8 : 2.1 + 1.1 * Math.sin(t * 14)) : output * 0.45
     if (elecLeft.current) elecLeft.current.emissiveIntensity = elecGlow * (selected === 'electrodes' ? selectPulse : 1)
     if (elecRight.current) elecRight.current.emissiveIntensity = elecGlow * (selected === 'electrodes' ? selectPulse : 1)
+    const markersVisible = Boolean(cutaway && run?.power && ignited)
+    uvMarkers.current.forEach((marker, index) => {
+      if (!marker) return
+      marker.visible = markersVisible
+      if (!markersVisible) return
+      const phase = MathUtils.pingpong(
+        (reducedMotion ? 0 : (run?.elapsed ?? 0) * 0.08) + (index + 0.5) / markerCount,
+        1,
+      )
+      FOLDED_ARC_PATH.getPointAt(phase, marker.position)
+      marker.scale.setScalar(0.7 + output * 0.35)
+    })
   })
 
   return (
@@ -646,8 +668,9 @@ export function CflLampModel({
             ref={phosphorMat}
             color={selected === 'phosphor' ? '#f8dc9d' : '#f4efe2'}
             map={phosphorTex}
-            bumpMap={phosphorTex}
-            bumpScale={0.006}
+            bumpMap={quality === 2 ? phosphorTex : undefined}
+            bumpScale={quality === 2 ? 0.006 : 0}
+            emissiveMap={quality > 0 ? phosphorTex : undefined}
             roughness={0.68}
             emissive="#fff2d6"
             emissiveIntensity={output * 2.15}
@@ -666,6 +689,18 @@ export function CflLampModel({
           />
         </mesh>
       )}
+      {cutaway && Array.from({ length: markerCount }, (_, index) => (
+        <mesh
+          key={index}
+          ref={(mesh) => { uvMarkers.current[index] = mesh }}
+          visible={false}
+          raycast={() => null}
+          renderOrder={4}
+        >
+          <sphereGeometry args={[quality === 2 ? 0.0055 : 0.007, quality === 2 ? 10 : 8, quality === 2 ? 8 : 6]} />
+          <meshBasicMaterial color="#e1d3ff" toneMapped={false} depthWrite={false} />
+        </mesh>
+      ))}
       <sprite position={[0, 0.58, 0]} scale={[0.42, 0.54, 1]} renderOrder={5} raycast={() => null}>
         <spriteMaterial
           ref={haloMat}

@@ -20,6 +20,7 @@ import * as THREE from 'three'
 import { MathUtils } from 'three'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { useExplorer } from '@/lib/explorer-store'
+import { useQualityRank } from '@/lib/explorer-quality'
 import { leAudio } from '@/lib/explorer-audio'
 import { setSceneCursor } from '@/lib/safe-canvas-events'
 import { motionPref } from '@/lib/motion-preference'
@@ -27,6 +28,7 @@ import { motionPref } from '@/lib/motion-preference'
 const damp = MathUtils.damp
 
 export default function BrittleSample() {
+  const quality = useQualityRank()
   const brittleSnapped = useExplorer((s) => s.brittleSnapped)
   const grabbing = useRef(false)
   const stress = useRef(0)
@@ -36,7 +38,7 @@ export default function BrittleSample() {
   const fragRef = useRef<THREE.Mesh>(null!)
   const ticked = useRef({ half: false, late: false })
   // fragment fall state (only animated once snapped)
-  const fall = useRef({ vy: 0, y: 1.125, spin: 0, done: false })
+  const fall = useRef({ vy: 0, y: 1.125, spin: 0, done: false, bounces: 0, x: 0.03 })
   const [hover, setHover] = useState(false)
   const wasSnapped = useRef(false)
 
@@ -76,13 +78,13 @@ export default function BrittleSample() {
 
   useEffect(() => {
     if (brittleSnapped && !wasSnapped.current) {
-      fall.current = { vy: 0.12, y: 1.125, spin: 2.6, done: false }
+      fall.current = { vy: 0.12, y: 1.125, spin: 2.6, done: false, bounces: 0, x: 0.03 }
       ticked.current = { half: false, late: false }
     }
     wasSnapped.current = brittleSnapped
   }, [brittleSnapped])
 
-  useFrame((_, rawDt) => {
+  useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.1)
     const st = useExplorer.getState()
     if (grabbing.current && !st.brittleSnapped && st.entered && !st.buildActive) {
@@ -124,7 +126,9 @@ export default function BrittleSample() {
     const warn = Math.max(0, (s - 0.55) / 0.45)
     mat.color.lerpColors(baseColor, crackColor, warn)
     if (sampleRef.current) {
-      const jitter = warn > 0 && !motionPref.reduced ? (Math.random() - 0.5) * 0.003 * warn : 0
+      const jitter = warn > 0 && !motionPref.reduced && quality > 0
+        ? Math.sin(clock.elapsedTime * (quality === 2 ? 82 : 62)) * (quality === 2 ? 0.003 : 0.0015) * warn
+        : 0
       sampleRef.current.position.x = jitter
     }
 
@@ -135,15 +139,19 @@ export default function BrittleSample() {
       f.y += f.vy * dt
       if (f.y <= 1.018) {
         f.y = 1.018
-        if (Math.abs(f.vy) > 0.15) {
-          f.vy = -f.vy * 0.3
+        const maxBounces = motionPref.reduced ? 0 : quality === 2 ? 2 : quality === 1 ? 1 : 0
+        if (f.bounces < maxBounces && Math.abs(f.vy) > 0.15) {
+          f.vy = -f.vy * (quality === 2 ? f.bounces === 0 ? 0.42 : 0.18 : 0.3)
+          f.bounces++
         } else {
           f.done = true
           f.vy = 0
         }
       }
-      f.spin = damp(f.spin, 0.4, 2.4, dt)
+      if (quality === 2 && !motionPref.reduced) f.x += 0.018 * dt
+      f.spin = damp(f.spin, quality === 2 ? 0.28 : 0.4, 2.4, dt)
       if (fragRef.current) {
+        fragRef.current.position.x = f.x
         fragRef.current.position.y = f.y
         fragRef.current.rotation.z = f.spin
       }
@@ -174,6 +182,7 @@ export default function BrittleSample() {
   // Sample geometry: a straight rod clamped between two posts.
   // Halves bend around the center joint while under stress.
   const intact = !brittleSnapped
+  const rodSegments = quality === 0 ? 6 : quality === 1 ? 8 : 12
 
   return (
     <group position={[-1.06, 0, 0.58]} rotation={[0, -0.42, 0]}>
@@ -207,17 +216,17 @@ export default function BrittleSample() {
         <group visible={intact}>
           <group ref={leftRef} position={[-0.09, 1.125, 0]}>
             <mesh position={[0.045, 0, 0]} rotation={[0, 0, Math.PI / 2]} material={mat} castShadow>
-              <cylinderGeometry args={[0.0045, 0.0045, 0.09, 8]} />
+              <cylinderGeometry args={[0.0045, 0.0045, 0.09, rodSegments]} />
             </mesh>
           </group>
           <group ref={rightRef} position={[0.09, 1.125, 0]}>
             <mesh position={[-0.045, 0, 0]} rotation={[0, 0, Math.PI / 2]} material={mat} castShadow>
-              <cylinderGeometry args={[0.0045, 0.0045, 0.09, 8]} />
+              <cylinderGeometry args={[0.0045, 0.0045, 0.09, rodSegments]} />
             </mesh>
           </group>
           {hover && (
             <mesh position={[0, 1.19, 0]}>
-              <sphereGeometry args={[0.006, 8, 8]} />
+              <sphereGeometry args={[0.006, quality === 2 ? 12 : quality === 1 ? 8 : 6, quality === 2 ? 10 : quality === 1 ? 8 : 6]} />
               <meshBasicMaterial color="#c98a2e" transparent opacity={0.7} />
             </mesh>
           )}
@@ -226,12 +235,12 @@ export default function BrittleSample() {
         <group visible={!intact}>
           <group position={[-0.09, 1.125, 0]} rotation={[0, 0, -0.5]}>
             <mesh position={[0.04, 0, 0]} rotation={[0, 0, Math.PI / 2]} material={mat}>
-              <cylinderGeometry args={[0.0045, 0.0045, 0.075, 8]} />
+              <cylinderGeometry args={[0.0045, 0.0045, 0.075, rodSegments]} />
             </mesh>
           </group>
           <group position={[0.09, 1.125, 0]} rotation={[0, 0, 0.62]}>
             <mesh position={[-0.04, 0, 0]} rotation={[0, 0, Math.PI / 2]} material={mat}>
-              <cylinderGeometry args={[0.0045, 0.0045, 0.075, 8]} />
+              <cylinderGeometry args={[0.0045, 0.0045, 0.075, rodSegments]} />
             </mesh>
           </group>
           {/* fallen fragment — animated by the frame loop until it settles */}
@@ -241,7 +250,7 @@ export default function BrittleSample() {
             rotation={[0, 0.4, 1.57]}
             material={mat}
           >
-            <cylinderGeometry args={[0.0045, 0.0045, 0.05, 8]} />
+            <cylinderGeometry args={[0.0045, 0.0045, 0.05, rodSegments]} />
           </mesh>
         </group>
       </group>

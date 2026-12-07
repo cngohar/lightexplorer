@@ -487,6 +487,11 @@ export function CflStationPanel({
                   </button>
                 ))}
               </div>
+              {cutaway && (
+                <p className={NOTE}>
+                  When lit, the UV line remains at Low; Medium shows one schematic marker and High shows three. The markers are an illustration of the discharge path.
+                </p>
+              )}
               {partInfo && (
                 <div className="mt-2 border-t border-[#a78e64]/40 pt-1.5">
                   <p className={NOTE}>{partInfo[0]}</p>

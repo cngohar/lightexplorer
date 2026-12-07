@@ -15,7 +15,8 @@ import { Furnace, FurnaceScrap } from './workshop/FurnaceStation'
 import { ExhaustHose, VacuumStation } from './workshop/VacuumStation'
 import { LampHolder, SourceBox, TestMeter, TestNotebook, TestSwitch, TestWiring } from './workshop/TestBench'
 import { FireSandBucket, SpareLamps, Stool, TimingWatch } from './workshop/Atmosphere'
-import { CurvedWire, useMetal } from './workshop/shared'
+import { useQualityAtLeast } from '@/lib/explorer-quality'
+import { CurvedWire, useJarGlass, useMetal } from './workshop/shared'
 import OsramSign from './workshop/OsramSign'
 import DuctileCorner from './workshop/DuctileCorner'
 import { TUNGSTEN_ROOM_OFFSET } from './tungsten-campus'
@@ -28,6 +29,11 @@ function DepositionBench({ stage }: { stage: number }) {
   const vapor = useRef<(Mesh | null)[]>([])
   const elapsed = useRef(0)
   const previousStage = useRef(stage)
+  const medium = useQualityAtLeast(1)
+  const high = useQualityAtLeast(2)
+  const particleCount = high ? 12 : medium ? 6 : 0
+  const radialSegments = high ? 32 : medium ? 24 : 16
+  const chamberGlass = useJarGlass('#b6d6cb')
   useFrame((_, delta) => {
     if (previousStage.current !== stage) {
       previousStage.current = stage
@@ -38,15 +44,16 @@ function DepositionBench({ stage }: { stage: number }) {
       return
     }
     if (!motionPref.reduced) elapsed.current += Math.min(delta, 0.05)
-    filament.color.copy(CARBON).lerp(TUNGSTEN, stage === 1 ? Math.min(elapsed.current * 0.1, 0.65) : 0)
+    const deposition = stage === 1 ? (motionPref.reduced ? 0.65 : Math.min(elapsed.current * 0.1, 0.65)) : 0
+    filament.color.copy(CARBON).lerp(TUNGSTEN, deposition)
     filament.emissive.set('#f58a4a')
     filament.emissiveIntensity = motionPref.reduced ? 0.55 : stage === 0
       ? Math.min(0.72, 0.25 + elapsed.current * 0.24)
       : 0.69 + Math.sin(elapsed.current * 7) * 0.04
-    if (stage !== 1 || motionPref.reduced) return
+    if (stage !== 1 || !medium || motionPref.reduced) return
     vapor.current.forEach((particle, i) => {
       if (!particle) return
-      const phase = (elapsed.current * 0.18 + i / 12) % 1
+      const phase = (elapsed.current * 0.18 + i / particleCount) % 1
       const angle = i * 2.399963 + phase * Math.PI * 2.4
       const radius = 0.15 * (1 - phase * 0.62)
       particle.position.set(Math.cos(angle) * radius, 1.12 + phase * 0.27, Math.sin(angle) * radius)
@@ -57,19 +64,19 @@ function DepositionBench({ stage }: { stage: number }) {
     <Bench position={[0, 0, 0]} w={1.58} d={0.77} />
     <Block at={[0, 1.04, 0]} size={[0.72, 0.08, 0.43]} color="#645248" />
     <mesh position={[0, 1.31, 0]}>
-      <cylinderGeometry args={[0.19, 0.19, 0.46, 24, 1, true]} />
-      <meshStandardMaterial color="#b6d6cb" roughness={0.22} transparent opacity={0.2} depthWrite={false} side={2} />
+      <cylinderGeometry args={[0.19, 0.19, 0.46, radialSegments, 1, true]} />
+      <primitive object={chamberGlass} attach="material" />
     </mesh>
     {[1.09, 1.54].map((y) => <mesh key={y} position={[0, y, 0]}>
-      <cylinderGeometry args={[0.193, 0.193, 0.028, 24]} />
+      <cylinderGeometry args={[0.193, 0.193, 0.028, radialSegments]} />
       <meshStandardMaterial color="#9e8152" metalness={0.65} roughness={0.37} />
     </mesh>)}
     <CurvedWire points={[[-0.095, 1.11, 0], [-0.095, 1.36, 0], [0, 1.43, 0], [0.095, 1.36, 0], [0.095, 1.11, 0]]}
       radius={0.014} material={filament} />
-    {stage === 1 && <>
+    {stage === 1 && medium && <>
       <pointLight position={[0, 1.32, 0.12]} intensity={1.6} distance={1} color="#ff9a54" />
-      {Array.from({ length: 12 }, (_, i) => <mesh key={i} ref={(mesh) => { vapor.current[i] = mesh }} position={[0.15 * Math.cos(i * 2.4), 1.15 + i * 0.025, 0.15 * Math.sin(i * 2.4)]}>
-        <sphereGeometry args={[0.01, 8, 6]} /><meshBasicMaterial color="#e6c987" transparent opacity={0.72} />
+      {Array.from({ length: particleCount }, (_, i) => <mesh key={i} ref={(mesh) => { vapor.current[i] = mesh }} position={[0.15 * Math.cos(i * 2.4), 1.15 + i * 0.025, 0.15 * Math.sin(i * 2.4)]}>
+        <sphereGeometry args={[0.01, high ? 12 : 8, high ? 8 : 6]} /><meshBasicMaterial color="#e6c987" transparent opacity={0.72} />
       </mesh>)}
     </>}
     <FactorySign name="1904 · Vapor deposition" color="#f1c984" at={[0, 1.78, 0]} size={[1.64, 0.23]} />

@@ -1,6 +1,7 @@
 'use client'
 
 import * as THREE from 'three'
+import { makePhosphorGrainTexture } from '@/lib/scene-textures'
 
 function makeCanvas(w: number, h: number) {
   const canvas = document.createElement('canvas')
@@ -252,20 +253,7 @@ export function laminatedIronTexture(): THREE.CanvasTexture {
 
 /** Micro-granular rare-earth phosphor powder coating texture. */
 export function phosphorGrainTexture(): THREE.CanvasTexture {
-  return cached('cfl-phosphor-grain', () => {
-    const S = 128
-    const { canvas, ctx } = makeCanvas(S, S)
-    const rnd = mulberry(77)
-
-    ctx.fillStyle = '#f3eee0'
-    ctx.fillRect(0, 0, S, S)
-    for (let i = 0; i < 1200; i++) {
-      const v = Math.round(226 + rnd() * 28)
-      ctx.fillStyle = `rgb(${v},${v - 3},${v - 11})`
-      ctx.fillRect(rnd() * S, rnd() * S, 1.5, 1.5)
-    }
-    return toTexture(canvas, 3, 3)
-  })
+  return makePhosphorGrainTexture()
 }
 
 /** Vertical prismatic lens micro-fluting bump/color map for the SL-18 diffuser. */

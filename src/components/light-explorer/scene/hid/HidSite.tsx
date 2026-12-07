@@ -501,7 +501,7 @@ export function YardFloodlight({ color, output, aim, night, reducedMotion, visit
           <cylinderGeometry args={[0.013, 0.014, 0.01, 8]} /><meshStandardMaterial color="#a7a493" metalness={0.65} roughness={0.34} />
         </mesh>))}
         {night && output > 0 && <group position-z={0.28}>
-          <HidDust name="Dust in the yard beam" length={11} radius={3.32} size={0.059} color={color} opacity={output * 0.76} reducedMotion={reducedMotion} />
+          <HidDust name="Dust in the yard beam" length={11} radius={3.32} size={0.059} color={color} opacity={output * 0.76} reducedMotion={reducedMotion} interactive />
         </group>}
       </group>
     </group>

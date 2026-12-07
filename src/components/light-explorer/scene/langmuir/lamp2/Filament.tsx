@@ -12,6 +12,7 @@ import * as THREE from 'three'
 import { MathUtils } from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useExplorer, liveSim } from '@/lib/explorer-store'
+import { useQualityRank } from '@/lib/explorer-quality'
 import { glowColorAt } from '@/lib/explorer-physics'
 import { motionPref } from '@/lib/motion-preference'
 import { makeRadialGlowTexture } from '@/lib/scene-textures'
@@ -65,6 +66,7 @@ const ROD_PTS: [number, number, number][] = [
 
 export function LmCoiledFilament() {
   const doubleCoil = useExplorer((s) => s.filamentStyle === 'double-coil')
+  const quality = useQualityRank()
   const mat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
@@ -98,8 +100,12 @@ export function LmCoiledFilament() {
     const curve = doubleCoil ? coiledCoilPath(new THREE.Vector3(...END_BOTTOM), new THREE.Vector3(...END_TOP), 0.018, 0.0046) : new THREE.CatmullRomCurve3(
       coilPath().map((p) => new THREE.Vector3(...p)),
     )
-    return new THREE.TubeGeometry(curve, doubleCoil ? 640 : 220, doubleCoil ? 0.002 : WIRE_R, 10, false)
-  }, [doubleCoil])
+    const segments = doubleCoil
+      ? quality === 0 ? 480 : quality === 1 ? 640 : 960
+      : quality === 0 ? 160 : quality === 1 ? 220 : 320
+    const radialSegments = quality === 0 ? 6 : quality === 1 ? 10 : 14
+    return new THREE.TubeGeometry(curve, segments, doubleCoil ? 0.002 : WIRE_R, radialSegments, false)
+  }, [doubleCoil, quality])
   useEffect(() => () => coilGeo.dispose(), [coilGeo])
   const rodGeo = useMemo(
     () => handMadeTube(ROD_PTS, 0.0044, { tubular: 26, radial: 8, jitter: 0.04, seed: 77 }),

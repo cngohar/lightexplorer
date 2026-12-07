@@ -75,6 +75,59 @@ function drawSoftDisc(size: number) {
   return toTexture(canvas)
 }
 
+let phosphorGrainCache: THREE.CanvasTexture | null = null
+export function makePhosphorGrainTexture() {
+  if (phosphorGrainCache) return phosphorGrainCache
+  const S = 128
+  const { canvas, ctx } = makeCanvas(S, S)
+  let seed = 77
+  const random = () => {
+    seed |= 0
+    seed = (seed + 0x6d2b79f5) | 0
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+  ctx.fillStyle = '#f3eee0'
+  ctx.fillRect(0, 0, S, S)
+  for (let i = 0; i < 1200; i++) {
+    const v = Math.round(226 + random() * 28)
+    ctx.fillStyle = `rgb(${v},${v - 3},${v - 11})`
+    ctx.fillRect(random() * S, random() * S, 1.5, 1.5)
+  }
+  phosphorGrainCache = toTexture(canvas, true)
+  phosphorGrainCache.repeat.set(3, 3)
+  return phosphorGrainCache
+}
+
+const aluminaGrainCache = new Map<number, THREE.CanvasTexture>()
+export function makeSinteredAluminaTexture(size = 128) {
+  const cached = aluminaGrainCache.get(size)
+  if (cached) return cached
+  const { canvas, ctx } = makeCanvas(size, size)
+  ctx.fillStyle = '#808080'
+  ctx.fillRect(0, 0, size, size)
+  let seed = 0xa160
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+  for (let i = 0; i < size * size / 7; i++) {
+    const tone = random() > 0.5 ? '246,241,228' : '24,23,20'
+    ctx.fillStyle = `rgba(${tone},${0.025 + random() * 0.045})`
+    const radius = 0.35 + random() * 0.8
+    ctx.beginPath()
+    ctx.arc(random() * size, random() * size, radius, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  const texture = toTexture(canvas, true)
+  texture.colorSpace = THREE.NoColorSpace
+  texture.repeat.set(2, 5)
+  texture.needsUpdate = true
+  aluminaGrainCache.set(size, texture)
+  return texture
+}
+
 /** Slate chalkboard with period formulas scrawled in chalk. */
 export function makeChalkboardTexture(w = 256, h = 192) {
   const { canvas, ctx } = makeCanvas(w, h)

@@ -7,12 +7,12 @@
  * filament bloom, the burnout smoke and the room glow light.
  */
 
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { MathUtils } from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useExplorer, liveSim } from '@/lib/explorer-store'
-import { useQualityAtLeast } from '@/lib/explorer-quality'
+import { useQualityAtLeast, useQualityRank } from '@/lib/explorer-quality'
 import { glowColorAt } from '@/lib/explorer-physics'
 import { motionPref } from '@/lib/motion-preference'
 import { makeRadialGlowTexture, makeSoftDiscTexture } from '@/lib/scene-textures'
@@ -24,31 +24,35 @@ import { LM_LAMP_BASE_Y, lmFilamentDeath } from './shared'
 import { COIL_R } from './Filament'
 
 /**
- * GasMotes — visible nitrogen. The 1904 lamp's motes VANISH as the pump
- * works; here they RETURN as the valve opens — the same glass, the
- * opposite story. When the filament is hot the swarm rises through the
- * coil's wake and rolls down the glass walls (a readable convection
- * loop: the heat the gas carries away).
+ * GasMotes — schematic tracers for the nitrogen fill, not visible gas.
+ * They enter and leave through the exhaust tip, then trace convection
+ * only after the valve closes and the filament heats the atmosphere.
  */
+const LM_TIP_Y = 0.692
+
 export function LmGasMotes() {
+  const quality = useQualityRank()
+  const count = quality === 0 ? 10 : quality === 1 ? 24 : 44
   const ref = useRef<THREE.Points>(null!)
   const mat = useMemo(
     () =>
       new THREE.PointsMaterial({
         color: '#b8c4c0',
-        size: 0.0065,
+        size: quality === 0 ? 0.009 : quality === 1 ? 0.0075 : 0.0065,
         map: makeSoftDiscTexture(),
         transparent: true,
         opacity: 0,
         depthWrite: false,
+        vertexColors: true,
       }),
-    [],
+    [quality],
   )
   const mid = useQualityAtLeast(1)
 
   const { geo, seeds } = useMemo(() => {
-    const n = 44
+    const n = count
     const arr = new Float32Array(n * 3)
+    const colors = new Float32Array(n * 3).fill(1)
     const s = new Float32Array(n * 2)
     for (let i = 0; i < n; i++) {
       const a = fraction((i + 1) * 0.618034) * Math.PI * 2
@@ -60,17 +64,20 @@ export function LmGasMotes() {
       s[i * 2 + 1] = fraction((i + 1) * 0.842817) * Math.PI * 2 // phase
     }
     const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.BufferAttribute(arr, 3))
+    g.setAttribute('position', new THREE.BufferAttribute(arr, 3).setUsage(THREE.DynamicDrawUsage))
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3).setUsage(THREE.DynamicDrawUsage))
     return { geo: g, seeds: s }
-  }, [])
+  }, [count])
 
   const level = useRef(0)
-  const posArr = useMemo(() => new Float32Array(44 * 3), [])
+  const posArr = useMemo(() => new Float32Array(count * 3), [count])
   const basePos = useMemo(() => {
     const a = (geo.getAttribute('position') as THREE.BufferAttribute).array as Float32Array
     posArr.set(a)
     return posArr
   }, [geo, posArr])
+  const wasFlowing = useRef(false)
+  useEffect(() => () => { geo.dispose(); mat.dispose() }, [geo, mat])
 
   useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.1)
@@ -87,22 +94,49 @@ export function LmGasMotes() {
       const heat = st.broken ? lmFilamentDeath.ember : liveSim.heat
       const conv = st.broken ? 0 : heat
       const pos = geo.getAttribute('position') as THREE.BufferAttribute
-      if (!motionPref.reduced && conv > 0.15 && mid) {
-        const speed = 0.05 + conv * 0.16
-        for (let i = 0; i < 44; i++) {
-          const sp = seeds[i * 2]
-          const ph = seeds[i * 2 + 1]
-          const cyc = (t * sp * speed + ph) % (Math.PI * 2)
+      const color = geo.getAttribute('color') as THREE.BufferAttribute
+      const filling = st.gasValve === 'filling' || (st.buildActive && target > level.current)
+      const flowing = filling || st.gasValve === 'evacuating'
+      if (flowing && quality > 0) {
+        ref.current.rotation.y = 0
+        for (let i = 0; i < count; i++) {
+          const order = (seeds[i * 2 + 1] / (Math.PI * 2)) * 0.72
+          const front = motionPref.reduced ? 1 : MathUtils.smoothstep(level.current, order, order + 0.28)
+          const x = basePos[i * 3]
           const y = basePos[i * 3 + 1]
-          const yy = 0.14 + (((y - 0.14 + t * sp * speed * 0.35) % 0.38) + 0.38) % 0.38
-          const lift = Math.sin(cyc)
-          const radial = 0.03 + (1 - Math.abs(lift)) * 0.075
-          const a = ph + t * sp * 0.35
-          pos.setXYZ(i, Math.cos(a) * radial, yy + lift * 0.02, Math.sin(a) * radial * 0.92)
+          const z = basePos[i * 3 + 2]
+          pos.setXYZ(i, x * front, MathUtils.lerp(LM_TIP_Y, y, front), z * front)
+          color.setXYZ(i, front, front, front)
         }
-        pos.needsUpdate = true
+        pos.needsUpdate = color.needsUpdate = true
+        wasFlowing.current = true
       } else {
-        ref.current.rotation.y = motionPref.reduced ? 0 : t * 0.08
+        if (wasFlowing.current) {
+          for (let i = 0; i < count; i++) {
+            pos.setXYZ(i, basePos[i * 3], basePos[i * 3 + 1], basePos[i * 3 + 2])
+            color.setXYZ(i, 1, 1, 1)
+          }
+          pos.needsUpdate = color.needsUpdate = true
+          wasFlowing.current = false
+        }
+        if (!motionPref.reduced && conv > 0.15 && mid) {
+          ref.current.rotation.y = 0
+          const speed = 0.05 + conv * 0.16
+          for (let i = 0; i < count; i++) {
+            const sp = seeds[i * 2]
+            const ph = seeds[i * 2 + 1]
+            const cyc = (t * sp * speed + ph) % (Math.PI * 2)
+            const y = basePos[i * 3 + 1]
+            const yy = 0.14 + (((y - 0.14 + t * sp * speed * 0.35) % 0.38) + 0.38) % 0.38
+            const lift = Math.sin(cyc)
+            const radial = 0.03 + (1 - Math.abs(lift)) * 0.075
+            const a = ph + t * sp * 0.35
+            pos.setXYZ(i, Math.cos(a) * radial, yy + lift * 0.02, Math.sin(a) * radial * 0.92)
+          }
+          pos.needsUpdate = true
+        } else {
+          ref.current.rotation.y = !motionPref.reduced && conv > 0.15 ? t * 0.08 : 0
+        }
       }
     }
   })
@@ -341,12 +375,12 @@ export function LmTipWisp() {
       ref.current.visible = mat.opacity > 0.01
       if (ref.current.visible && !motionPref.reduced) {
         // a lazy upward curl — the sprite drifts with the moving gas
-        ref.current.position.y = 0.692 + Math.sin(t * 0.9) * 0.012
+        ref.current.position.y = LM_TIP_Y + Math.sin(t * 0.9) * 0.012
         mat.rotation = Math.sin(t * 0.5) * 0.2
       }
     }
   })
-  return <sprite ref={ref} position={[0, 0.692, 0]} material={mat} scale={[0.05, 0.05, 1]} />
+  return <sprite ref={ref} position={[0, LM_TIP_Y, 0]} material={mat} scale={[0.05, 0.05, 1]} />
 }
 
 /** COIL_R re-exported for positioning users (support posts, motes). */

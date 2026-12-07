@@ -1,14 +1,30 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { AdditiveBlending, DynamicDrawUsage, Float32BufferAttribute, type Color, type Vector2 } from 'three'
+import {
+  AdditiveBlending,
+  DynamicDrawUsage,
+  Float32BufferAttribute,
+  StaticDrawUsage,
+  type Color,
+  type Vector2,
+} from 'three'
+import { useQualityRank } from '@/lib/explorer-quality'
 import { motionPref } from '@/lib/motion-preference'
 import { makeSoftDiscTexture } from '@/lib/scene-textures'
 
-const COUNT = 36
 const fraction = (n: number) => n - Math.floor(n)
 
-function moveDust(positions: Float32BufferAttribute, colors: Float32BufferAttribute, seconds: number, length: number, radius: number, pointer: Vector2 | null = null) {
-  for (let i = 0; i < COUNT; i++) {
+function moveDust(
+  positions: Float32BufferAttribute,
+  colors: Float32BufferAttribute,
+  seconds: number,
+  count: number,
+  length: number,
+  radius: number,
+  pointer: Vector2 | null = null,
+  curlStrength = 0.11,
+) {
+  for (let i = 0; i < count; i++) {
     const seed = fraction((i + 1) * 0.618034)
     const depth = 0.09 + fraction((i + 1) * 0.754878) * 0.90
     const time = fraction(seconds * (0.09 + 0.18 * seed) + i * 0.137)
@@ -19,7 +35,7 @@ function moveDust(positions: Float32BufferAttribute, colors: Float32BufferAttrib
     const y = Math.sin(angle) * spread + (time - 0.5) * radius * depth * 0.3
     const cursorX = pointer ? pointer.x * radius * 0.42 : 0
     const cursorY = pointer ? pointer.y * radius * 0.28 : 0
-    const curl = pointer ? Math.max(0, 1 - Math.hypot(x - cursorX, y - cursorY) / (radius * 0.26)) * 0.11 : 0
+    const curl = pointer ? Math.max(0, 1 - Math.hypot(x - cursorX, y - cursorY) / (radius * 0.26)) * curlStrength : 0
     positions.setXYZ(i, x - Math.sin(angle) * curl, y + Math.cos(angle) * curl, depth * length)
     colors.setXYZ(i, brightness, brightness, brightness)
   }
@@ -32,24 +48,28 @@ export function HidDust({ name, length, radius, size, color, opacity, reducedMot
 }) {
   const pointer = useThree((state) => state.pointer)
   const time = useRef(0)
+  const quality = useQualityRank()
+  const count = quality === 0 ? 12 : quality === 1 ? 36 : 72
+  useEffect(() => { time.current = 0 }, [quality])
   const [positions, colors] = useMemo(() => {
-    const positions = new Float32BufferAttribute(COUNT * 3, 3).setUsage(DynamicDrawUsage)
-    const colors = new Float32BufferAttribute(COUNT * 3, 3).setUsage(DynamicDrawUsage)
-    moveDust(positions, colors, 0, length, radius)
+    const usage = quality === 0 ? StaticDrawUsage : DynamicDrawUsage
+    const positions = new Float32BufferAttribute(count * 3, 3).setUsage(usage)
+    const colors = new Float32BufferAttribute(count * 3, 3).setUsage(usage)
+    moveDust(positions, colors, 0, count, length, radius)
     return [positions, colors]
-  }, [length, radius])
+  }, [count, length, quality, radius])
   const disc = useMemo(() => makeSoftDiscTexture(), [])
   useFrame((_, delta) => {
-    if (reducedMotion || motionPref.reduced) return
+    if (quality === 0 || reducedMotion || motionPref.reduced) return
     time.current += Math.min(delta, 0.06)
-    moveDust(positions, colors, time.current, length, radius, interactive ? pointer : null)
+    moveDust(positions, colors, time.current, count, length, radius, interactive ? pointer : null, quality === 2 ? 0.15 : 0.11)
   })
   return <points name={name} raycast={() => null} frustumCulled={false}>
     <bufferGeometry>
       <primitive attach="attributes-position" object={positions} />
       <primitive attach="attributes-color" object={colors} />
     </bufferGeometry>
-    <pointsMaterial size={size} color={color} map={disc} opacity={opacity} transparent vertexColors
+    <pointsMaterial size={size * (quality === 2 ? 0.82 : 1)} color={color} map={disc} opacity={opacity} transparent vertexColors
       blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
   </points>
 }

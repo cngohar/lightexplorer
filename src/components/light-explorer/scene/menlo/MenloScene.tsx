@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'reac
 import { useFrame } from '@react-three/fiber'
 import { Color, MathUtils, MeshStandardMaterial, QuadraticBezierCurve3, RepeatWrapping, Shape, Vector3, type Mesh, type PointLight, type Sprite, type Texture } from 'three'
 import { motionPref } from '@/lib/motion-preference'
+import { useQualityRank } from '@/lib/explorer-quality'
 import { makeRadialGlowTexture } from '@/lib/scene-textures'
 import { Block } from '../WorkshopAvatar'
 import { FactorySign } from '../edison/FactoryProps'
@@ -183,6 +184,8 @@ function MachineShopBrickwork() {
 }
 
 function Tools({ room, sootSample }: { room: 'carbon' | 'carpenter' | 'smith'; sootSample: boolean }) {
+  const quality = useQualityRank()
+  const moteCount = quality === 0 ? 1 : quality === 1 ? 2 : SOOT_MOTE_X.length
   const sootMotes = useRef<(Mesh | null)[]>([])
   const previousSootSample = useRef(sootSample)
   const sootTime = useRef(1)
@@ -191,18 +194,38 @@ function Tools({ room, sootSample }: { room: 'carbon' | 'carpenter' | 'smith'; s
       previousSootSample.current = sootSample
       sootTime.current = 0
     }
-    if (!sootSample || motionPref.reduced || sootTime.current >= 0.72) {
+    if (!sootSample) {
+      sootMotes.current.forEach((mote) => { if (mote) mote.visible = false })
+      return
+    }
+    if (motionPref.reduced || quality === 0) {
+      sootMotes.current.forEach((mote, i) => {
+        if (!mote) return
+        mote.visible = i === 0
+        if (i === 0) {
+          mote.position.set(0, 1.56, 0)
+          mote.scale.setScalar(1)
+        }
+      })
+      return
+    }
+    if (sootTime.current >= 0.72) {
       sootMotes.current.forEach((mote) => { if (mote) mote.visible = false })
       return
     }
     sootTime.current += Math.min(delta, 0.06)
     sootMotes.current.forEach((mote, i) => {
       if (!mote) return
+      if (i >= moteCount) {
+        mote.visible = false
+        return
+      }
       const progress = (sootTime.current - i * 0.08) / 0.42
       mote.visible = progress >= 0 && progress < 1
       if (!mote.visible) return
-      mote.position.set(SOOT_MOTE_X[i], 1.56 + progress * 0.19, i % 2 ? 0.012 : -0.012)
-      mote.scale.setScalar(1 - progress)
+      const drift = quality === 2 ? Math.sin(progress * Math.PI) * (i % 2 ? 1 : -1) * 0.008 : 0
+      mote.position.set(SOOT_MOTE_X[i] + drift, 1.56 + progress * 0.19, i % 2 ? 0.012 : -0.012)
+      mote.scale.setScalar((quality === 2 ? 0.86 : 1) * (1 - progress))
     })
   })
   return <group position={[SITE[room].x, 0, SITE[room].z - 1.28]}>
@@ -222,8 +245,8 @@ function Tools({ room, sootSample }: { room: 'carbon' | 'carpenter' | 'smith'; s
       </group>
     </>}
     {/* Interpretive motes mark the lampblack sample action; no exact transfer choreography is documented. */}
-    {room === 'carbon' && SOOT_MOTE_X.map((x, i) => <mesh key={x} ref={(m) => { sootMotes.current[i] = m }} visible={false}>
-      <sphereGeometry args={[0.005, 7, 6]} /><meshBasicMaterial color="#211b17" />
+    {room === 'carbon' && SOOT_MOTE_X.slice(0, moteCount).map((x, i) => <mesh key={x} ref={(m) => { sootMotes.current[i] = m }} visible={false}>
+      <sphereGeometry args={[0.005, quality === 2 ? 9 : 7, quality === 2 ? 8 : 6]} /><meshBasicMaterial color="#211b17" />
     </mesh>)}
     <FactorySign name={INSPECT_NAMES[room]} at={[0, 1.82, -0.19]} size={[2.36, 0.36]} color="#e8bd79" />
   </group>

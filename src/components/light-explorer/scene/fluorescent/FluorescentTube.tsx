@@ -1,9 +1,11 @@
 'use client'
 
-import { useRef, type RefObject } from 'react'
+import { useMemo, useRef, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { CatmullRomCurve3, DoubleSide, MathUtils, TubeGeometry, Vector3, type Mesh, type MeshStandardMaterial, type PointLight } from 'three'
+import { CatmullRomCurve3, DoubleSide, MathUtils, TubeGeometry, Vector3, type Mesh, type MeshBasicMaterial, type MeshStandardMaterial, type PointLight } from 'three'
 import { motionPref } from '@/lib/motion-preference'
+import { useQualityAtLeast } from '@/lib/explorer-quality'
+import { makePhosphorGrainTexture } from '@/lib/scene-textures'
 
 const BODY = 1.8
 const RADIUS = 0.054
@@ -58,15 +60,36 @@ export function FluorescentTube({ surface = 'coated', mounted = false, capped = 
   const light = useRef<PointLight>(null)
   const wet = useRef<Mesh>(null)
   const discharge = useRef<Mesh>(null)
+  const dischargeEcho = useRef<Mesh>(null)
+  const uvCore = useRef<MeshBasicMaterial>(null)
   const dischargePhase = useRef(0)
+  const preheated = useRef(preheat)
+  const strikeFlash = useRef(0)
+  const phosphorGrain = useMemo(() => makePhosphorGrainTexture(), [])
+  const medium = useQualityAtLeast(1)
+  const high = useQualityAtLeast(2)
   useFrame((_, delta) => {
     const glow = lit ? MathUtils.smoothstep(ramp?.current ?? 1, 0.42, 0.92) : 0
+    if (preheat) preheated.current = true
+    if (!preheat && lit && preheated.current) {
+      // Inman's thermal starter opens after electrode preheat; the choke kick strikes the arc.
+      preheated.current = false
+      dischargePhase.current = 0
+      strikeFlash.current = 1
+    }
+    strikeFlash.current = motionPref.reduced ? 0 : Math.max(0, strikeFlash.current - delta * 5)
     if (wall.current) wall.current.emissiveIntensity = glow * 2.2
     if (light.current) light.current.intensity = glow * 6
+    if (uvCore.current) uvCore.current.opacity = 0.62 + strikeFlash.current * 0.38
+    const pulse = medium && lit && cutaway && !motionPref.reduced
+    if (pulse) dischargePhase.current = (dischargePhase.current + delta * 0.48) % 2
     if (discharge.current) {
-      if (lit && cutaway && !motionPref.reduced) dischargePhase.current = (dischargePhase.current + delta * 0.48) % 2
-      discharge.current.visible = lit && cutaway
-      discharge.current.position.x = (MathUtils.pingpong(dischargePhase.current, 1) - 0.5) * (BODY - 0.3)
+      discharge.current.visible = pulse
+      if (pulse) discharge.current.position.x = (MathUtils.pingpong(dischargePhase.current, 1) - 0.5) * (BODY - 0.3)
+    }
+    if (dischargeEcho.current) {
+      dischargeEcho.current.visible = high && pulse
+      if (high && pulse) dischargeEcho.current.position.x = (MathUtils.pingpong(dischargePhase.current + 1, 1) - 0.5) * (BODY - 0.3)
     }
     if (wet.current && coating) {
       const covered = MathUtils.smoothstep(coating.current, 0.15, 0.9)
@@ -81,17 +104,22 @@ export function FluorescentTube({ surface = 'coated', mounted = false, capped = 
       ))}
       {mercury && <mesh position={[-0.63, -0.037, 0.013]} scale={[1.35, 0.62, 1]}><sphereGeometry args={[0.011, 12, 8]} /><meshStandardMaterial color="#d1d8df" metalness={0.85} roughness={0.25} /></mesh>}
       {cutaway && lit && (
-        <mesh rotation-z={Math.PI / 2}><cylinderGeometry args={[0.007, 0.007, BODY - 0.25, 10]} /><meshBasicMaterial color="#ae8bff" toneMapped={false} /></mesh>
+        <mesh rotation-z={Math.PI / 2}><cylinderGeometry args={[0.007, 0.007, BODY - 0.25, 10]} /><meshBasicMaterial ref={uvCore} color="#ae8bff" transparent opacity={0.62} depthWrite={false} toneMapped={false} /></mesh>
       )}
       {/* Simulated pulse marks the normally invisible UV discharge in this cutaway. */}
       <mesh ref={discharge} visible={false} position={[0, 0, 0]}>
         <sphereGeometry args={[0.009, 8, 8]} /><meshBasicMaterial color="#e3bfff" toneMapped={false} />
       </mesh>
+      {high && <mesh ref={dischargeEcho} visible={false} position={[0, 0, 0]}>
+        <sphereGeometry args={[0.009, 8, 8]} /><meshBasicMaterial color="#e3bfff" toneMapped={false} />
+      </mesh>}
       <mesh rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry args={[RADIUS, RADIUS, BODY, 32, 1, true, cutaway ? Math.PI / 2 : 0, cutaway ? Math.PI : Math.PI * 2]} />
         <meshStandardMaterial ref={wall} color={surface === 'clear' ? '#9bcac2' : surface === 'wet' ? '#e3e4c8' : '#f5f2e4'}
           transparent={surface === 'clear'} opacity={surface === 'clear' ? 0.33 : 1} roughness={surface === 'clear' ? 0.16 : 0.55}
-          emissive={color} emissiveIntensity={0} side={DoubleSide} depthWrite={surface !== 'clear'} />
+          map={surface === 'coated' ? phosphorGrain : undefined} bumpMap={surface === 'coated' && high ? phosphorGrain : undefined}
+          bumpScale={surface === 'coated' && high ? 0.0008 : 0} emissive={color} emissiveMap={surface === 'coated' && medium ? phosphorGrain : undefined}
+          emissiveIntensity={0} side={DoubleSide} depthWrite={surface !== 'clear'} />
       </mesh>
       {preheat && !cutaway && [-1, 1].map((side) => <mesh key={side} position-x={side * 0.78} rotation-z={Math.PI / 2}>
         <cylinderGeometry args={[RADIUS + 0.001, RADIUS + 0.001, 0.115, 24, 1, true]} />

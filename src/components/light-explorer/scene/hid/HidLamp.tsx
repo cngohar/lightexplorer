@@ -2,10 +2,11 @@ import { useMemo, useRef, type ReactNode, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { CatmullRomCurve3, Color, DataTexture, DoubleSide, Group, LinearFilter, MathUtils, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, SphereGeometry, SplineCurve, SpriteMaterial, TubeGeometry, Vector2, Vector3 } from 'three'
 import type { HidLamp, HidPart } from '@/data/hid-era'
-import { makeSoftDiscTexture } from '@/lib/scene-textures'
+import { makeSinteredAluminaTexture, makeSoftDiscTexture } from '@/lib/scene-textures'
+import { useQualityRank } from '@/lib/explorer-quality'
 import type { PieceProps } from '../campus/CampusWork'
 import type { Action } from '../edison/factory-work'
-import { brassTexture, plasterTexture, steelTexture } from '../tungsten/period-textures'
+import { brassTexture, steelTexture } from '../tungsten/period-textures'
 import { HID_MODEL, type HidRun } from './hid-simulation'
 
 function profile(points: number[][]) {
@@ -87,10 +88,12 @@ function LampPart({ id, pick, children }: { id: HidPart; pick?: Select; children
 function ArcTube({ lamp, cutaway, selected, output = 0, color }: {
   lamp: HidLamp; cutaway?: boolean; selected?: boolean; output?: number; color?: Color
 }) {
+  const quality = useQualityRank()
   const ceramic = lamp === 'hps'
+  const aluminaTexture = useMemo(() => ceramic ? makeSinteredAluminaTexture(quality === 0 ? 64 : quality === 1 ? 128 : 256) : null, [ceramic, quality])
   return <mesh>
-    <latheGeometry args={[TUBE[lamp], 36, cutaway ? Math.PI / 2 : 0, cutaway ? Math.PI : Math.PI * 2]} />
-    {ceramic ? <meshPhysicalMaterial key="alumina" color={selected ? '#efd695' : '#e8dec6'} bumpMap={plasterTexture(17)} bumpScale={0.003}
+    <latheGeometry args={[TUBE[lamp], quality === 0 ? 24 : quality === 1 ? 36 : 48, cutaway ? Math.PI / 2 : 0, cutaway ? Math.PI : Math.PI * 2]} />
+    {ceramic ? <meshPhysicalMaterial key="alumina" color={selected ? '#efd695' : '#e8dec6'} bumpMap={aluminaTexture ?? undefined} bumpScale={quality === 0 ? 0.0015 : quality === 1 ? 0.0025 : 0.0035}
       roughness={0.5} clearcoat={0.21} side={DoubleSide} emissive={color} emissiveMap={WALL_GLOW} emissiveIntensity={output * 1.1} />
       : <meshPhysicalMaterial key="quartz" color={selected ? '#f7d89c' : '#d8e8e6'} roughness={0.14} clearcoat={0.6} onBeforeCompile={glassEdges}
         transparent opacity={selected ? 0.49 : 0.36} side={DoubleSide} depthWrite={false}
@@ -167,9 +170,10 @@ const APPENDAGE = [[0, -0.097], [0.007, -0.097], [0.011, -0.088], [0.012, -0.051
   .map(([x, y]) => new Vector2(x, y))
 
 function Reservoir({ open, selected, charged, heat }: { open?: boolean; selected?: boolean; charged: boolean; heat: number }) {
+  const quality = useQualityRank()
   return <group name="Sealed exhaust appendage" position-y={-CAP_Y.hps - 0.021}>
     <mesh>
-      <latheGeometry args={[APPENDAGE, 24, open ? Math.PI / 2 : 0, open ? Math.PI : 2 * Math.PI]} />
+      <latheGeometry args={[APPENDAGE, quality === 0 ? 12 : quality === 1 ? 24 : 32, open ? Math.PI / 2 : 0, open ? Math.PI : 2 * Math.PI]} />
       <meshStandardMaterial color={selected ? '#c6a16b' : '#8b9292'} metalness={0.78} roughness={0.32} side={DoubleSide} />
     </mesh>
     {[-0.046, -0.014].map((y) => <mesh key={y} position-y={y} rotation-x={-Math.PI / 2}>
@@ -184,6 +188,7 @@ function Reservoir({ open, selected, charged, heat }: { open?: boolean; selected
 }
 
 function Jacket({ lamp, selected, cutaway, reducedMotion }: { lamp: HidLamp; selected?: boolean; cutaway?: boolean; reducedMotion?: boolean }) {
+  const quality = useQualityRank()
   const glass = useRef<Mesh>(null)
   const surface = useRef<MeshPhysicalMaterial>(null)
   const lift = useRef(0)
@@ -198,7 +203,7 @@ function Jacket({ lamp, selected, cutaway, reducedMotion }: { lamp: HidLamp; sel
     if (surface.current) surface.current.opacity = opacity * (1 - lift.current)
   })
   return <mesh ref={glass} name="Glass jacket" renderOrder={3}>
-    <latheGeometry args={[JACKET[lamp], 52]} />
+    <latheGeometry args={[JACKET[lamp], quality === 0 ? 32 : quality === 1 ? 52 : 72]} />
     <meshPhysicalMaterial ref={surface} color={selected ? '#ffe1a7' : '#d1e2df'} roughness={0.14} clearcoat={0.85}
       clearcoatRoughness={0.12} onBeforeCompile={glassEdges} transparent opacity={opacity} depthWrite={false} />
   </mesh>

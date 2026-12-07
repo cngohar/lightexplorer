@@ -51,7 +51,7 @@ export default function FluorescentBench() {
           <p>{detail}</p>
           {stage === 'running' && <p className="mt-1 font-semibold text-[#344945]">≈{output} lm · {lamp.efficacy} lm/W · {lampVolts} V across the lamp</p>}
         </div>
-        {mode === 'cutaway' && <p className="mt-1 text-xs leading-relaxed text-[#594a39]">The violet line represents invisible {ultravioletNm} nm UV from mercury vapor during discharge. The two coils are the cathodes.</p>}
+        {mode === 'cutaway' && <p className="mt-1 text-xs leading-relaxed text-[#594a39]">The violet line represents invisible {ultravioletNm} nm UV from mercury vapor. A brief brightening marks the starter opening and choke kick. The two coils are the cathodes.</p>}
       </div>
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
         <CardButton variant="dark" onClick={advance}>{action}</CardButton>

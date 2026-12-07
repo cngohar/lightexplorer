@@ -4,22 +4,27 @@ import { useMemo, useRef, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import {
   CatmullRomCurve3,
+  Color,
   DoubleSide,
   MathUtils,
   TubeGeometry,
   Vector3,
   type Mesh,
+  type MeshBasicMaterial,
   type MeshStandardMaterial,
   type PointLight,
 } from 'three'
 import { liveSim } from '@/lib/explorer-store'
 import { glowColorAt } from '@/lib/explorer-physics'
 import { motionPref } from '@/lib/motion-preference'
+import { useQualityAtLeast } from '@/lib/explorer-quality'
 
 const BODY = 1.48
 const RADIUS = 0.044
 const COIL_EDGE = 0.019
 const WALL_EDGE = 0.037
+const TUNGSTEN_VAPOR = new Color('#ffcf78')
+const HALOGENATED_TUNGSTEN = new Color('#d88ef0')
 
 const AXIAL_COIL = new TubeGeometry(
   new CatmullRomCurve3(
@@ -104,11 +109,16 @@ export function QuartzlineTube({
   const light = useRef<PointLight>(null)
   const particles = useRef<(Mesh | null)[]>([])
   const deposits = useRef<(Mesh | null)[]>([])
+  const cycleTime = useRef(0)
 
   const cycleVisible = cutaway && iodine && (live || lit)
   const seeds = useMemo(() => PARTICLE_SEEDS, [])
+  const medium = useQualityAtLeast(1)
+  const high = useQualityAtLeast(2)
+  const particleCount = high ? seeds.length : medium ? 3 : 0
+  const shellSegments = high ? 40 : medium ? 28 : 20
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     const heat = live ? liveSim.heat : lit ? MathUtils.smoothstep(ramp?.current ?? 1, 0.42, 0.92) * 1.06 : 0
     const blackening = live ? liveSim.blackening : 0
     const [r, g, b] = glowColorAt(heat)
@@ -125,17 +135,24 @@ export function QuartzlineTube({
       const level = live ? liveSim.brightness : heat > 0.05 ? heat : 0
       light.current.intensity = level * 6.5 * (1 - 0.35 * blackening)
     }
-    if (cycleVisible && heat > 0.15) {
-      const t = clock.elapsedTime
+    if (iodine && heat > 0.15) {
+      if (medium && !motionPref.reduced) cycleTime.current += Math.min(delta, 0.06) * (0.035 + heat * 0.085)
+    } else {
+      cycleTime.current = 0
+    }
+    if (cycleVisible && medium && heat > 0.15) {
       particles.current.forEach((mesh, idx) => {
         if (!mesh) return
         const s = seeds[idx]
-        const cycle = motionPref.reduced ? 0.36 : (t * 0.12 + s.phase / (Math.PI * 2)) % 1
+        const cycle = (cycleTime.current + s.phase / (Math.PI * 2)) % 1
         const radial = cycle < 0.28
           ? MathUtils.lerp(COIL_EDGE, WALL_EDGE, MathUtils.smoothstep(cycle, 0, 0.28))
           : cycle < 0.46
             ? WALL_EDGE
             : MathUtils.lerp(WALL_EDGE, COIL_EDGE, MathUtils.smoothstep(cycle, 0.46, 0.86))
+        const compound = MathUtils.smoothstep(cycle, 0.28, 0.46) * (1 - MathUtils.smoothstep(cycle, 0.86, 0.98))
+        const material = mesh.material as MeshBasicMaterial
+        material.color.copy(TUNGSTEN_VAPOR).lerp(HALOGENATED_TUNGSTEN, compound)
         mesh.visible = true
         mesh.position.set(s.x, Math.cos(s.angle) * radial, Math.sin(s.angle) * radial)
       })
@@ -144,7 +161,7 @@ export function QuartzlineTube({
         if (mesh) mesh.visible = false
       })
     }
-    if (cutaway && !iodine && heat > 0.15 && blackening > 0.03 && !motionPref.reduced) {
+    if (medium && cutaway && !iodine && heat > 0.15 && blackening > 0.03 && !motionPref.reduced) {
       const t = clock.elapsedTime
       deposits.current.forEach((mesh, idx) => {
         if (!mesh) return
@@ -180,7 +197,7 @@ export function QuartzlineTube({
       {/* Compact T-3 fused-quartz envelope */}
       <mesh rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry
-          args={[RADIUS, RADIUS, BODY, 28, 1, true, cutaway ? Math.PI / 2 : 0, cutaway ? Math.PI : Math.PI * 2]}
+          args={[RADIUS, RADIUS, BODY, shellSegments, 1, true, cutaway ? Math.PI / 2 : 0, cutaway ? Math.PI : Math.PI * 2]}
         />
         <meshPhysicalMaterial
           color="#eef5f3"
@@ -201,7 +218,7 @@ export function QuartzlineTube({
             RADIUS * 0.96,
             RADIUS * 0.96,
             BODY * 0.98,
-            24,
+            shellSegments,
             1,
             true,
             cutaway ? Math.PI / 2 : 0,
@@ -220,7 +237,7 @@ export function QuartzlineTube({
       </mesh>
 
       {/* Cutaway regenerative iodine-tungsten cycle particles */}
-      {seeds.map((s, idx) => (
+      {seeds.slice(0, particleCount).map((s, idx) => (
         <mesh
           key={s.x}
           visible={false}
@@ -228,12 +245,12 @@ export function QuartzlineTube({
             particles.current[idx] = m
           }}
         >
-          <sphereGeometry args={[0.0045, 8, 6]} />
-          <meshBasicMaterial color={idx % 2 === 0 ? '#d88ef0' : '#ffcf78'} />
+          <sphereGeometry args={[0.0045, high ? 12 : 8, high ? 8 : 6]} />
+          <meshBasicMaterial color="#ffcf78" />
         </mesh>
       ))}
       {/* Simulated tungsten deposits drift from the hot coil to bare quartz. */}
-      {seeds.map((s, idx) => (
+      {seeds.slice(0, particleCount).map((s, idx) => (
         <mesh
           key={`deposit-${s.x}`}
           visible={false}
@@ -241,7 +258,7 @@ export function QuartzlineTube({
             deposits.current[idx] = m
           }}
         >
-          <sphereGeometry args={[0.0035, 8, 6]} />
+          <sphereGeometry args={[0.0035, high ? 12 : 8, high ? 8 : 6]} />
           <meshBasicMaterial color="#c3beb7" />
         </mesh>
       ))}

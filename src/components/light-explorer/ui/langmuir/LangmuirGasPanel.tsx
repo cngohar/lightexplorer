@@ -72,7 +72,7 @@ export default function LangmuirGasPanel() {
       </div>
 
       <p className="mt-2 text-[12.5px] leading-relaxed text-[#4a4033]">
-        Pump the air out, then let nitrogen in. The educational model shows how the fill changes brightness, blackening, and lamp life.
+        Pump the air out, then let nitrogen in. Faint motes trace flow through the tip; nitrogen itself is invisible. The model shows how the fill changes brightness, blackening, and lamp life.
       </p>
 
       {/* fill level */}
