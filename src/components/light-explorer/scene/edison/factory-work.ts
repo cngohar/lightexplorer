@@ -97,7 +97,7 @@ export const SLOTS = {
   hidJacketJig: slot('assembly', 0, 0.64),
   hidCapJig: slot('assembly', -0.48, 0.78),
   hidTestHolder: slot('test', 0.19, -0.56, 1.13),
-  hidTestSwitch: slot('test', -0.40, 0.63, 1.23),
+  hidTestSwitch: slot('test', -0.39, 0.43, 1.44),
   cflTubeStock: slot('stores', 0.08, -0.7),
   cflGearStock: slot('stores', 0.08, 0),
   cflHousingStock: slot('stores', 0.08, 0.64),
