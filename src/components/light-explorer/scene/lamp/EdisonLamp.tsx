@@ -427,7 +427,9 @@ function GlassEnvelope({ benchZ }: { benchZ: number }) {
 /** Small pump tip fused at the top. */
 function GlassTip() {
   const mat = useGlassMaterial()
-  const exhausting = useExplorer((s) => s.buildActive && s.buildStep === 6)
+  const exhausting = useExplorer((s) => s.buildActive
+    ? s.buildStep === 6
+    : s.view === 'lab' && !s.sealed)
   return (
     <group>
       <mesh position={[0, exhausting ? 0.739 : 0.708, 0]} material={mat}>
@@ -900,7 +902,7 @@ export function ScrewBaseGhost() {
   </group>
 }
 
-/** Dust motes inside the envelope — fade out as the vacuum forms. */
+/** Illustrative air tracers move through the glass tip and fade as the vacuum forms. */
 function VacuumMotes() {
   const ref = useRef<THREE.Points>(null!)
   const mat = useMemo(
@@ -914,30 +916,51 @@ function VacuumMotes() {
       }),
     [],
   )
-  const geo = useMemo(() => {
-    const n = 42
-    const arr = new Float32Array(n * 3)
-    for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2
-      const rr = Math.sqrt(Math.random()) * 0.2
-      arr[i * 3] = Math.cos(a) * rr
-      arr[i * 3 + 1] = 0.14 + Math.random() * 0.42
-      arr[i * 3 + 2] = Math.sin(a) * rr * 0.9
+  const base = useMemo(() => {
+    const count = 42
+    const positions = new Float32Array(count * 3)
+    for (let i = 0; i < count; i++) {
+      const angle = i * 2.399963
+      const radius = Math.sqrt(((i * 17) % count + 0.5) / count) * 0.2
+      positions[i * 3] = Math.cos(angle) * radius
+      positions[i * 3 + 1] = 0.14 + (((i * 11) % count) / (count - 1)) * 0.42
+      positions[i * 3 + 2] = Math.sin(angle) * radius * 0.9
     }
-    const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.BufferAttribute(arr, 3))
-    return g
+    return positions
   }, [])
+  const geo = useMemo(() => {
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(base.slice(), 3))
+    return g
+  }, [base])
 
   const level = useRef(0)
-  useFrame((state, rawDt) => {
+  const flowTime = useRef(useExplorer.getState().vacuumLevel * 9)
+  useEffect(() => () => {
+    geo.dispose()
+    mat.dispose()
+  }, [geo, mat])
+
+  useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.1)
     const st = useExplorer.getState()
+    const pumping = st.view === 'lab' && !st.sealed && (st.buildActive ? st.buildStep === 6 : st.vacuumRunning)
+    if (pumping && !motionPref.reduced) flowTime.current += dt
+    if (!st.buildActive && !st.vacuumRunning && st.vacuumLevel < 0.01) flowTime.current = 0
     const target = st.buildActive ? (st.buildStep >= 6 ? 1 : 0) : st.vacuumLevel
-    level.current = damp(level.current, target, 0.8, dt)
+    level.current = motionPref.reduced ? target : damp(level.current, target, 0.8, dt)
     mat.opacity = 0.5 * (1 - level.current)
     ref.current.visible = mat.opacity > 0.01
-    ref.current.rotation.y = state.clock.elapsedTime * 0.08
+    const positions = geo.attributes.position.array as Float32Array
+    for (let i = 0; i < 42; i++) {
+      const progress = MathUtils.clamp((flowTime.current - i * 0.18) / 1.3, 0, 1)
+      const eased = progress * progress * (3 - 2 * progress)
+      const offset = i * 3
+      positions[offset] = base[offset] * (1 - eased)
+      positions[offset + 1] = base[offset + 1] + (0.76 - base[offset + 1]) * eased
+      positions[offset + 2] = base[offset + 2] * (1 - eased)
+    }
+    geo.attributes.position.needsUpdate = true
   })
 
   return <points ref={ref} geometry={geo} material={mat} />

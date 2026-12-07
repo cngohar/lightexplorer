@@ -15,7 +15,7 @@ Historical records guide the subjects and mechanisms. Particles, surface finishe
 
 | Era | Files | Change |
 | --- | --- | --- |
-| 1879 Menlo Park | `MenloScene.tsx` | Collecting the documented lampblack sample now triggers four brief rising soot motes at the reconstructed carbon-shed jars. The exact transfer choreography is interpretive. |
+| 1879 Menlo Park | `MenloScene.tsx`, `EdisonLamp.tsx`, `VacuumPanel.tsx` | Collecting the documented lampblack sample triggers four rising soot motes. The glass exhaust tip stays open while the pump is connected; deterministic illustrative air tracers drift through it and fade as the vacuum forms. The interface clarifies that air is invisible. Exact particle choreography is interpretive. |
 | 1904 tungsten | `Workshop.tsx`, `DepositionCard.tsx` | The patent-based deposition exhibit warms its carbon filament, animates simulated vapor toward it, and gradually changes the filament to a tungsten appearance. The card labels the apparatus reconstruction as simulated. |
 | 1913 and 1936 gas-filled lamps | `PeriodEquipment.tsx`, `Effects.tsx` | Four simulated tracers follow the existing manifold during the gas-fill action. The Langmuir gas-mote field now uses repeatable positions, speeds, and phases; its idle rotation also stops under reduced motion. The tracers do not imply that nitrogen or argon is visible. |
 | 1938 fluorescent | `FluorescentTube.tsx` | A small simulated pulse sweeps back and forth along the discharge core in a running cutaway. It marks the normally invisible UV discharge and remains still with reduced motion. |
@@ -25,7 +25,7 @@ Historical records guide the subjects and mechanisms. Particles, surface finishe
 
 ## Checks and limits
 
-- `npx tsc --noEmit` passed after the changes.
-- `git diff --check` passed.
-- No tests or browser visual review were run. The new particle placements, contact alignment, and timing still need an in-scene visual review.
+- The earlier visual pass passed `npx tsc --noEmit`; this follow-up was not typechecked.
+- `git diff --check` passed for the current worktree.
+- No tests or browser visual review were run. The pump-tracer path, particle placement, CFL contact alignment, and animation timing still need an in-scene visual review.
 - Ground grain and scene choreography are reconstructions where the records do not specify exact materials or movements.

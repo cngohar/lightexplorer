@@ -49,7 +49,7 @@ export default function VacuumPanel({ onTestLamp }: { onTestLamp: () => void }) 
       </div>
 
       <p className="mt-2 text-[11.5px] leading-relaxed text-[#4a4033]">
-        The Geissler pump removes most of the air. Falling mercury in the Sprengel tubes draws a deeper vacuum.
+        The Geissler pump removes most of the air. Falling mercury in the Sprengel tubes draws a deeper vacuum. Moving motes are illustrative; air is invisible.
       </p>
 
       <div className="mt-3">
