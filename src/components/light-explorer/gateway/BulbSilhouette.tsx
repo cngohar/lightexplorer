@@ -139,7 +139,8 @@ function LangmuirBulbSvg({ className, live }: { className?: string; live?: boole
             cy="44"
             r="2.2"
             fill={COOL_SOFT}
-            animate={{ cy: [44, 40, 44], opacity: [0.75, 0.4, 0.75] }}
+            initial={false}
+            animate={{ y: [0, -4, 0], opacity: [0.75, 0.4, 0.75] }}
             transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut' }}
           />
           <motion.circle
@@ -147,7 +148,8 @@ function LangmuirBulbSvg({ className, live }: { className?: string; live?: boole
             cy="38"
             r="1.8"
             fill={COOL_SOFT}
-            animate={{ cy: [38, 34.5, 38], opacity: [0.6, 0.3, 0.6] }}
+            initial={false}
+            animate={{ y: [0, -3.5, 0], opacity: [0.6, 0.3, 0.6] }}
             transition={{ duration: 4.4, repeat: Infinity, ease: 'easeInOut', delay: 0.6 }}
           />
           <motion.circle
@@ -155,7 +157,8 @@ function LangmuirBulbSvg({ className, live }: { className?: string; live?: boole
             cy="62"
             r="2"
             fill={COOL_SOFT}
-            animate={{ cy: [62, 58, 62], opacity: [0.65, 0.35, 0.65] }}
+            initial={false}
+            animate={{ y: [0, -4, 0], opacity: [0.65, 0.35, 0.65] }}
             transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut', delay: 0.3 }}
           />
           <motion.circle
@@ -163,7 +166,8 @@ function LangmuirBulbSvg({ className, live }: { className?: string; live?: boole
             cy="70"
             r="1.7"
             fill={COOL_SOFT}
-            animate={{ cy: [70, 66.5, 70], opacity: [0.55, 0.28, 0.55] }}
+            initial={false}
+            animate={{ y: [0, -3.5, 0], opacity: [0.55, 0.28, 0.55] }}
             transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut', delay: 1.1 }}
           />
           <motion.circle
@@ -171,7 +175,8 @@ function LangmuirBulbSvg({ className, live }: { className?: string; live?: boole
             cy="30"
             r="1.6"
             fill={COOL_SOFT}
-            animate={{ cy: [30, 27, 30], opacity: [0.5, 0.26, 0.5] }}
+            initial={false}
+            animate={{ y: [0, -3, 0], opacity: [0.5, 0.26, 0.5] }}
             transition={{ duration: 3.9, repeat: Infinity, ease: 'easeInOut', delay: 0.9 }}
           />
         </>
@@ -334,8 +339,8 @@ function HalogenQuartzSvg({ className, live }: { className?: string; live?: bool
       {/* subtle iodine cycle flecks */}
       {live && (
         <>
-          <motion.circle cx="58" cy="18" r="1.4" fill="#9a6890" animate={{ cy: [18, 23, 18], opacity: [0.7, 0.3, 0.7] }} transition={{ duration: 3, repeat: Infinity }} />
-          <motion.circle cx="84" cy="34" r="1.4" fill="#9a6890" animate={{ cy: [34, 29, 34], opacity: [0.65, 0.25, 0.65] }} transition={{ duration: 3.4, repeat: Infinity, delay: 0.7 }} />
+          <motion.circle cx="58" cy="18" r="1.4" fill="#9a6890" initial={false} animate={{ y: [0, 5, 0], opacity: [0.7, 0.3, 0.7] }} transition={{ duration: 3, repeat: Infinity }} />
+          <motion.circle cx="84" cy="34" r="1.4" fill="#9a6890" initial={false} animate={{ y: [0, -5, 0], opacity: [0.65, 0.25, 0.65] }} transition={{ duration: 3.4, repeat: Infinity, delay: 0.7 }} />
         </>
       )}
     </svg>

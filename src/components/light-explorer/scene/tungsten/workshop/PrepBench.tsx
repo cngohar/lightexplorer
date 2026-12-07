@@ -168,7 +168,13 @@ export function MortarPestle() {
   const buildActive = useExplorer((s) => s.buildActive)
   const buildStep = useExplorer((s) => s.buildStep)
   const porcelain = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: '#efece2', roughness: 0.32, metalness: 0.02 }),
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#efece2',
+        roughness: 0.32,
+        metalness: 0.02,
+        side: THREE.DoubleSide,
+      }),
     [],
   )
   const paste = usePasteMaterial()
