@@ -11,16 +11,32 @@
  * liveWinding — the bench answers the visitor's hand.
  */
 
-import { useRef, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { MathUtils } from 'three'
+import { InstancedMesh, MathUtils, Matrix4 } from 'three'
 import { useFrame } from '@react-three/fiber'
 import { liveWinding } from '@/lib/explorer-store'
+import { useQualityRank } from '@/lib/explorer-quality'
 import { motionPref } from '@/lib/motion-preference'
+import { getSparkShardGeometry, stepBallisticBody, type BallisticBody } from '@/lib/particle-physics'
+import { makeBrushedMetalTexture } from '@/lib/scene-textures'
 import { useMetal } from '../tungsten/workshop/shared'
 import { coiledCoilPath } from '@/lib/coiled-coil'
 
 const { damp } = MathUtils
+const WIND_GLINT_CAP = 8
+const windDummy = new Matrix4()
+
+function mandrelHelixGeometry(turns: number, radialSegs: number) {
+  const pts: THREE.Vector3[] = []
+  const steps = Math.round(turns * 14)
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps
+    const a = t * turns * Math.PI * 2
+    pts.push(new THREE.Vector3(-0.06 + t * 0.12, Math.cos(a) * 0.017, Math.sin(a) * 0.017))
+  }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), steps, 0.0026, radialSegs, false)
+}
 
 /**
  * Local origin of the winding group (bench-local coordinates). The bench
@@ -30,8 +46,53 @@ const BENCH_POS: [number, number, number] = [0, 1.06, 0]
 const DOUBLE_HELIX_SAMPLE = new THREE.TubeGeometry(coiledCoilPath(new THREE.Vector3(-0.12, 0, 0), new THREE.Vector3(0.12, 0, 0), 0.022, 0.0075), 560, 0.003, 7)
 
 export function WindingBench({ incandescent = false }: { incandescent?: boolean }) {
-  const iron = useMetal('#4a4a4e', 0.55, 0.5)
-  const ironDark = useMetal('#35353a', 0.5, 0.58)
+  const quality = useQualityRank()
+  const brushed = useMemo(() => (quality > 0 ? makeBrushedMetalTexture(quality === 2 ? 256 : 128) : undefined), [quality])
+  const glintGeo = useMemo(() => getSparkShardGeometry(), [])
+  const glintCount = quality === 2 ? WIND_GLINT_CAP : quality === 1 ? 4 : 0
+  const glintPool = useMemo<BallisticBody[]>(
+    () =>
+      Array.from({ length: WIND_GLINT_CAP }, () => ({
+        x: -0.15,
+        y: 0.22,
+        z: 0.1,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        bounces: 0,
+      })),
+    [],
+  )
+  const helixCoilGeo = useMemo(
+    () => (quality > 0 ? mandrelHelixGeometry(quality === 2 ? 16 : 11, quality === 2 ? 7 : 5) : null),
+    [quality],
+  )
+  useEffect(() => () => {
+    helixCoilGeo?.dispose()
+  }, [helixCoilGeo])
+
+  const iron = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#4a4a4e',
+        metalness: 0.55,
+        roughness: 0.5,
+        bumpMap: brushed,
+        bumpScale: brushed ? 0.0022 : 0,
+      }),
+    [brushed],
+  )
+  const ironDark = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#35353a',
+        metalness: 0.5,
+        roughness: 0.58,
+        bumpMap: brushed,
+        bumpScale: brushed ? 0.0025 : 0,
+      }),
+    [brushed],
+  )
   const steel = useMetal('#9aa0a6', 0.85, 0.35)
   const brass = useMetal('#b08d57', 0.7, 0.34)
   const copper = useMetal('#a5673a', 0.8, 0.4)
@@ -40,27 +101,70 @@ export function WindingBench({ incandescent = false }: { incandescent?: boolean 
     () => new THREE.MeshStandardMaterial({ color: '#dfe8e6', metalness: 0.1, roughness: 0.18 }),
     [],
   )
+  useEffect(() => () => {
+    iron.dispose()
+    ironDark.dispose()
+    dishGlass.dispose()
+  }, [iron, ironDark, dishGlass])
   const coilMetal = useMetal('#6a6d72', 0.86, 0.44)
   const dialFace = useMetal('#f4ecd4', 0.05, 0.6)
   const needleRed = useMetal('#8a2f22', 0.4, 0.4)
 
-  // ── the mandrel — spins with the game feed ────────────────
+  // ── the mandrel, crank & flywheel — spin synchronized with feed ─────
   const mandrel = useRef<THREE.Group>(null!)
+  const crank = useRef<THREE.Group>(null!)
+  const flywheel = useRef<THREE.Mesh>(null!)
+  const coilMesh = useRef<THREE.Mesh>(null!)
+  const glintsRef = useRef<InstancedMesh>(null)
   const spin = useRef(0)
-  const coilScale = useRef(0.001)
+  const spinBurst = useRef(0)
+  const glintAge = useRef(0)
+  const coilScale = useRef(0.06)
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.1)
+    spinBurst.current = Math.max(0, spinBurst.current - dt * 1.1)
     const winding = liveWinding.active && !liveWinding.won
     // idle: a slow lazy drift; winding: speed follows the visitor's feed
-    const speed = winding ? 2 + liveWinding.feed * 14 : 0.15
+    const speed = (winding ? 2 + liveWinding.feed * 14 : 0.15) + spinBurst.current * 9
     spin.current += dt * speed * (motionPref.reduced ? 0.15 : 1)
-    if (mandrel.current) mandrel.current.rotation.z = spin.current
-    // the coil on the mandrel grows with progress while winding
+    if (mandrel.current) mandrel.current.rotation.x = spin.current
+    if (crank.current) crank.current.rotation.x = spin.current
+    if (flywheel.current) flywheel.current.rotation.x = spin.current
+    // the coil on the mandrel grows along X with progress while winding
     const target = winding || liveWinding.won ? Math.max(0.06, liveWinding.progress) : 0.06
     coilScale.current = damp(coilScale.current, target, 3, dt)
-    if (mandrel.current) {
-      const coil = mandrel.current.getObjectByName('coil')
-      if (coil) coil.scale.set(1, Math.max(0.06, coilScale.current), 1)
+    if (coilMesh.current) {
+      coilMesh.current.scale.set(Math.max(0.06, coilScale.current), 1, 1)
+    }
+
+    if (glintsRef.current) {
+      const glintOn = glintCount > 0 && (winding || spinBurst.current > 0.15) && !motionPref.reduced
+      if (!glintOn) {
+        glintsRef.current.count = 0
+      } else {
+        glintAge.current += dt
+        glintsRef.current.count = glintCount
+        for (let i = 0; i < glintCount; i++) {
+          const b = glintPool[i]
+          const cycle = (glintAge.current * (1.8 + (i % 3) * 0.25) + i / glintCount) % 1
+          if (cycle < dt * 2.5 || b.y < 0.02) {
+            b.x = -0.15 + Math.sin(i * 4.7) * 0.03
+            b.y = 0.22
+            b.z = 0.1
+            b.vx = Math.sin(i * 3.1 + glintAge.current * 5) * 0.16
+            b.vy = 0.18 + ((i * 5) % 4) * 0.08
+            b.vz = 0.14 + Math.cos(i * 2.3) * 0.12
+            b.bounces = 0
+          } else {
+            stepBallisticBody(b, dt, { gravity: 2.8, drag: 1.5, floorY: 0.025, restitution: 0.35, maxBounces: 1 })
+          }
+          const sc = 0.0022 * (1 - cycle * 0.55)
+          windDummy.makeScale(sc, sc * 1.4, sc)
+          windDummy.setPosition(b.x, b.y, b.z)
+          glintsRef.current.setMatrixAt(i, windDummy)
+        }
+        glintsRef.current.instanceMatrix.needsUpdate = true
+      }
     }
   })
 
@@ -83,42 +187,50 @@ export function WindingBench({ incandescent = false }: { incandescent?: boolean 
         <mesh position={[-0.04, 0.2, 0]} rotation={[0, 0, Math.PI / 2]} material={steel}>
           <cylinderGeometry args={[0.012, 0.012, 0.1, 10]} />
         </mesh>
-        {/* THE MANDREL with the growing coil */}
+        {/* THE MANDREL with the growing coil (helical 3D wire on Medium/High) */}
         <group ref={mandrel} position={[0.02, 0.2, 0]}>
           <mesh rotation={[0, 0, Math.PI / 2]} material={steel}>
             <cylinderGeometry args={[0.005, 0.005, 0.24, 8]} />
           </mesh>
-          {/* the coil being wound — scales with liveWinding.progress */}
-          <mesh
-            name="coil"
-            position={[-0.06, 0, 0]}
-            rotation={[0, 0, Math.PI / 2]}
-            material={coilMetal}
-          >
-            <cylinderGeometry args={[0.02, 0.02, 0.12, 12]} />
-          </mesh>
+          {helixCoilGeo ? (
+            <mesh ref={coilMesh} geometry={helixCoilGeo} material={coilMetal} />
+          ) : (
+            <mesh ref={coilMesh} position={[-0.06, 0, 0]} rotation={[0, 0, Math.PI / 2]} material={coilMetal}>
+              <cylinderGeometry args={[0.02, 0.02, 0.12, 12]} />
+            </mesh>
+          )}
         </group>
         {/* tailstock */}
         <mesh position={[0.14, 0.12, 0]} material={ironDark} castShadow>
           <boxGeometry args={[0.05, 0.16, 0.1]} />
         </mesh>
-        {/* crank + hand wheel */}
-        <group position={[0.19, 0.2, 0]}>
+        {/* crank + hand wheel (click to give an inspection spin) */}
+        <group
+          ref={crank}
+          position={[0.19, 0.2, 0]}
+          onPointerDown={(e) => {
+            e.stopPropagation()
+            if (quality > 0 && !motionPref.reduced) spinBurst.current = 1
+          }}
+        >
           <mesh rotation={[0, 0, Math.PI / 2]} material={brass}>
             <cylinderGeometry args={[0.008, 0.008, 0.05, 8]} />
           </mesh>
-          <mesh position={[0.05, 0, 0]} material={ironDark} castShadow>
-            <torusGeometry args={[0.045, 0.008, 8, 24]} />
+          <mesh position={[0.05, 0, 0]} rotation={[0, Math.PI / 2, 0]} material={ironDark} castShadow>
+            <torusGeometry args={[0.045, 0.008, 8, quality === 2 ? 32 : 24]} />
           </mesh>
-          <mesh position={[0.05, 0, 0.045]} material={woodMat}>
+          <mesh position={[0.05, 0.045, 0.02]} rotation={[Math.PI / 2, 0, 0]} material={woodMat}>
             <cylinderGeometry args={[0.008, 0.008, 0.05, 8]} />
           </mesh>
         </group>
         {/* flywheel on the left of the headstock */}
-        <mesh position={[-0.16, 0.2, 0]} rotation={[0, 0, Math.PI / 2]} material={iron} castShadow>
-          <torusGeometry args={[0.07, 0.012, 10, 28]} />
+        <mesh ref={flywheel} position={[-0.16, 0.2, 0]} rotation={[0, Math.PI / 2, 0]} material={iron} castShadow>
+          <torusGeometry args={[0.07, 0.012, 10, quality === 2 ? 36 : 24]} />
         </mesh>
       </group>
+      <instancedMesh ref={glintsRef} args={[glintGeo, undefined, WIND_GLINT_CAP]} count={0} frustumCulled={false}>
+        <meshBasicMaterial color="#e6c88c" toneMapped={false} />
+      </instancedMesh>
 
       {/* ── wire spool — the ductile tungsten supply ──────────── */}
       <group position={[0.32, 0.06, -0.12]}>

@@ -225,6 +225,7 @@ function Tools({ room, sootSample }: { room: 'carbon' | 'carpenter' | 'smith'; s
       if (!mote.visible) return
       const drift = quality === 2 ? Math.sin(progress * Math.PI) * (i % 2 ? 1 : -1) * 0.008 : 0
       mote.position.set(SOOT_MOTE_X[i] + drift, 1.56 + progress * 0.19, i % 2 ? 0.012 : -0.012)
+      mote.rotation.set(progress * 5 + i, progress * 3.5, i * 0.8)
       mote.scale.setScalar((quality === 2 ? 0.86 : 1) * (1 - progress))
     })
   })
@@ -246,7 +247,8 @@ function Tools({ room, sootSample }: { room: 'carbon' | 'carpenter' | 'smith'; s
     </>}
     {/* Interpretive motes mark the lampblack sample action; no exact transfer choreography is documented. */}
     {room === 'carbon' && SOOT_MOTE_X.slice(0, moteCount).map((x, i) => <mesh key={x} ref={(m) => { sootMotes.current[i] = m }} visible={false}>
-      <sphereGeometry args={[0.005, quality === 2 ? 9 : 7, quality === 2 ? 8 : 6]} /><meshBasicMaterial color="#211b17" />
+      {quality === 2 ? <dodecahedronGeometry args={[0.0055, 0]} /> : quality === 1 ? <octahedronGeometry args={[0.0055, 0]} /> : <sphereGeometry args={[0.005, 7, 6]} />}
+      <meshStandardMaterial color="#211b17" roughness={0.95} />
     </mesh>)}
     <FactorySign name={INSPECT_NAMES[room]} at={[0, 1.82, -0.19]} size={[2.36, 0.36]} color="#e8bd79" />
   </group>

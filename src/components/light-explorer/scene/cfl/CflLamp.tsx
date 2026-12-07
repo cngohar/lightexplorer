@@ -563,7 +563,7 @@ export function CflLampModel({
   const haloMat = useRef<SpriteMaterial>(null)
   const elecLeft = useRef<MeshStandardMaterial>(null)
   const elecRight = useRef<MeshStandardMaterial>(null)
-  const uvMarkers = useRef<(Mesh | null)[]>([])
+  const uvMarkers = useRef<(Group | null)[]>([])
   const glowTex = useMemo(() => makeSoftDiscTexture(), [])
   const phosphorTex = useMemo(() => phosphorGrainTexture(), [])
   const quality = useQualityRank()
@@ -610,6 +610,9 @@ export function CflLampModel({
         1,
       )
       FOLDED_ARC_PATH.getPointAt(phase, marker.position)
+      if (!reducedMotion) {
+        marker.rotation.set(t * 3.2 + index, t * 2.5, index)
+      }
       marker.scale.setScalar(0.7 + output * 0.35)
     })
   })
@@ -690,16 +693,24 @@ export function CflLampModel({
         </mesh>
       )}
       {cutaway && Array.from({ length: markerCount }, (_, index) => (
-        <mesh
+        <group
           key={index}
-          ref={(mesh) => { uvMarkers.current[index] = mesh }}
+          ref={(grp) => { uvMarkers.current[index] = grp }}
           visible={false}
           raycast={() => null}
           renderOrder={4}
         >
-          <sphereGeometry args={[quality === 2 ? 0.0055 : 0.007, quality === 2 ? 10 : 8, quality === 2 ? 8 : 6]} />
-          <meshBasicMaterial color="#e1d3ff" toneMapped={false} depthWrite={false} />
-        </mesh>
+          <mesh>
+            <octahedronGeometry args={[quality === 2 ? 0.0058 : 0.007, 0]} />
+            <meshBasicMaterial color="#e1d3ff" toneMapped={false} depthWrite={false} />
+          </mesh>
+          {quality === 2 && (
+            <mesh rotation-x={Math.PI / 2}>
+              <torusGeometry args={[0.011, 0.0014, 6, 16]} />
+              <meshBasicMaterial color="#9fd4ff" transparent opacity={0.75} toneMapped={false} depthWrite={false} />
+            </mesh>
+          )}
+        </group>
       ))}
       <sprite position={[0, 0.58, 0]} scale={[0.42, 0.54, 1]} renderOrder={5} raycast={() => null}>
         <spriteMaterial

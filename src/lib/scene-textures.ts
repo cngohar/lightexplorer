@@ -445,3 +445,90 @@ export function makePlankGrainTexture(): THREE.CanvasTexture {
   plankGrainCache = tex
   return tex
 }
+
+function lcg(seed: number) {
+  let s = seed >>> 0
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0
+    return s / 4294967296
+  }
+}
+
+const brushedMetalCache = new Map<number, THREE.CanvasTexture>()
+/** Directional lathe/brush micro-grooves for brass & steel bump/roughness maps. */
+export function makeBrushedMetalTexture(size = 128): THREE.CanvasTexture {
+  const hit = brushedMetalCache.get(size)
+  if (hit) return hit
+  const { canvas, ctx } = makeCanvas(size, size)
+  const rnd = lcg(0x71b2)
+  ctx.fillStyle = '#808080'
+  ctx.fillRect(0, 0, size, size)
+  const lines = Math.round(size * 1.4)
+  for (let i = 0; i < lines; i++) {
+    const y = rnd() * size
+    const v = rnd() > 0.5 ? 215 : 42
+    ctx.strokeStyle = `rgba(${v},${v},${v},${0.06 + rnd() * 0.09})`
+    ctx.lineWidth = 0.6 + rnd() * 0.9
+    ctx.beginPath()
+    ctx.moveTo(0, y)
+    ctx.lineTo(size, y + (rnd() - 0.5) * 1.5)
+    ctx.stroke()
+  }
+  const tex = toTexture(canvas, true)
+  tex.colorSpace = THREE.NoColorSpace
+  tex.repeat.set(2, 2)
+  brushedMetalCache.set(size, tex)
+  return tex
+}
+
+const oakBumpCache = new Map<number, THREE.CanvasTexture>()
+/** Neutral-grey wood grain relief map so tinted bench timber catches grazing light. */
+export function makeOakGrainBumpTexture(size = 128): THREE.CanvasTexture {
+  const hit = oakBumpCache.get(size)
+  if (hit) return hit
+  const { canvas, ctx } = makeCanvas(size, size)
+  const rnd = lcg(0x3a91)
+  ctx.fillStyle = '#828282'
+  ctx.fillRect(0, 0, size, size)
+  const strokes = Math.round(size * 0.45)
+  for (let i = 0; i < strokes; i++) {
+    const y0 = rnd() * size
+    const tone = rnd() > 0.45 ? 48 : 205
+    ctx.strokeStyle = `rgba(${tone},${tone},${tone},${0.08 + rnd() * 0.14})`
+    ctx.lineWidth = 0.7 + rnd() * 1.4
+    ctx.beginPath()
+    ctx.moveTo(-2, y0)
+    let y = y0
+    for (let x = 0; x <= size + 8; x += 14) {
+      y += (rnd() - 0.5) * 3.5
+      ctx.lineTo(x, y)
+    }
+    ctx.stroke()
+  }
+  const tex = toTexture(canvas, true)
+  tex.colorSpace = THREE.NoColorSpace
+  tex.repeat.set(2, 2)
+  oakBumpCache.set(size, tex)
+  return tex
+}
+
+const labEnamelCache = new Map<number, THREE.CanvasTexture>()
+/** Subtle stippled laboratory wall/bench surface finish (white-tinted for color multiply). */
+export function makeLabEnamelTexture(size = 128): THREE.CanvasTexture {
+  const hit = labEnamelCache.get(size)
+  if (hit) return hit
+  const { canvas, ctx } = makeCanvas(size, size)
+  const rnd = lcg(0x1938)
+  ctx.fillStyle = '#f4f2ec'
+  ctx.fillRect(0, 0, size, size)
+  const specks = Math.round((size * size) / 14)
+  for (let i = 0; i < specks; i++) {
+    const d = rnd() > 0.5 ? 255 : 210
+    ctx.fillStyle = `rgba(${d},${d - 2},${d - 6},${0.04 + rnd() * 0.06})`
+    ctx.fillRect(rnd() * size, rnd() * size, 1.5, 1.5)
+  }
+  const tex = toTexture(canvas, true)
+  tex.repeat.set(3, 3)
+  labEnamelCache.set(size, tex)
+  return tex
+}

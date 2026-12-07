@@ -1,10 +1,12 @@
 'use client'
 
-import { useEffect, useLayoutEffect } from 'react'
+import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { useThree } from '@react-three/fiber'
 import { MathUtils, PerspectiveCamera } from 'three'
 import type { OrbitControls } from 'three-stdlib'
 import { useExplorer } from '@/lib/explorer-store'
+import { useQualityRank } from '@/lib/explorer-quality'
+import { makeLabEnamelTexture, makeOakGrainBumpTexture } from '@/lib/scene-textures'
 import { HALOGEN_TOUR } from '@/data/halogen-era'
 import { Block } from '../WorkshopAvatar'
 import PhotoOrbit from '../PhotoOrbit'
@@ -23,6 +25,9 @@ export default function HalogenLaboratory() {
   const halogenMode = useExplorer((s) => s.halogenMode)
   const mode = useExplorer((s) => s.mode)
   const tour = useExplorer((s) => s.tourStep)
+  const quality = useQualityRank()
+  const wallTex = useMemo(() => (quality > 0 ? makeLabEnamelTexture(quality === 2 ? 256 : 128) : undefined), [quality])
+  const woodBump = useMemo(() => (quality > 0 ? makeOakGrainBumpTexture(quality === 2 ? 256 : 128) : undefined), [quality])
   const cutaway = mode === 'cutaway' || tour === 1
 
   useLayoutEffect(() => {
@@ -62,8 +67,14 @@ export default function HalogenLaboratory() {
       <fog attach="fog" args={[night ? '#1a2426' : '#aeb9b4', 10, 25]} />
       <ambientLight color={night ? '#9fb5ca' : '#fff0da'} intensity={night ? 0.25 : 1.2} />
       <directionalLight position={[-3, 6, 2]} color={night ? '#a8bfd8' : '#fff2d8'} intensity={night ? 0.34 : 2.15} />
-      <Block at={[0, -0.11, 0]} size={[13, 0.2, 13]} color="#7a7263" />
-      <Block at={[0, 3.5, -3.1]} size={[14, 7, 0.22]} color="#bab39d" />
+      <mesh position={[0, -0.11, 0]} receiveShadow>
+        <boxGeometry args={[13, 0.2, 13]} />
+        <meshStandardMaterial color="#7a7263" map={wallTex} roughness={0.88} />
+      </mesh>
+      <mesh position={[0, 3.5, -3.1]} receiveShadow>
+        <boxGeometry args={[14, 7, 0.22]} />
+        <meshStandardMaterial color="#bab39d" map={wallTex} roughness={0.85} />
+      </mesh>
       <Block at={[-6.97, 3.5, 1.9]} size={[0.22, 7, 10]} color="#ada994" />
       <Block at={[0, 0.65, -2.96]} size={[14, 1.3, 0.12]} color="#4e6963" />
       {[-4, 0, 4].map((x) => (
@@ -76,7 +87,10 @@ export default function HalogenLaboratory() {
           <Block at={[0, -1.28, 0.11]} size={[2.58, 0.08, 0.34]} color="#686d63" />
         </group>
       ))}
-      <Block at={[0, 1.036, 0.04]} size={[3.48, 0.126, 1.36]} color="#8d765a" />
+      <mesh position={[0, 1.036, 0.04]} receiveShadow castShadow>
+        <boxGeometry args={[3.48, 0.126, 1.36]} />
+        <meshStandardMaterial color="#8d765a" bumpMap={woodBump} bumpScale={quality === 2 ? 0.005 : 0.003} roughness={0.78} />
+      </mesh>
       <Block at={[0, 0.88, 0.52]} size={[3.29, 0.21, 0.13]} color="#6d533f" />
       {[-1.56, 1.56].map((x) => (
         <Block key={x} at={[x, 0.51, 0.04]} size={[0.13, 1.02, 1.12]} color="#59645e" />

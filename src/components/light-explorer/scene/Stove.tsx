@@ -1,26 +1,25 @@
 'use client'
 
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { MathUtils } from 'three'
+import { InstancedMesh, MathUtils, Matrix4 } from 'three'
 import { useFrame } from '@react-three/fiber'
 import { liveTrials, useExplorer } from '@/lib/explorer-store'
-import { useQualityAtLeast } from '@/lib/explorer-quality'
+import { useQualityRank } from '@/lib/explorer-quality'
 import { motionPref } from '@/lib/motion-preference'
-import { makeSoftDiscTexture } from '@/lib/scene-textures'
+import {
+  getMoteGeometry,
+  getSparkShardGeometry,
+  stepBallisticBody,
+  triggerAirStir,
+  type BallisticBody,
+} from '@/lib/particle-physics'
+import { makeBrushedMetalTexture } from '@/lib/scene-textures'
 import { useBenchMaterial } from './bench-materials'
 
-/** One kettle-steam wisp: rise-and-renew loop, ~7 s, the furnace draft
- *  carries it higher. Module scope — zero per-frame allocations. */
-function steamWisp(ref: THREE.Sprite, t: number, fk: number, phase: number) {
-  const k = (t * 0.14 + phase) % 1
-  ref.position.set(
-    0.25 + Math.sin(t * 1.1 + phase * 9) * 0.012,
-    1.32 + k * (0.24 + fk * 0.5),
-    0.05 + Math.cos(t * 0.9 + phase * 7) * 0.01,
-  )
-  ref.scale.setScalar(0.05 + k * (0.09 + fk * 0.12))
-}
+const STOVE_STEAM_CAP = 8
+const STOVE_SPARK_CAP = 10
+const stoveDummy = new Matrix4()
 
 /** The trials-game bake flame — an actual fire working on the stove's
  *  burner lid while the Filament Trials card holds the furnace feed.
@@ -28,8 +27,26 @@ function steamWisp(ref: THREE.Sprite, t: number, fk: number, phase: number) {
  *  card, never see it); its size/light follow the damped furnace heat so
  *  the room visibly answers the visitor's hand. Zero cost when closed. */
 function FurnaceFlame() {
+  const quality = useQualityRank()
+  const sparkCount = quality === 2 ? STOVE_SPARK_CAP : quality === 1 ? 5 : 0
+  const sparkGeo = useMemo(() => getSparkShardGeometry(), [])
+  const sparkPool = useMemo<BallisticBody[]>(
+    () =>
+      Array.from({ length: STOVE_SPARK_CAP }, () => ({
+        x: 0,
+        y: 0.08,
+        z: 0,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        bounces: 0,
+      })),
+    [],
+  )
   const group = useRef<THREE.Group>(null!)
   const light = useRef<THREE.PointLight>(null!)
+  const sparksRef = useRef<InstancedMesh>(null)
+  const sparkAge = useRef(0)
   const mat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
@@ -44,24 +61,6 @@ function FurnaceFlame() {
   const cold = useMemo(() => new THREE.Color('#ff7a2e'), [])
   const hot = useMemo(() => new THREE.Color('#ffd070'), [])
   const tmp = useMemo(() => new THREE.Color(), [])
-  // ember flecks — six additive sparks cycling up off the flame tip
-  const sparkMats = useMemo(
-    () =>
-      [0, 1, 2, 3, 4, 5].map(
-        () =>
-          new THREE.SpriteMaterial({
-            map: makeSoftDiscTexture(),
-            color: '#ffcf82',
-            blending: THREE.AdditiveBlending,
-            depthWrite: false,
-            transparent: true,
-            opacity: 0,
-            toneMapped: false,
-          }),
-      ),
-    [],
-  )
-  const sparks = useRef<(THREE.Sprite | null)[]>([null, null, null, null, null, null])
 
   useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.1)
@@ -77,21 +76,34 @@ function FurnaceFlame() {
     mat.opacity = 0.4 + k * 0.55
     light.current.intensity = (0.25 + k * 1.7) * fl
     light.current.color.copy(mat.color)
-    // sparks rise only once the feed is actually working (k > ~0.4)
+    // ballistic 3D ember shards erupt once the feed is working (k > ~0.4)
     const sparkK = Math.max(0, (k - 0.4) / 0.6)
-    for (let i = 0; i < 6; i++) {
-      const sp = sparks.current[i]
-      if (!sp) continue
-      sp.visible = sparkK > 0.02 && !still
-      if (sp.visible) {
-        const p = (t * (0.9 + i * 0.17) + i / 6) % 1
-        sparkMats[i].opacity = (1 - p) * 0.7 * sparkK
-        sp.position.set(
-          Math.sin(t * 3.1 + i * 2.4) * 0.05 * p,
-          0.1 + p * 0.34,
-          Math.cos(t * 2.6 + i * 1.8) * 0.04 * p,
-        )
-        sp.scale.setScalar(0.011 + (1 - p) * 0.012)
+    if (sparksRef.current) {
+      if (sparkCount === 0 || sparkK <= 0.02 || still) {
+        sparksRef.current.count = 0
+      } else {
+        sparkAge.current += dt
+        sparksRef.current.count = sparkCount
+        for (let i = 0; i < sparkCount; i++) {
+          const b = sparkPool[i]
+          const cycle = (sparkAge.current * (1.1 + (i % 4) * 0.16) + i / sparkCount) % 1
+          if (cycle < dt * 2.5 || b.y < -0.04) {
+            b.x = Math.sin(i * 4.3) * 0.025
+            b.y = 0.06
+            b.z = Math.cos(i * 3.7) * 0.025
+            b.vx = Math.sin(i * 5.1 + sparkAge.current * 4) * 0.14
+            b.vy = (0.26 + ((i * 5) % 4) * 0.09) * sparkK
+            b.vz = Math.cos(i * 2.9 + sparkAge.current * 3) * 0.14
+            b.bounces = 0
+          } else {
+            stepBallisticBody(b, dt, { gravity: 1.8, drag: 1.7, floorY: -0.02, restitution: 0.3, maxBounces: 1 })
+          }
+          const sc = 0.004 * (1 - cycle * 0.6)
+          stoveDummy.makeScale(sc, sc * 1.4, sc)
+          stoveDummy.setPosition(b.x, b.y, b.z)
+          sparksRef.current.setMatrixAt(i, stoveDummy)
+        }
+        sparksRef.current.instanceMatrix.needsUpdate = true
       }
     }
   })
@@ -109,16 +121,9 @@ function FurnaceFlame() {
         distance={2.6}
         decay={2}
       />
-      {[0, 1, 2, 3, 4, 5].map((i) => (
-        <sprite
-          key={i}
-          ref={(el) => {
-            sparks.current[i] = el
-          }}
-          material={sparkMats[i]}
-          visible={false}
-        />
-      ))}
+      <instancedMesh ref={sparksRef} args={[sparkGeo, undefined, STOVE_SPARK_CAP]} count={0} frustumCulled={false}>
+        <meshBasicMaterial color="#ffcf82" toneMapped={false} />
+      </instancedMesh>
     </group>
   )
 }
@@ -133,21 +138,51 @@ export function Stove() {
   // Reactive game gate: the bake flame only EXISTS while the trials card
   // is open, so scene probes (taken without the card) never see it.
   const trialsOn = useExplorer((s) => s.trialsGameOn)
+  const quality = useQualityRank()
+  const brushed = useMemo(() => (quality > 0 ? makeBrushedMetalTexture(quality === 2 ? 256 : 128) : undefined), [quality])
+  const steamGeo = useMemo(() => getMoteGeometry(quality), [quality])
+  const steamCount = quality === 2 ? STOVE_STEAM_CAP : quality === 1 ? 4 : 0
   const iron = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: '#33363b', metalness: 0.6, roughness: 0.55 }),
-    [],
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#33363b',
+        metalness: 0.6,
+        roughness: 0.55,
+        bumpMap: brushed,
+        bumpScale: brushed ? 0.0025 : 0,
+      }),
+    [brushed],
   )
   const ironDark = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: '#26282c', metalness: 0.55, roughness: 0.6 }),
-    [],
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#26282c',
+        metalness: 0.55,
+        roughness: 0.6,
+        bumpMap: brushed,
+        bumpScale: brushed ? 0.003 : 0,
+      }),
+    [brushed],
   )
   const brass = useBenchMaterial('#b08d57', 0.02, 0.4)
   const logMat = useBenchMaterial('#6e4e2e', 0.02, 0.9)
   const logEnd = useBenchMaterial('#a8845a', 0.02, 0.95)
   const bucket = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: '#4a4e54', metalness: 0.7, roughness: 0.45 }),
-    [],
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#4a4e54',
+        metalness: 0.7,
+        roughness: 0.45,
+        bumpMap: brushed,
+        bumpScale: brushed ? 0.002 : 0,
+      }),
+    [brushed],
   )
+  useEffect(() => () => {
+    iron.dispose()
+    ironDark.dispose()
+    bucket.dispose()
+  }, [iron, ironDark, bucket])
 
   const glowMat = useMemo(
     () =>
@@ -161,6 +196,7 @@ export function Stove() {
   )
   const emberLight = useRef<THREE.PointLight>(null!)
   const glow = useRef<THREE.Mesh>(null!)
+  const stokePulse = useRef(0)
 
   // Filament-Trials furnace response — while the opt-in game's bake
   // loop holds the feed, the stove flares from cozy ember to a working
@@ -174,23 +210,12 @@ export function Stove() {
   const glowHot = useMemo(() => new THREE.Color('#ffe9b8'), [])
   const tmpColor = useMemo(() => new THREE.Color(), [])
 
-  // Kettle steam — two wisps looping above the spout at medium quality and above.
-  const mid = useQualityAtLeast(1)
-  const steamMat = useMemo(
-    () =>
-      new THREE.SpriteMaterial({
-        map: makeSoftDiscTexture(),
-        color: '#f2ede2',
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-      }),
-    [],
-  )
-  const steamA = useRef<THREE.Sprite>(null!)
-  const steamB = useRef<THREE.Sprite>(null!)
+  // Volumetric 3D kettle steam wisps rising above the spout at Medium/High.
+  const steamRef = useRef<InstancedMesh>(null)
 
   useFrame(({ clock }, rawDt) => {
+    const dt = Math.min(rawDt, 0.1)
+    stokePulse.current = Math.max(0, stokePulse.current - dt * 0.9)
     const t = clock.elapsedTime
     const still = motionPref.reduced
     // Reduced motion holds the embers and steam still.
@@ -204,9 +229,9 @@ export function Stove() {
     // target; a release settles like real coals, a card close goes cold)
     furnaceSm.current = MathUtils.damp(
       furnaceSm.current,
-      liveTrials.furnace,
+      Math.max(liveTrials.furnace, stokePulse.current * 0.65),
       5,
-      Math.min(rawDt, 0.1),
+      dt,
     )
     const fk = furnaceSm.current
     if (emberLight.current) {
@@ -221,11 +246,24 @@ export function Stove() {
       // the grate light swells as the charge climbs toward white heat
       glow.current.scale.setScalar(1 + fk * 0.7)
     }
-    if (steamA.current && steamB.current) {
-      steamMat.opacity = 0.11 * (still ? 1 : 0.8 + 0.2 * Math.sin(t * 2.3))
-      if (!still) {
-        steamWisp(steamA.current, t, fk, 0)
-        steamWisp(steamB.current, t, fk, 0.5)
+    if (steamRef.current) {
+      if (steamCount === 0 || still) {
+        steamRef.current.count = 0
+      } else {
+        steamRef.current.count = steamCount
+        for (let i = 0; i < steamCount; i++) {
+          const phase = i / steamCount
+          const k = (t * (0.14 + (i % 3) * 0.02) + phase) % 1
+          const sc = (0.014 + k * (0.024 + fk * 0.032)) * Math.sin(k * Math.PI)
+          stoveDummy.makeScale(sc, sc * 1.15, sc)
+          stoveDummy.setPosition(
+            0.25 + Math.sin(t * 1.4 + phase * 9) * (0.012 + k * 0.025),
+            1.31 + k * (0.26 + fk * 0.45),
+            0.05 + Math.cos(t * 1.1 + phase * 7) * (0.012 + k * 0.02),
+          )
+          steamRef.current.setMatrixAt(i, stoveDummy)
+        }
+        steamRef.current.instanceMatrix.needsUpdate = true
       }
     }
   })
@@ -279,11 +317,21 @@ export function Stove() {
           <boxGeometry args={[0.2, 0.012, 0.01]} />
         </mesh>
       ))}
-      {/* door hinge + latch knob */}
+      {/* door hinge + latch knob (click to stoke grate glow and air convection) */}
       <mesh position={[0.128, 0.62, 0.268]} material={ironDark}>
         <sphereGeometry args={[0.016, 8, 6]} />
       </mesh>
-      <mesh position={[-0.128, 0.74, 0.268]} material={brass}>
+      <mesh
+        position={[-0.128, 0.74, 0.268]}
+        material={brass}
+        onPointerDown={(e) => {
+          e.stopPropagation()
+          if (quality > 0 && !motionPref.reduced) {
+            stokePulse.current = 1
+            triggerAirStir(-2.6, 0.7, -2.6, 0.65)
+          }
+        }}
+      >
         <sphereGeometry args={[0.014, 8, 6]} />
       </mesh>
       {/* damper handle on the pipe collar */}
@@ -317,13 +365,10 @@ export function Stove() {
           <torusGeometry args={[0.05, 0.006, 6, 14, Math.PI]} />
         </mesh>
       </group>
-      {/* lazy steam above the kettle spout */}
-      {mid && (
-        <>
-          <sprite ref={steamA} position={[0.25, 1.32, 0.05]} material={steamMat} scale={0.06} />
-          <sprite ref={steamB} position={[0.25, 1.44, 0.05]} material={steamMat} scale={0.1} />
-        </>
-      )}
+      {/* lazy 3D volumetric steam above the kettle spout */}
+      <instancedMesh ref={steamRef} args={[steamGeo, undefined, STOVE_STEAM_CAP]} count={0} frustumCulled={false}>
+        <meshStandardMaterial color="#f2ede2" roughness={1} transparent opacity={0.28} depthWrite={false} />
+      </instancedMesh>
       {/* the trials-game bake flame — mounted only while the card is open */}
       {trialsOn && <FurnaceFlame />}
       {/* ember light spilling from the grate */}

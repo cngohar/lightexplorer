@@ -9,6 +9,7 @@ import { useQualityRank } from '@/lib/explorer-quality'
 import { currentAt, NOMINAL_VOLTAGE } from '@/lib/explorer-physics'
 import { MENLO_ROUGH_AT } from '@/lib/menlo-progress'
 import { motionPref } from '@/lib/motion-preference'
+import { getSparkShardGeometry, stepBallisticBody, type BallisticBody } from '@/lib/particle-physics'
 import { setSceneCursor } from '@/lib/safe-canvas-events'
 import { makeBatteryLabelTexture, makeRadialGlowTexture } from '@/lib/scene-textures'
 import { useBenchMaterial } from './bench-materials'
@@ -17,7 +18,14 @@ import { lampPose } from './lamp/EdisonLamp'
 const damp = MathUtils.damp
 const DIAL_SWEEP = 1.08
 const PUMP_OUTLET = new THREE.Vector3(-0.737, 1.1, -0.208)
-const CONTACT_SPARK_DIRECTIONS: [number, number, number][] = [[-1, 0.8, -0.25], [0.1, 1, 0.35], [1, 0.7, -0.2]]
+const CONTACT_SPARK_SEEDS: [number, number, number][] = [
+  [-0.22, 0.36, -0.1],
+  [0.06, 0.42, 0.14],
+  [0.24, 0.3, -0.08],
+  [-0.14, 0.28, 0.18],
+  [0.16, 0.46, 0.06],
+  [-0.04, 0.34, -0.19],
+]
 
 function InstrumentDial({ label, max, radius, needle, reference }: {
   label: string; max: number; radius: number; needle: RefObject<THREE.Group | null>; reference?: number
@@ -102,6 +110,7 @@ export function VacuumPump() {
   const handle = useRef<THREE.Group>(null)
   const needle = useRef<THREE.Group>(null)
   const piston = useRef<THREE.Group>(null)
+  const flywheel = useRef<THREE.Group>(null)
   const phase = useRef(0)
   const effort = useRef(0)
   const reading = useRef(0)
@@ -118,6 +127,7 @@ export function VacuumPump() {
     if (root.current) root.current.position.set(-0.82 + Math.sin(phase.current * 2.3) * shake, 1, -0.14 + Math.cos(phase.current * 1.7) * shake)
     if (handle.current) handle.current.rotation.x = -0.18 + stroke * 0.44
     if (piston.current) piston.current.position.y = 0.24 - stroke * 0.03
+    if (flywheel.current) flywheel.current.rotation.z = -phase.current * 0.65
     if (needle.current) {
       reading.current = quality === 0 || motionPref.reduced ? st.vacuumLevel : damp(reading.current, st.vacuumLevel, quality === 2 ? 11 : 8, dt)
       const pulse = motionPref.reduced ? 0 : quality === 2 ? stroke * 0.03 : quality === 1 ? stroke * 0.022 : 0
@@ -132,11 +142,37 @@ export function VacuumPump() {
       </mesh>
       {/* barrel */}
       <mesh position={[0, 0.15, -0.02]} castShadow material={brass}>
-        <cylinderGeometry args={[0.05, 0.05, 0.22, 16]} />
+        <cylinderGeometry args={[0.05, 0.05, 0.22, quality === 2 ? 24 : 16]} />
       </mesh>
       <mesh position={[0, 0.27, -0.02]} material={steel}>
-        <cylinderGeometry args={[0.052, 0.052, 0.02, 16]} />
+        <cylinderGeometry args={[0.052, 0.052, 0.02, quality === 2 ? 24 : 16]} />
       </mesh>
+      {quality >= 1 && (
+        <group ref={flywheel} position={[-0.088, 0.15, -0.02]} rotation={[0, Math.PI / 2, 0]}>
+          <mesh material={brass}>
+            <torusGeometry args={[0.062, 0.008, quality === 2 ? 10 : 6, quality === 2 ? 24 : 16]} />
+          </mesh>
+          <mesh material={steel}>
+            <boxGeometry args={[0.115, 0.009, 0.007]} />
+          </mesh>
+          <mesh material={steel}>
+            <boxGeometry args={[0.009, 0.115, 0.007]} />
+          </mesh>
+          <mesh rotation-x={Math.PI / 2} material={brass}>
+            <cylinderGeometry args={[0.014, 0.014, 0.024, 10]} />
+          </mesh>
+        </group>
+      )}
+      {quality >= 1 && (
+        <group position={[0.072, 0.125, -0.02]}>
+          <mesh material={brass}>
+            <cylinderGeometry args={[0.006, 0.006, 0.026, 8]} />
+          </mesh>
+          <mesh position-y={0.015} material={brass}>
+            <boxGeometry args={[0.024, 0.005, 0.007]} />
+          </mesh>
+        </group>
+      )}
       <group position={[0.098, 0.245, 0.052]} rotation={[-0.29, -0.23, 0]}>
         <mesh position-y={-0.13} material={brass}>
           <cylinderGeometry args={[0.012, 0.019, 0.16, 10]} />
@@ -221,24 +257,57 @@ export function KnifeSwitch({ jobSwitch }: { jobSwitch?: RefObject<number> }) {
   const iron = useBenchMaterial('#3a3d42', 0.7, 0.5)
   const lever = useRef<THREE.Group>(null)
   const spark = useRef<THREE.Sprite>(null)
-  const sparkMotes = useRef<(THREE.Mesh | null)[]>([])
-  const sparkMoteMaterials = useRef<(THREE.MeshBasicMaterial | null)[]>([])
+  const sparkShards = useRef<THREE.InstancedMesh>(null)
   const hovered = useRef(false)
   const angle = useRef(useExplorer.getState().powered ? 0 : 0.58)
   const seated = useRef(angle.current === 0)
   const contactAt = useRef(-Infinity)
   const sparkMap = useMemo(() => makeRadialGlowTexture('rgba(255,244,210,1)', 'rgba(255,180,90,0.5)', 'rgba(255,140,40,0)', 64), [])
+  const shardGeo = useMemo(() => getSparkShardGeometry(), [])
+  const shardMat = useMemo(
+    () => new THREE.MeshBasicMaterial({ color: '#ffd58a', transparent: true, opacity: 0.92, toneMapped: false }),
+    [],
+  )
+  const dummy = useMemo(() => new THREE.Object3D(), [])
+  const sparkCount = quality === 2 ? 6 : quality === 1 ? 2 : 0
+  const sparkBodies = useMemo<BallisticBody[]>(
+    () =>
+      CONTACT_SPARK_SEEDS.map(([vx, vy, vz]) => ({
+        x: 0.048,
+        y: 0.062,
+        z: 0.011,
+        vx,
+        vy,
+        vz,
+        bounces: 0,
+      })),
+    [],
+  )
+  useEffect(() => () => shardMat.dispose(), [shardMat])
 
   useFrame(({ clock }, rawDt) => {
     if (!lever.current || !spark.current) return
-    const dt = Math.min(rawDt, 0.1)
+    const dt = Math.min(rawDt, 0.06)
     const st = useExplorer.getState()
     const closed = st.powered || (jobSwitch?.current ?? 0) >= 0.42
     const still = motionPref.reduced || quality === 0
     const target = closed ? 0 : hovered.current && !still ? 0.47 : 0.58
     angle.current = still ? target : damp(angle.current, target, closed ? 22 : 14, dt)
     const contact = closed && angle.current < 0.07
-    if (contact && !seated.current && !still) contactAt.current = clock.elapsedTime
+    if (contact && !seated.current && !still) {
+      contactAt.current = clock.elapsedTime
+      for (let i = 0; i < CONTACT_SPARK_SEEDS.length; i++) {
+        const [vx, vy, vz] = CONTACT_SPARK_SEEDS[i]
+        const b = sparkBodies[i]
+        b.x = 0.048
+        b.y = 0.062
+        b.z = 0.011
+        b.vx = vx
+        b.vy = vy
+        b.vz = vz
+        b.bounces = 0
+      }
+    }
     seated.current = contact
     const since = clock.elapsedTime - contactAt.current
     const bounce = !still && contact && since < 0.31
@@ -252,17 +321,25 @@ export function KnifeSwitch({ jobSwitch }: { jobSwitch?: RefObject<number> }) {
       spark.current.material.opacity = flash * 0.85
       spark.current.scale.setScalar((0.026 + (1 - flash) * 0.019) * (quality === 2 ? 1.15 : 1))
     }
-    sparkMotes.current.forEach((mote, i) => {
-      if (!mote) return
-      const progress = since / 0.18
-      const active = quality === 2 && !still && contact && progress >= 0 && progress < 1
-      mote.visible = active
-      if (!active) return
-      const [x, y, z] = CONTACT_SPARK_DIRECTIONS[i]
-      mote.position.set(0.048 + x * progress * 0.026, 0.062 + y * progress * 0.028, 0.011 + z * progress * 0.01)
-      mote.scale.setScalar(0.004 * (1 - progress))
-      if (sparkMoteMaterials.current[i]) sparkMoteMaterials.current[i]!.opacity = 0.9 * (1 - progress)
-    })
+    if (sparkShards.current) {
+      const burstLen = quality === 2 ? 0.34 : 0.22
+      const active = sparkCount > 0 && !still && contact && since >= 0 && since < burstLen
+      sparkShards.current.visible = active
+      if (active) {
+        const progress = since / burstLen
+        shardMat.opacity = 0.95 * (1 - progress * progress)
+        for (let i = 0; i < sparkCount; i++) {
+          const b = sparkBodies[i]
+          stepBallisticBody(b, dt, { gravity: 3.4, drag: 1.8, floorY: 0.031, restitution: 0.4, maxBounces: 1 })
+          dummy.position.set(b.x, b.y, b.z)
+          dummy.rotation.set(since * 18 + i, since * 14, i)
+          dummy.scale.setScalar(0.0028 * (1 - progress * 0.7))
+          dummy.updateMatrix()
+          sparkShards.current.setMatrixAt(i, dummy.matrix)
+        }
+        sparkShards.current.instanceMatrix.needsUpdate = true
+      }
+    }
   })
 
   const onClick = (e: { delta: number; stopPropagation: () => void }) => {
@@ -315,10 +392,9 @@ export function KnifeSwitch({ jobSwitch }: { jobSwitch?: RefObject<number> }) {
       <sprite ref={spark} name="Knife switch contact spark" position={[0.048, 0.062, 0.011]} visible={false}>
         <spriteMaterial map={sparkMap} blending={THREE.AdditiveBlending} depthWrite={false} transparent opacity={0} toneMapped={false} />
       </sprite>
-      {quality === 2 && CONTACT_SPARK_DIRECTIONS.map((_, i) => <mesh key={i} ref={(m) => { sparkMotes.current[i] = m }} position={[0.048, 0.062, 0.011]} visible={false}>
-        <sphereGeometry args={[0.004, 6, 5]} />
-        <meshBasicMaterial ref={(m) => { sparkMoteMaterials.current[i] = m }} color="#ffd58a" transparent opacity={0} toneMapped={false} />
-      </mesh>)}
+      {sparkCount > 0 && (
+        <instancedMesh ref={sparkShards} args={[shardGeo, shardMat, sparkCount]} visible={false} raycast={() => null} />
+      )}
     </group>
   )
 }

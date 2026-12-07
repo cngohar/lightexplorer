@@ -6,7 +6,9 @@ import {
   CatmullRomCurve3,
   DoubleSide,
   Group,
+  InstancedMesh,
   MathUtils,
+  Matrix4,
   Mesh,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
@@ -17,8 +19,10 @@ import {
   TubeGeometry,
   Vector3,
 } from 'three'
+import { useQualityRank } from '@/lib/explorer-quality'
+import { getSparkShardGeometry, stepBallisticBody, type BallisticBody } from '@/lib/particle-physics'
 import { setSceneCursor } from '@/lib/safe-canvas-events'
-import { makeSoftDiscTexture } from '@/lib/scene-textures'
+import { makeBrushedMetalTexture, makeSoftDiscTexture } from '@/lib/scene-textures'
 import { FactorySign, SWITCH_CONTACT } from '../edison/FactoryProps'
 import type { Action } from '../edison/factory-work'
 import { brassTexture, plasterTexture, steelTexture } from '../tungsten/period-textures'
@@ -85,19 +89,31 @@ function Screw({ at }: { at: [number, number, number] }) {
   )
 }
 
-const TRACE_BARS = 16
+const CFL_SPARK_CAP = 8
+const cflDummy = new Matrix4()
+const cflSwitchSparks: BallisticBody[] = Array.from({ length: CFL_SPARK_CAP }, () => ({
+  x: 0.29,
+  y: 0.115,
+  z: 0.24,
+  vx: 0,
+  vy: 0,
+  vz: 0,
+  bounces: 0,
+}))
 
 function ModulationTrace({ run, reducedMotion }: { run: CflRun; reducedMotion: boolean }) {
+  const quality = useQualityRank()
+  const traceBars = quality === 2 ? 28 : quality === 1 ? 16 : 8
   const dots = useRef<(Mesh | null)[]>([])
   const electronic = run.variant === 'us-1985-electronic'
   const output = cflOutput(run)
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
-    for (let i = 0; i < TRACE_BARS; i++) {
+    for (let i = 0; i < traceBars; i++) {
       const dot = dots.current[i]
       if (!dot) continue
-      const phase = (i / TRACE_BARS) * Math.PI * 2
+      const phase = (i / traceBars) * Math.PI * 2
       let y = -0.024
       if (run.power) {
         if (run.starterPhase === 'preheat' && !electronic) {
@@ -122,15 +138,15 @@ function ModulationTrace({ run, reducedMotion }: { run: CflRun; reducedMotion: b
       <RoundedBox args={[0.145, 0.088, 0.016]} radius={0.006} smoothness={2}>
         <meshStandardMaterial color="#152124" roughness={0.35} />
       </RoundedBox>
-      {Array.from({ length: TRACE_BARS }, (_, i) => (
+      {Array.from({ length: traceBars }, (_, i) => (
         <mesh
-          key={i}
+          key={`${traceBars}:${i}`}
           ref={(el) => {
             dots.current[i] = el
           }}
-          position={[-0.056 + (i / (TRACE_BARS - 1)) * 0.112, -0.024, 0.01]}
+          position={[-0.056 + (i / (traceBars - 1)) * 0.112, -0.024, 0.01]}
         >
-          <boxGeometry args={[0.0055, 0.007, 0.003]} />
+          <boxGeometry args={[0.11 / traceBars, 0.007, 0.003]} />
           <meshBasicMaterial
             color={
               !run.power
@@ -163,7 +179,15 @@ export function CflSwitchgear({
   onPower?: () => void
   onSelectGear?: () => void
 }) {
+  const quality = useQualityRank()
+  const brushed = useMemo(() => (quality > 0 ? makeBrushedMetalTexture(quality === 2 ? 256 : 128) : undefined), [quality])
+  const sparkGeo = useMemo(() => getSparkShardGeometry(), [])
+  const sparkCount = quality === 2 ? CFL_SPARK_CAP : quality === 1 ? 4 : 0
   const lever = useRef<Group>(null)
+  const chassis = useRef<Group>(null)
+  const sparksRef = useRef<InstancedMesh>(null)
+  const sparkBurst = useRef(0)
+  const wasClosed = useRef(false)
   const pilotMat = useRef<MeshPhysicalMaterial>(null)
   const liveWatts = useRef(0)
   const softShadow = useMemo(() => makeSoftDiscTexture(), [])
@@ -171,10 +195,50 @@ export function CflSwitchgear({
   const electronic = run.variant === 'us-1985-electronic'
 
   useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta, 0.08)
+    const closed = run.power || (closing && fraction.current > SWITCH_CONTACT)
+    if (closed && !wasClosed.current && sparkCount > 0 && !reducedMotion) {
+      sparkBurst.current = 0.45
+      for (let i = 0; i < sparkCount; i++) {
+        const a = (i / sparkCount) * Math.PI * 2
+        cflSwitchSparks[i].x = 0.29 + Math.cos(a) * 0.01
+        cflSwitchSparks[i].y = 0.115
+        cflSwitchSparks[i].z = 0.24
+        cflSwitchSparks[i].vx = Math.cos(a) * 0.22
+        cflSwitchSparks[i].vy = 0.28 + (i % 3) * 0.1
+        cflSwitchSparks[i].vz = 0.22 + Math.sin(a) * 0.12
+        cflSwitchSparks[i].bounces = 0
+      }
+    }
+    wasClosed.current = closed
     if (lever.current) {
-      const closed = run.power || (closing && fraction.current > SWITCH_CONTACT)
       const angle = closed ? 0.62 : -0.58
-      lever.current.rotation.x = reducedMotion ? angle : MathUtils.damp(lever.current.rotation.x, angle, 16, delta)
+      lever.current.rotation.x = reducedMotion ? angle : MathUtils.damp(lever.current.rotation.x, angle, 16, dt)
+    }
+    // 520 g magnetic iron-core choke hum micro-vibration on High (absent on 1985 electronic ballast).
+    if (chassis.current) {
+      chassis.current.position.y =
+        quality === 2 && run.power && !electronic && !reducedMotion
+          ? Math.sin(clock.elapsedTime * 75) * 0.00065
+          : 0
+    }
+    if (sparksRef.current) {
+      if (sparkBurst.current <= 0.01 || sparkCount === 0 || reducedMotion) {
+        sparksRef.current.count = 0
+      } else {
+        sparkBurst.current = Math.max(0, sparkBurst.current - dt)
+        sparksRef.current.count = sparkCount
+        const life = sparkBurst.current / 0.45
+        for (let i = 0; i < sparkCount; i++) {
+          const b = cflSwitchSparks[i]
+          stepBallisticBody(b, dt, { gravity: 3.4, drag: 2.0, floorY: 0.01, restitution: 0.35, maxBounces: 1 })
+          const sc = 0.0028 * life
+          cflDummy.makeScale(sc, sc * 1.4, sc)
+          cflDummy.setPosition(b.x, b.y, b.z)
+          sparksRef.current.setMatrixAt(i, cflDummy)
+        }
+        sparksRef.current.instanceMatrix.needsUpdate = true
+      }
     }
     const baseW = !run.power ? 0 : run.starterPhase === 'preheat' && !electronic ? 22 : 18
     const jitter =
@@ -217,6 +281,7 @@ export function CflSwitchgear({
       ))}
 
       <group
+        ref={chassis}
         position={[-0.54, 0, 1.03]}
         rotation-y={0.34}
         onClick={onSelectGear && ((e) => { e.stopPropagation(); onSelectGear() })}
@@ -228,16 +293,19 @@ export function CflSwitchgear({
         <RoundedBox args={[0.78, 0.42, 0.34]} position-y={0.21} radius={0.02} smoothness={2}>
           <meshPhysicalMaterial
             color="#354b54"
-            bumpMap={steelTexture()}
-            bumpScale={0.006}
+            bumpMap={brushed ?? steelTexture()}
+            bumpScale={quality === 2 ? 0.0065 : 0.0045}
             metalness={0.26}
             roughness={0.48}
             clearcoat={0.2}
           />
         </RoundedBox>
         <RoundedBox args={[0.74, 0.38, 0.024]} position={[0, 0.2, 0.175]} radius={0.01} smoothness={2}>
-          <meshStandardMaterial color="#4c646d" bumpMap={steelTexture()} bumpScale={0.004} metalness={0.24} roughness={0.48} />
+          <meshStandardMaterial color="#4c646d" bumpMap={brushed ?? steelTexture()} bumpScale={quality === 2 ? 0.005 : 0.0035} metalness={0.24} roughness={0.48} />
         </RoundedBox>
+        <instancedMesh ref={sparksRef} args={[sparkGeo, undefined, CFL_SPARK_CAP]} count={0} frustumCulled={false}>
+          <meshBasicMaterial color="#a6dcff" toneMapped={false} />
+        </instancedMesh>
         {[-0.34, 0.34].flatMap((sx) =>
           [0.04, 0.36].map((sy) => <Screw key={`${sx}:${sy}`} at={[sx, sy, 0.189]} />),
         )}

@@ -24,6 +24,7 @@ import { useQualityRank } from '@/lib/explorer-quality'
 import { leAudio } from '@/lib/explorer-audio'
 import { setSceneCursor } from '@/lib/safe-canvas-events'
 import { motionPref } from '@/lib/motion-preference'
+import { getSparkShardGeometry, stepBallisticBody, type BallisticBody } from '@/lib/particle-physics'
 
 const damp = MathUtils.damp
 
@@ -39,6 +40,28 @@ export default function BrittleSample() {
   const ticked = useRef({ half: false, late: false })
   // fragment fall state (only animated once snapped)
   const fall = useRef({ vy: 0, y: 1.125, spin: 0, done: false, bounces: 0, x: 0.03 })
+  const splintersRef = useRef<THREE.InstancedMesh>(null!)
+  const splintersDone = useRef(true)
+  const splinterAge = useRef(0)
+  const splinterCount = quality === 2 ? 8 : quality === 1 ? 4 : 0
+  const splinterGeo = useMemo(() => getSparkShardGeometry(), [])
+  const dummy = useMemo(() => new THREE.Object3D(), [])
+  const splinters = useMemo<BallisticBody[]>(
+    () =>
+      Array.from({ length: 8 }, (_, i) => {
+        const a = (i * 2.399963) % (Math.PI * 2)
+        return {
+          x: 0,
+          y: 1.125,
+          z: 0,
+          vx: Math.cos(a) * (0.12 + (i % 3) * 0.07),
+          vy: 0.22 + (i % 4) * 0.09,
+          vz: Math.sin(a) * (0.12 + (i % 3) * 0.07),
+          bounces: 0,
+        }
+      }),
+    [],
+  )
   const [hover, setHover] = useState(false)
   const wasSnapped = useRef(false)
 
@@ -80,9 +103,22 @@ export default function BrittleSample() {
     if (brittleSnapped && !wasSnapped.current) {
       fall.current = { vy: 0.12, y: 1.125, spin: 2.6, done: false, bounces: 0, x: 0.03 }
       ticked.current = { half: false, late: false }
+      splintersDone.current = false
+      splinterAge.current = 0
+      for (let i = 0; i < splinters.length; i++) {
+        const a = (i * 2.399963) % (Math.PI * 2)
+        const s = splinters[i]
+        s.x = 0
+        s.y = 1.125
+        s.z = 0
+        s.vx = Math.cos(a) * (0.12 + (i % 3) * 0.07)
+        s.vy = 0.22 + (i % 4) * 0.09
+        s.vz = Math.sin(a) * (0.12 + (i % 3) * 0.07)
+        s.bounces = 0
+      }
     }
     wasSnapped.current = brittleSnapped
-  }, [brittleSnapped])
+  }, [brittleSnapped, splinters])
 
   useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.1)
@@ -156,6 +192,30 @@ export default function BrittleSample() {
         fragRef.current.rotation.z = f.spin
       }
     }
+
+    if (splintersRef.current) {
+      const showSplinters = st.brittleSnapped && splinterCount > 0 && !motionPref.reduced && splinterAge.current < 1.8
+      splintersRef.current.visible = showSplinters
+      if (showSplinters && !splintersDone.current) {
+        splinterAge.current += dt
+        for (let i = 0; i < splinterCount; i++) {
+          const s = splinters[i]
+          stepBallisticBody(s, dt, {
+            gravity: 4.2,
+            drag: 0.9,
+            floorY: 1.057,
+            restitution: 0.35,
+            maxBounces: quality === 2 ? 2 : 1,
+          })
+          dummy.position.set(s.x, s.y, s.z)
+          dummy.rotation.set(splinterAge.current * 10 + i, i * 1.1, splinterAge.current * 8)
+          dummy.scale.setScalar(quality === 2 ? 0.0022 : 0.0018)
+          dummy.updateMatrix()
+          splintersRef.current.setMatrixAt(i, dummy.matrix)
+        }
+        splintersRef.current.instanceMatrix.needsUpdate = true
+      }
+    }
   })
 
   const onDown = (e: ThreeEvent<PointerEvent>) => {
@@ -192,11 +252,16 @@ export default function BrittleSample() {
       </mesh>
       {/* clamp posts */}
       <mesh position={[-0.095, 1.09, 0]} material={brass}>
-        <cylinderGeometry args={[0.008, 0.008, 0.1, 8]} />
+        <cylinderGeometry args={[0.008, 0.008, 0.1, quality === 2 ? 12 : 8]} />
       </mesh>
       <mesh position={[0.095, 1.09, 0]} material={brass}>
-        <cylinderGeometry args={[0.008, 0.008, 0.1, 8]} />
+        <cylinderGeometry args={[0.008, 0.008, 0.1, quality === 2 ? 12 : 8]} />
       </mesh>
+      {quality >= 1 && [-0.095, 0.095].map((cx) => (
+        <mesh key={cx} position={[cx, 1.142, 0]} material={brass}>
+          <cylinderGeometry args={[0.011, 0.011, 0.008, quality === 2 ? 12 : 8]} />
+        </mesh>
+      ))}
 
       {/* the sample */}
       <group
@@ -252,6 +317,9 @@ export default function BrittleSample() {
           >
             <cylinderGeometry args={[0.0045, 0.0045, 0.05, rodSegments]} />
           </mesh>
+          {splinterCount > 0 && (
+            <instancedMesh ref={splintersRef} args={[splinterGeo, mat, splinterCount]} visible={false} raycast={() => null} />
+          )}
         </group>
       </group>
     </group>

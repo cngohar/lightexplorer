@@ -57,6 +57,7 @@ function DepositionBench({ stage }: { stage: number }) {
       const angle = i * 2.399963 + phase * Math.PI * 2.4
       const radius = 0.15 * (1 - phase * 0.62)
       particle.position.set(Math.cos(angle) * radius, 1.12 + phase * 0.27, Math.sin(angle) * radius)
+      particle.rotation.set(elapsed.current * 1.9 + i, elapsed.current * 1.3 + i * 0.7, i * 0.4)
       particle.scale.setScalar(phase > 0.82 ? (1 - phase) / 0.18 : 1)
     })
   })
@@ -71,12 +72,31 @@ function DepositionBench({ stage }: { stage: number }) {
       <cylinderGeometry args={[0.193, 0.193, 0.028, radialSegments]} />
       <meshStandardMaterial color="#9e8152" metalness={0.65} roughness={0.37} />
     </mesh>)}
+    {medium && [-0.095, 0.095].map((x) => (
+      <mesh key={x} position={[x, 1.095, 0]}>
+        <cylinderGeometry args={[0.024, 0.028, 0.036, high ? 16 : 10]} />
+        <meshStandardMaterial color="#b4925e" metalness={0.72} roughness={0.32} />
+      </mesh>
+    ))}
+    {high && (
+      <group position={[0, 1.565, 0]}>
+        <mesh>
+          <cylinderGeometry args={[0.032, 0.036, 0.028, 16]} />
+          <meshStandardMaterial color="#9e8152" metalness={0.75} roughness={0.3} />
+        </mesh>
+        <mesh position={[0, 0.022, 0]}>
+          <cylinderGeometry args={[0.012, 0.012, 0.026, 12]} />
+          <meshStandardMaterial color="#8f9396" metalness={0.82} roughness={0.28} />
+        </mesh>
+      </group>
+    )}
     <CurvedWire points={[[-0.095, 1.11, 0], [-0.095, 1.36, 0], [0, 1.43, 0], [0.095, 1.36, 0], [0.095, 1.11, 0]]}
       radius={0.014} material={filament} />
     {stage === 1 && medium && <>
       <pointLight position={[0, 1.32, 0.12]} intensity={1.6} distance={1} color="#ff9a54" />
       {Array.from({ length: particleCount }, (_, i) => <mesh key={i} ref={(mesh) => { vapor.current[i] = mesh }} position={[0.15 * Math.cos(i * 2.4), 1.15 + i * 0.025, 0.15 * Math.sin(i * 2.4)]}>
-        <sphereGeometry args={[0.01, high ? 12 : 8, high ? 8 : 6]} /><meshBasicMaterial color="#e6c987" transparent opacity={0.72} />
+        {high ? <dodecahedronGeometry args={[0.011, 0]} /> : <octahedronGeometry args={[0.011, 0]} />}
+        <meshStandardMaterial color="#e6c987" emissive="#ffb058" emissiveIntensity={0.45} roughness={0.35} transparent opacity={0.82} />
       </mesh>)}
     </>}
     <FactorySign name="1904 · Vapor deposition" color="#f1c984" at={[0, 1.78, 0]} size={[1.64, 0.23]} />

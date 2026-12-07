@@ -4,16 +4,30 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { MathUtils } from 'three'
+import { InstancedMesh, MathUtils, Matrix4 } from 'three'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { useExplorer } from '@/lib/explorer-store'
 import { leAudio } from '@/lib/explorer-audio'
+import { useQualityRank } from '@/lib/explorer-quality'
 import { setSceneCursor } from '@/lib/safe-canvas-events'
 import { motionPref } from '@/lib/motion-preference'
+import { getSparkShardGeometry, stepBallisticBody, type BallisticBody } from '@/lib/particle-physics'
+import { makeBrushedMetalTexture } from '@/lib/scene-textures'
 import { useWood, useMetal, useJarGlass, CurvedWire, useTiledWood } from './shared'
 
 const damp = MathUtils.damp
 const smooth = (t: number) => t * t * (3 - 2 * t)
+const SWAGE_SPARK_CAP = 10
+const swageDummy = new Matrix4()
+const swageSparks: BallisticBody[] = Array.from({ length: SWAGE_SPARK_CAP }, () => ({
+  x: -0.42,
+  y: 0.99,
+  z: 0.05,
+  vx: 0,
+  vy: 0,
+  vz: 0,
+  bounces: 0,
+}))
 
 /** Helical wire (optionally with short straight leads at both ends). */
 function helixGeometry(
@@ -97,13 +111,41 @@ function makePlaqueTexture() {
 
 export default function DuctileCorner() {
   const ductileStage = useExplorer((s) => s.ductileStage)
+  const quality = useQualityRank()
+  const brushed = useMemo(() => (quality > 0 ? makeBrushedMetalTexture(quality === 2 ? 256 : 128) : undefined), [quality])
+  const sparkGeo = useMemo(() => getSparkShardGeometry(), [])
+  const activeSparks = quality === 2 ? SWAGE_SPARK_CAP : quality === 1 ? 5 : 0
 
   // ── materials ──────────────────────────────────────────────
   const tableWood = useWood('#7a5a3a', 0.85, useTiledWood('#7a5a3a', '#543a20', 31, 2, 1))
   const woodDark = useWood('#5a4430', 0.9, useTiledWood('#5a4430', '#3c2a16', 32, 1, 1))
   const brass = useMetal('#b08d57', 0.9, 0.3)
-  const steel = useMetal('#5a5d63', 0.85, 0.42)
-  const steelDark = useMetal('#42454b', 0.8, 0.5)
+  const steel = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#5a5d63',
+        metalness: 0.85,
+        roughness: 0.42,
+        bumpMap: brushed,
+        bumpScale: brushed ? 0.0022 : 0,
+      }),
+    [brushed],
+  )
+  const steelDark = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#42454b',
+        metalness: 0.8,
+        roughness: 0.5,
+        bumpMap: brushed,
+        bumpScale: brushed ? 0.0025 : 0,
+      }),
+    [brushed],
+  )
+  useEffect(() => () => {
+    steel.dispose()
+    steelDark.dispose()
+  }, [steel, steelDark])
   const glass = useJarGlass('#e4edee')
   const paper = useWood('#efe6cc', 0.9)
   const plaqueTex = useMemo(() => makePlaqueTexture(), [])
@@ -155,6 +197,24 @@ export default function DuctileCorner() {
   const demoLightRef = useRef<THREE.PointLight>(null!)
   const bulbLightRef = useRef<THREE.PointLight>(null!)
   const hoverDotRef = useRef<THREE.Mesh>(null!)
+  const swageSparksRef = useRef<InstancedMesh>(null)
+  const swageBurst = useRef(0)
+
+  const launchSwageSparks = (intensity = 1) => {
+    if (activeSparks <= 0 || motionPref.reduced) return
+    swageBurst.current = 0.85
+    for (let i = 0; i < activeSparks; i++) {
+      const a = (i / activeSparks) * Math.PI * 2 + i * 0.7
+      const speed = (0.28 + ((i * 5) % 4) * 0.08) * intensity
+      swageSparks[i].x = -0.42 + Math.cos(a) * 0.015
+      swageSparks[i].y = 0.992
+      swageSparks[i].z = 0.05 + Math.sin(a) * 0.015
+      swageSparks[i].vx = Math.cos(a) * speed
+      swageSparks[i].vy = 0.35 + ((i * 3) % 4) * 0.11
+      swageSparks[i].vz = Math.sin(a) * speed
+      swageSparks[i].bounces = 0
+    }
+  }
 
   // demo state
   const enterT = useRef(99) // seconds since the stage became 1 (die walk)
@@ -213,6 +273,7 @@ export default function DuctileCorner() {
         if (!tapFired.current[0] && t1 > 0.72) {
           tapFired.current[0] = true
           leAudio.buildTick()
+          launchSwageSparks(1)
         }
       } else if (t1 < 0.95) {
         dieZ = 0.06
@@ -223,6 +284,7 @@ export default function DuctileCorner() {
         if (!tapFired.current[1] && t1 > 1.17) {
           tapFired.current[1] = true
           leAudio.buildTick()
+          launchSwageSparks(1.15)
         }
       } else if (t1 < 1.4) {
         dieZ = 0.06
@@ -286,6 +348,26 @@ export default function DuctileCorner() {
     if (bulbLightRef.current) {
       bulbLightRef.current.intensity = g * (1.05 + Math.sin(clock.elapsedTime * 13) * 0.04)
       bulbLightRef.current.visible = g > 0.015
+    }
+
+    // ── ballistic 3D swaging scale sparks rebounding off the brass dish ──
+    if (swageSparksRef.current) {
+      if (swageBurst.current <= 0.01 || activeSparks === 0 || reduced) {
+        swageSparksRef.current.count = 0
+      } else {
+        swageBurst.current = Math.max(0, swageBurst.current - dt)
+        swageSparksRef.current.count = activeSparks
+        const life = swageBurst.current / 0.85
+        for (let i = 0; i < activeSparks; i++) {
+          const b = swageSparks[i]
+          stepBallisticBody(b, dt, { gravity: 3.4, drag: 1.6, floorY: 0.968, restitution: 0.42, maxBounces: 2 })
+          const sc = 0.0024 * life
+          swageDummy.makeScale(sc, sc * 1.4, sc)
+          swageDummy.setPosition(b.x, b.y, b.z)
+          swageSparksRef.current.setMatrixAt(i, swageDummy)
+        }
+        swageSparksRef.current.instanceMatrix.needsUpdate = true
+      }
     }
 
     // ── idle micro-life: the hover marker bobs gently ──
@@ -506,6 +588,11 @@ export default function DuctileCorner() {
         <boxGeometry args={[1.32, 0.86, 0.62]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
+
+      {/* ballistic 3D swaging sparks when hammer/die impacts tungsten */}
+      <instancedMesh ref={swageSparksRef} args={[sparkGeo, undefined, SWAGE_SPARK_CAP]} count={0} frustumCulled={false}>
+        <meshBasicMaterial color="#ffa648" toneMapped={false} />
+      </instancedMesh>
 
       {/* hover marker (BrittleSample's language) */}
       <mesh ref={hoverDotRef} position={[0, 1.62, 0]} visible={false}>

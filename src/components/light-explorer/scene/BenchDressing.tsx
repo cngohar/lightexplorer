@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { MathUtils } from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useExplorer } from '@/lib/explorer-store'
-import { useQualityAtLeast, useQualityRank } from '@/lib/explorer-quality'
+import { useQualityRank } from '@/lib/explorer-quality'
 import { motionPref } from '@/lib/motion-preference'
 import { setSceneCursor } from '@/lib/safe-canvas-events'
 import { makeNotebookPageTexture, makeSoftDiscTexture } from '@/lib/scene-textures'
@@ -60,21 +60,62 @@ function usePropGlass(
 // ── Small bench props ────────────────────────────────────────
 
 function GlassFlask({ scale = 1, tint = '#dfe9ea' }: { scale?: number; tint?: string }) {
+  const quality = useQualityRank()
   const mat = usePropGlass(tint, { transmission: 0.8, opacity: 0.55, roughness: 0.08 })
   const liquid = useBenchMaterial('#8fae7a', 0, 0.3)
+  const flaskRef = useRef<THREE.Group>(null)
+  const liquidRef = useRef<THREE.Mesh>(null)
+  const slosh = useRef({ angle: 0, vel: 0 })
+
+  useFrame((_, rawDt) => {
+    if (quality === 0 || motionPref.reduced) return
+    const dt = Math.min(rawDt, 0.06)
+    const s = slosh.current
+    if (Math.abs(s.angle) > 1e-4 || Math.abs(s.vel) > 1e-4) {
+      s.vel += (-85 * s.angle - 5.5 * s.vel) * dt
+      s.angle += s.vel * dt
+      if (flaskRef.current) flaskRef.current.rotation.z = s.angle * 0.28
+      if (liquidRef.current) {
+        liquidRef.current.rotation.z = -s.angle * 1.15
+        liquidRef.current.position.x = Math.sin(s.angle) * 0.006
+      }
+    }
+  })
+
+  const segs = quality === 2 ? 22 : quality === 1 ? 16 : 12
   return (
-    <group scale={scale}>
+    <group
+      ref={flaskRef}
+      scale={scale}
+      onPointerOver={(e) => {
+        if (quality > 0 && !motionPref.reduced) {
+          e.stopPropagation()
+          slosh.current.vel += 0.55
+        }
+      }}
+      onPointerDown={(e) => {
+        if (quality > 0 && !motionPref.reduced) {
+          e.stopPropagation()
+          slosh.current.vel = 1.4
+        }
+      }}
+    >
       <mesh position={[0, 0.05, 0]} material={mat}>
-        <sphereGeometry args={[0.05, 16, 12]} />
+        <sphereGeometry args={[0.05, segs, Math.round(segs * 0.75)]} />
       </mesh>
       {/* liquid fill — fully inside the bulb (it used to poke through
           the flask bottom by 14 mm and read as a green bulge) */}
-      <mesh position={[0, 0.032, 0]} material={liquid}>
-        <sphereGeometry args={[0.032, 14, 10]} />
+      <mesh ref={liquidRef} position={[0, 0.032, 0]} scale={[1, 0.85, 1]} material={liquid}>
+        <sphereGeometry args={[0.032, Math.max(10, segs - 2), 10]} />
       </mesh>
       <mesh position={[0, 0.125, 0]} material={mat}>
-        <cylinderGeometry args={[0.014, 0.02, 0.06, 10]} />
+        <cylinderGeometry args={[0.014, 0.02, 0.06, Math.max(8, segs - 4)]} />
       </mesh>
+      {quality >= 1 && (
+        <mesh position={[0, 0.155, 0]} rotation-x={Math.PI / 2} material={mat}>
+          <torusGeometry args={[0.0155, 0.0025, 6, segs]} />
+        </mesh>
+      )}
     </group>
   )
 }
@@ -602,11 +643,14 @@ export function BenchWear() {
  *  demonstration). Lazily orbits the envelope with fluttering wings and
  *  fades away the moment the light dies. Medium+ quality only. */
 export function NightMoth() {
-  const mid = useQualityAtLeast(1)
+  const quality = useQualityRank()
+  const mid = quality >= 1
+  const high = quality >= 2
   const root = useRef<THREE.Group>(null!)
   const wingL = useRef<THREE.Mesh>(null!)
   const wingR = useRef<THREE.Mesh>(null!)
   const fade = useRef(0)
+  const startle = useRef(0)
   const mat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
@@ -630,6 +674,7 @@ export function NightMoth() {
     const want =
       mid && (st.nightMode || st.demonstration) && st.powered && !st.broken && st.entered ? 1 : 0
     fade.current = damp(fade.current, want, 2.2, dt)
+    startle.current = damp(startle.current, 0, 3.2, dt)
     g.visible = fade.current > 0.02
     if (!g.visible) return
     mat.opacity = 0.85 * fade.current
@@ -638,13 +683,13 @@ export function NightMoth() {
     // living night detail, but a motion-sensitive visitor should not
     // be hunted by one: hold position, wings still, when reduced.
     const still = motionPref.reduced
-    const a = still ? 0.9 : t * 0.85
-    const r = still ? 0.42 : 0.42 + Math.sin(t * 0.43) * 0.1
+    const a = still ? 0.9 : t * (0.85 + startle.current * 1.4)
+    const r = still ? 0.42 : 0.42 + Math.sin(t * 0.43) * 0.1 + startle.current * 0.16
     if (!still) {
-      g.position.set(Math.cos(a) * r, 1.55 + Math.sin(t * 1.9) * 0.13, Math.sin(a) * r * 0.75)
+      g.position.set(Math.cos(a) * r, 1.55 + Math.sin(t * 1.9) * 0.13 + startle.current * 0.1, Math.sin(a) * r * 0.75)
       g.rotation.y = -a + Math.PI / 2
       g.rotation.z = Math.sin(t * 2.2) * 0.16
-      const flap = Math.sin(t * 24)
+      const flap = Math.sin(t * (24 + startle.current * 16))
       if (wingL.current) wingL.current.rotation.z = flap * 0.85
       if (wingR.current) wingR.current.rotation.z = -flap * 0.85
     } else {
@@ -655,10 +700,26 @@ export function NightMoth() {
 
   if (!mid) return null
   return (
-    <group ref={root} visible={false}>
+    <group
+      ref={root}
+      visible={false}
+      onPointerOver={() => {
+        if (!motionPref.reduced) startle.current = 1
+      }}
+    >
       <mesh rotation={[Math.PI / 2, 0, 0]} material={mat}>
         <capsuleGeometry args={[0.0035, 0.012, 3, 6]} />
       </mesh>
+      {high && (
+        <>
+          <mesh position={[0.0022, 0.002, 0.01]} rotation={[0.4, 0, -0.35]} material={mat}>
+            <cylinderGeometry args={[0.0005, 0.0005, 0.012, 4]} />
+          </mesh>
+          <mesh position={[-0.0022, 0.002, 0.01]} rotation={[0.4, 0, 0.35]} material={mat}>
+            <cylinderGeometry args={[0.0005, 0.0005, 0.012, 4]} />
+          </mesh>
+        </>
+      )}
       <mesh ref={wingL} position={[0.013, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mat}>
         <planeGeometry args={[0.026, 0.015]} />
       </mesh>

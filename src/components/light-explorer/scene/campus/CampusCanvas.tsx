@@ -6,6 +6,7 @@ import type { AppView } from '@/lib/store/types'
 import { useExplorer } from '@/lib/explorer-store'
 import { HidDust } from '../hid/HidDust'
 import { createSafePointerEvents } from '@/lib/safe-canvas-events'
+import { triggerAirStir } from '@/lib/particle-physics'
 import LaboratoryRuntime, { clearBenchSelection, configureCampusCanvas } from '../LaboratoryRuntime'
 import AudioDirector from '../AudioDirector'
 
@@ -55,7 +56,7 @@ export default function CampusCanvas({ place, date, onRendererError, atBench, sc
 
   return (
     <main className="absolute inset-0 isolate overflow-hidden bg-[#27221b] text-[#fff1d5]" aria-label={place + ' campus, ' + date}>
-      <div className="absolute inset-0">
+      <div className="absolute inset-0" onPointerDown={() => triggerAirStir(0, 0, 0, 0.9)}>
         <Canvas
           ref={watchCanvas}
           shadows="percentage"

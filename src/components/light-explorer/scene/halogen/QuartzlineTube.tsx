@@ -6,6 +6,7 @@ import {
   CatmullRomCurve3,
   Color,
   DoubleSide,
+  Group,
   MathUtils,
   TubeGeometry,
   Vector3,
@@ -17,7 +18,8 @@ import {
 import { liveSim } from '@/lib/explorer-store'
 import { glowColorAt } from '@/lib/explorer-physics'
 import { motionPref } from '@/lib/motion-preference'
-import { useQualityAtLeast } from '@/lib/explorer-quality'
+import { useQualityAtLeast, useQualityRank } from '@/lib/explorer-quality'
+import { makeBrushedMetalTexture } from '@/lib/scene-textures'
 
 const BODY = 1.48
 const RADIUS = 0.044
@@ -107,21 +109,28 @@ export function QuartzlineTube({
   const coilMat = useRef<MeshStandardMaterial>(null)
   const filmMat = useRef<MeshStandardMaterial>(null)
   const light = useRef<PointLight>(null)
-  const particles = useRef<(Mesh | null)[]>([])
+  const particles = useRef<(Group | null)[]>([])
+  const particleCores = useRef<(Mesh | null)[]>([])
+  const particleLigandsA = useRef<(Mesh | null)[]>([])
+  const particleLigandsB = useRef<(Mesh | null)[]>([])
   const deposits = useRef<(Mesh | null)[]>([])
   const cycleTime = useRef(0)
+  const hoverStir = useRef(0)
 
   const cycleVisible = cutaway && iodine && (live || lit)
   const seeds = useMemo(() => PARTICLE_SEEDS, [])
+  const quality = useQualityRank()
   const medium = useQualityAtLeast(1)
   const high = useQualityAtLeast(2)
   const particleCount = high ? seeds.length : medium ? 3 : 0
-  const shellSegments = high ? 40 : medium ? 28 : 20
+  const shellSegments = high ? 44 : medium ? 28 : 20
 
   useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta, 0.06)
     const heat = live ? liveSim.heat : lit ? MathUtils.smoothstep(ramp?.current ?? 1, 0.42, 0.92) * 1.06 : 0
     const blackening = live ? liveSim.blackening : 0
     const [r, g, b] = glowColorAt(heat)
+    hoverStir.current = MathUtils.damp(hoverStir.current, 0, 3.5, dt)
 
     if (coilMat.current) {
       coilMat.current.emissive.setRGB(r, g, b)
@@ -136,13 +145,14 @@ export function QuartzlineTube({
       light.current.intensity = level * 6.5 * (1 - 0.35 * blackening)
     }
     if (iodine && heat > 0.15) {
-      if (medium && !motionPref.reduced) cycleTime.current += Math.min(delta, 0.06) * (0.035 + heat * 0.085)
+      if (medium && !motionPref.reduced) cycleTime.current += dt * (0.035 + heat * 0.085 + hoverStir.current * 0.09)
     } else {
       cycleTime.current = 0
     }
     if (cycleVisible && medium && heat > 0.15) {
-      particles.current.forEach((mesh, idx) => {
-        if (!mesh) return
+      const t = clock.elapsedTime
+      particles.current.forEach((grp, idx) => {
+        if (!grp) return
         const s = seeds[idx]
         const cycle = (cycleTime.current + s.phase / (Math.PI * 2)) % 1
         const radial = cycle < 0.28
@@ -151,14 +161,35 @@ export function QuartzlineTube({
             ? WALL_EDGE
             : MathUtils.lerp(WALL_EDGE, COIL_EDGE, MathUtils.smoothstep(cycle, 0.46, 0.86))
         const compound = MathUtils.smoothstep(cycle, 0.28, 0.46) * (1 - MathUtils.smoothstep(cycle, 0.86, 0.98))
-        const material = mesh.material as MeshBasicMaterial
-        material.color.copy(TUNGSTEN_VAPOR).lerp(HALOGENATED_TUNGSTEN, compound)
-        mesh.visible = true
-        mesh.position.set(s.x, Math.cos(s.angle) * radial, Math.sin(s.angle) * radial)
+        const core = particleCores.current[idx]
+        if (core) {
+          const material = core.material as MeshBasicMaterial
+          material.color.copy(TUNGSTEN_VAPOR).lerp(HALOGENATED_TUNGSTEN, compound)
+        }
+        const ligA = particleLigandsA.current[idx]
+        const ligB = particleLigandsB.current[idx]
+        if (ligA && ligB) {
+          const showLigands = high && compound > 0.06
+          ligA.visible = showLigands
+          ligB.visible = showLigands
+          if (showLigands) {
+            const sep = 0.0042 + (1 - compound) * 0.0045
+            ligA.position.set(sep, 0, 0)
+            ligB.position.set(-sep, 0, 0)
+            ligA.scale.setScalar(compound)
+            ligB.scale.setScalar(compound)
+          }
+        }
+        const swirl = high && !motionPref.reduced ? Math.sin(t * 2.2 + s.phase) * 0.025 + hoverStir.current * 0.03 * Math.sin(t * 9 + idx) : 0
+        grp.visible = true
+        grp.position.set(s.x + swirl, Math.cos(s.angle + swirl * 3) * radial, Math.sin(s.angle + swirl * 3) * radial)
+        if (high && !motionPref.reduced) {
+          grp.rotation.set(t * 2.4 + idx, t * 1.9 + s.phase, idx)
+        }
       })
     } else {
-      particles.current.forEach((mesh) => {
-        if (mesh) mesh.visible = false
+      particles.current.forEach((grp) => {
+        if (grp) grp.visible = false
       })
     }
     if (medium && cutaway && !iodine && heat > 0.15 && blackening > 0.03 && !motionPref.reduced) {
@@ -170,6 +201,7 @@ export function QuartzlineTube({
         const radius = 0.014 + phase * 0.021
         mesh.visible = phase < 0.98
         mesh.position.set(s.x, Math.cos(s.angle) * radius, Math.sin(s.angle) * radius)
+        mesh.rotation.set(t * 1.8 + idx, t * 1.4, idx)
         mesh.scale.setScalar(phase > 0.86 ? (0.98 - phase) / 0.12 : 1)
       })
     } else {
@@ -180,7 +212,16 @@ export function QuartzlineTube({
   })
 
   return (
-    <group name="GE Quartzline 500T3Q/CL" position-y={RADIUS + 0.02}>
+    <group
+      name="GE Quartzline 500T3Q/CL"
+      position-y={RADIUS + 0.02}
+      onPointerMove={() => {
+        if (quality > 0 && !motionPref.reduced) hoverStir.current = Math.min(1, hoverStir.current + 0.25)
+      }}
+      onPointerDown={() => {
+        if (quality > 0 && !motionPref.reduced) hoverStir.current = 1
+      }}
+    >
       {/* Axial C-8 coiled tungsten filament */}
       <mesh geometry={AXIAL_COIL}>
         <meshStandardMaterial ref={coilMat} color="#5e5954" metalness={0.75} roughness={0.35} />
@@ -236,18 +277,46 @@ export function QuartzlineTube({
         />
       </mesh>
 
-      {/* Cutaway regenerative iodine-tungsten cycle particles */}
+      {/* Cutaway regenerative iodine-tungsten cycle 3D molecular clusters */}
       {seeds.slice(0, particleCount).map((s, idx) => (
-        <mesh
+        <group
           key={s.x}
           visible={false}
-          ref={(m) => {
-            particles.current[idx] = m
+          ref={(g) => {
+            particles.current[idx] = g
           }}
         >
-          <sphereGeometry args={[0.0045, high ? 12 : 8, high ? 8 : 6]} />
-          <meshBasicMaterial color="#ffcf78" />
-        </mesh>
+          <mesh
+            ref={(m) => {
+              particleCores.current[idx] = m
+            }}
+          >
+            <octahedronGeometry args={[0.0046, 0]} />
+            <meshBasicMaterial color="#ffcf78" />
+          </mesh>
+          {high && (
+            <>
+              <mesh
+                ref={(m) => {
+                  particleLigandsA.current[idx] = m
+                }}
+                visible={false}
+              >
+                <sphereGeometry args={[0.0026, 8, 6]} />
+                <meshBasicMaterial color="#d88ef0" />
+              </mesh>
+              <mesh
+                ref={(m) => {
+                  particleLigandsB.current[idx] = m
+                }}
+                visible={false}
+              >
+                <sphereGeometry args={[0.0026, 8, 6]} />
+                <meshBasicMaterial color="#d88ef0" />
+              </mesh>
+            </>
+          )}
+        </group>
       ))}
       {/* Simulated tungsten deposits drift from the hot coil to bare quartz. */}
       {seeds.slice(0, particleCount).map((s, idx) => (
@@ -258,17 +327,25 @@ export function QuartzlineTube({
             deposits.current[idx] = m
           }}
         >
-          <sphereGeometry args={[0.0035, high ? 12 : 8, high ? 8 : 6]} />
+          <octahedronGeometry args={[0.0036, 0]} />
           <meshBasicMaterial color="#c3beb7" />
         </mesh>
       ))}
 
-      {/* End press seals */}
+      {/* End press seals + molybdenum foil tabs (Medium/High) */}
       {[-1, 1].map((side) => (
-        <mesh key={side} position-x={side * (BODY / 2 + 0.045)}>
-          <boxGeometry args={[0.095, 0.056, 0.022]} />
-          <meshPhysicalMaterial color="#dce8e4" transparent opacity={0.62} roughness={0.18} />
-        </mesh>
+        <group key={side} position-x={side * (BODY / 2 + 0.045)}>
+          <mesh>
+            <boxGeometry args={[0.095, 0.056, 0.022]} />
+            <meshPhysicalMaterial color="#dce8e4" transparent opacity={0.62} roughness={0.18} />
+          </mesh>
+          {medium && (
+            <mesh>
+              <boxGeometry args={[0.048, 0.018, 0.0025]} />
+              <meshStandardMaterial color="#a6a399" metalness={0.85} roughness={0.25} />
+            </mesh>
+          )}
+        </group>
       ))}
 
       {/* Exhaust / dosing tubulation */}
@@ -288,11 +365,13 @@ export function QuartzlineTube({
 }
 
 export function HalogenFixture() {
+  const quality = useQualityRank()
+  const metalTex = useMemo(() => (quality > 0 ? makeBrushedMetalTexture(quality === 2 ? 256 : 128) : undefined), [quality])
   return (
     <group position-y={-0.015}>
       <mesh position={[0, -0.02, -0.03]}>
         <boxGeometry args={[1.95, 0.04, 0.24]} />
-        <meshStandardMaterial color="#464d4b" metalness={0.4} roughness={0.5} />
+        <meshStandardMaterial color="#464d4b" metalness={0.4} roughness={0.5} bumpMap={metalTex} bumpScale={0.0025} />
       </mesh>
       {[-1, 1].map((side) => (
         <mesh key={side} position={[side * 0.91, 0.048, 0]}>
@@ -302,7 +381,7 @@ export function HalogenFixture() {
       ))}
       <mesh position={[0, 0.025, -0.105]}>
         <boxGeometry args={[1.64, 0.09, 0.04]} />
-        <meshStandardMaterial color="#8c9290" metalness={0.7} roughness={0.28} />
+        <meshStandardMaterial color="#8c9290" metalness={0.7} roughness={0.28} bumpMap={metalTex} bumpScale={0.002} />
       </mesh>
     </group>
   )

@@ -6,35 +6,102 @@
  * experimenter's notebook.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { MathUtils } from 'three'
 import { useExplorer, liveSim } from '@/lib/explorer-store'
+import { useQualityRank } from '@/lib/explorer-quality'
 import { motionPref } from '@/lib/motion-preference'
 import { leAudio } from '@/lib/explorer-audio'
 import { setSceneCursor } from '@/lib/safe-canvas-events'
+import {
+  getMoteGeometry,
+  getSparkShardGeometry,
+  stepBallisticBody,
+  type BallisticBody,
+} from '@/lib/particle-physics'
 import { useWood, useMetal, useTiledWood, WireBetween, CurvedWire } from './shared'
 import { brassLabelTexture, dialTexture } from '../period-textures'
 
 const { damp } = MathUtils
+const testDummy = new THREE.Object3D()
+const chargePos = new THREE.Vector3()
 
 // ── Station E — electrical test bench (§6E) ──────────────────
 
 /** Knife switch — clicking it powers the lamp. */
 export function TestSwitch() {
+  const quality = useQualityRank()
+  const sparkCount = quality === 0 ? 0 : quality === 1 ? 5 : 12
   const base = useWood('#3a332c', 0.7, useTiledWood('#3a332c', '#241f18', 22, 1, 1))
   const brass = useMetal('#b08d57', 0.9, 0.3)
   const knob = useMetal('#7a4a1a', 0.4, 0.6)
   const leverRef = useRef<THREE.Group>(null!)
+  const sparkRef = useRef<THREE.InstancedMesh>(null!)
   const [hover, setHover] = useState(false)
   const powered = useExplorer((s) => s.powered)
+  const sparkGeo = useMemo(() => (quality >= 1 ? getSparkShardGeometry() : null), [quality])
+  const sparkMat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: '#ffcf7a',
+        transparent: true,
+        opacity: 0.92,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    [],
+  )
+  const sparks = useMemo(
+    () =>
+      Array.from({ length: 12 }, (): BallisticBody => ({
+        x: 0,
+        y: -10,
+        z: 0,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        bounces: 0,
+      })),
+    [],
+  )
+  const sparkLife = useMemo(() => new Float32Array(12), [])
 
-  useFrame((_, rawDt) => {
-    const dt = Math.min(rawDt, 0.1)
+  useFrame(({ clock }, rawDt) => {
+    const dt = Math.min(rawDt, 0.05)
     if (leverRef.current) {
       const target = powered ? 0.9 : -0.25
       leverRef.current.rotation.z = damp(leverRef.current.rotation.z, target, 14, dt)
+    }
+    if (sparkRef.current && sparkCount > 0) {
+      let maxL = 0
+      for (let i = 0; i < sparkCount; i++) {
+        if (sparkLife[i] > 0) {
+          sparkLife[i] -= dt
+          stepBallisticBody(sparks[i], dt, {
+            gravity: 3.8,
+            drag: 1.5,
+            floorY: 1.012,
+            restitution: 0.42,
+            maxBounces: 2,
+          })
+          const k = Math.max(0, sparkLife[i] / 0.42)
+          maxL = Math.max(maxL, k)
+          const b = sparks[i]
+          testDummy.position.set(b.x, b.y, b.z)
+          testDummy.rotation.set(i + clock.elapsedTime * 8, b.vx * 5, b.vz * 5)
+          testDummy.scale.setScalar(0.0042 * k)
+        } else {
+          testDummy.position.set(0, -10, 0)
+          testDummy.scale.setScalar(0.0001)
+        }
+        testDummy.updateMatrix()
+        sparkRef.current.setMatrixAt(i, testDummy.matrix)
+      }
+      sparkMat.opacity = maxL * 0.95
+      sparkRef.current.instanceMatrix.needsUpdate = true
     }
   })
 
@@ -47,6 +114,21 @@ export function TestSwitch() {
     st.setActiveTool('power')
     st.setPowered(!st.powered)
     leAudio.switchClick(!st.powered)
+    if (sparkCount > 0 && !motionPref.reduced) {
+      for (let i = 0; i < sparkCount; i++) {
+        const a = (i / sparkCount) * Math.PI * 2 + 0.3
+        sparks[i] = {
+          x: 0.1,
+          y: 1.08,
+          z: 0,
+          vx: Math.cos(a) * (0.28 + (i % 3) * 0.12),
+          vy: 0.42 + (i % 4) * 0.12,
+          vz: Math.sin(a) * (0.28 + (i % 3) * 0.12),
+          bounces: 0,
+        }
+        sparkLife[i] = 0.42
+      }
+    }
   }
 
   return (
@@ -82,6 +164,9 @@ export function TestSwitch() {
           <sphereGeometry args={[0.025, 10, 8]} />
         </mesh>
       </group>
+      {sparkGeo && sparkCount > 0 && (
+        <instancedMesh ref={sparkRef} args={[sparkGeo, sparkMat, sparkCount]} frustumCulled={false} />
+      )}
       {hover && (
         <mesh position={[0, 1.14, 0]}>
           <sphereGeometry args={[0.005, 8, 8]} />
@@ -171,6 +256,8 @@ export function TestMeter() {
  *    socket · source T2 → long back run → switch → left C-curve →
  *    left post → socket. Brass staples pin the runs to the bench. */
 export function TestWiring() {
+  const quality = useQualityRank()
+  const carrierCount = quality === 0 ? 0 : quality === 1 ? 6 : 12
   const wire = useMetal('#3a332c', 0.5, 0.6)
   const post = useMetal('#b08d57', 0.9, 0.3)
   const socketGlowMat = useMemo(
@@ -184,6 +271,7 @@ export function TestWiring() {
     [],
   )
   const socketGlow = useRef<THREE.Mesh>(null!)
+  const carrierRef = useRef<THREE.InstancedMesh>(null!)
   const current = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
@@ -194,6 +282,41 @@ export function TestWiring() {
       }),
     [],
   )
+  const carrierGeo = useMemo(() => (quality >= 1 ? getMoteGeometry(quality) : null), [quality])
+  const carrierMat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: '#ffd68a',
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    [],
+  )
+  const paths = useMemo(
+    () => ({
+      left: new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.72, 1.05, 0.44),
+        new THREE.Vector3(-0.6, 1.035, 0.55),
+        new THREE.Vector3(-0.42, 1.04, 0.66),
+        new THREE.Vector3(-0.28, 1.045, 0.7),
+        new THREE.Vector3(-0.125, 1.072, 0.55),
+        new THREE.Vector3(-0.115, 1.062, 0.47),
+      ]),
+      right: new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.115, 1.062, 0.47),
+        new THREE.Vector3(0.125, 1.072, 0.57),
+        new THREE.Vector3(0.07, 1.048, 0.7),
+        new THREE.Vector3(0.16, 1.04, 0.78),
+        new THREE.Vector3(0.3, 1.035, 0.74),
+        new THREE.Vector3(0.32, 1.04, 0.63),
+      ]),
+    }),
+    [],
+  )
+
   useFrame(({ clock }) => {
     const st = useExplorer.getState()
     const on = st.powered && !st.broken && !st.buildActive && st.filamentSwap === 'none'
@@ -203,9 +326,37 @@ export function TestWiring() {
     current.emissiveIntensity = k
     socketGlowMat.emissiveIntensity = k * 0.5
     if (socketGlow.current) socketGlow.current.visible = k > 0.05
+
+    if (carrierRef.current && carrierCount > 0) {
+      const half = Math.ceil(carrierCount / 2)
+      const speed = on ? 0.32 + liveSim.brightness * 0.55 : 0
+      carrierMat.opacity = on ? Math.min(0.9, 0.35 + liveSim.brightness * 0.55) : 0
+      for (let i = 0; i < carrierCount; i++) {
+        if (on && !motionPref.reduced) {
+          const isLeft = i < half
+          const localIdx = isLeft ? i : i - half
+          const count = isLeft ? half : Math.max(1, carrierCount - half)
+          const u = ((t * speed + localIdx / count) % 1 + 1) % 1
+          const curve = isLeft ? paths.left : paths.right
+          curve.getPointAt(u, chargePos)
+          testDummy.position.copy(chargePos)
+          testDummy.rotation.set(t * 3 + i, i, 0)
+          testDummy.scale.setScalar((quality >= 2 ? 0.0052 : 0.0044) * (0.7 + liveSim.brightness * 0.4))
+        } else {
+          testDummy.position.set(0, -10, 0)
+          testDummy.scale.setScalar(0.0001)
+        }
+        testDummy.updateMatrix()
+        carrierRef.current.setMatrixAt(i, testDummy.matrix)
+      }
+      carrierRef.current.instanceMatrix.needsUpdate = true
+    }
   })
   return (
     <group>
+      {carrierGeo && carrierCount > 0 && (
+        <instancedMesh ref={carrierRef} args={[carrierGeo, carrierMat, carrierCount]} frustumCulled={false} />
+      )}
       {/* source T1 → meter (series in) */}
       <WireBetween a={[0.73, 1.175, 0.5]} b={[0.55, 1.14, 0.56]} radius={0.008} material={wire} />
       <WireBetween a={[0.55, 1.14, 0.56]} b={[0.38, 1.1, 0.57]} radius={0.008} material={wire} />

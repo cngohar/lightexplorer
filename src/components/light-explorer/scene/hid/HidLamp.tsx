@@ -1,9 +1,10 @@
 import { useMemo, useRef, type ReactNode, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { CatmullRomCurve3, Color, DataTexture, DoubleSide, Group, LinearFilter, MathUtils, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, SphereGeometry, SplineCurve, SpriteMaterial, TubeGeometry, Vector2, Vector3 } from 'three'
+import { CatmullRomCurve3, Color, DataTexture, DoubleSide, Group, InstancedMesh, LinearFilter, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, SphereGeometry, SplineCurve, SpriteMaterial, TubeGeometry, Vector2, Vector3 } from 'three'
 import type { HidLamp, HidPart } from '@/data/hid-era'
 import { makeSinteredAluminaTexture, makeSoftDiscTexture } from '@/lib/scene-textures'
 import { useQualityRank } from '@/lib/explorer-quality'
+import { getMoteGeometry, stepConvectionBody, type GasBody } from '@/lib/particle-physics'
 import type { PieceProps } from '../campus/CampusWork'
 import type { Action } from '../edison/factory-work'
 import { brassTexture, steelTexture } from '../tungsten/period-textures'
@@ -210,16 +211,18 @@ function Jacket({ lamp, selected, cutaway, reducedMotion }: { lamp: HidLamp; sel
 }
 
 function ScrewBase() {
+  const quality = useQualityRank()
+  const segs = quality === 2 ? 40 : quality === 1 ? 32 : 20
   return <>
     <mesh position-y={0.094}>
-      <cylinderGeometry args={[0.105, 0.105, 0.163, 36]} />
-      <meshStandardMaterial color="#a3a39b" metalness={0.79} roughness={0.34} bumpMap={steelTexture()} bumpScale={0.005} />
+      <cylinderGeometry args={[0.105, 0.105, 0.163, segs]} />
+      <meshStandardMaterial color="#a3a39b" metalness={0.79} roughness={0.34} bumpMap={quality > 0 ? steelTexture() : undefined} bumpScale={quality === 2 ? 0.0055 : 0.004} />
     </mesh>
     <mesh geometry={THREAD} position-y={0.027}>
       <meshStandardMaterial color="#c2bcac" metalness={0.76} roughness={0.28} />
     </mesh>
     <mesh position-y={0.173} rotation-x={Math.PI / 2}>
-      <torusGeometry args={[0.099, 0.009, 10, 36]} />
+      <torusGeometry args={[0.099, 0.009, quality === 2 ? 10 : 8, segs]} />
       <meshStandardMaterial color="#a7acaa" metalness={0.81} roughness={0.24} />
     </mesh>
     {[0.35, 2.43, 4.55].map((angle) => <mesh key={angle} geometry={WELD} position={[0.103 * Math.sin(angle), 0.160, 0.103 * Math.cos(angle)]}
@@ -232,7 +235,7 @@ function ScrewBase() {
     </mesh>
     <mesh position-y={0.004}>
       <cylinderGeometry args={[0.034, 0.034, 0.011, 16]} />
-      <meshStandardMaterial color="#c6a159" bumpMap={brassTexture()} bumpScale={0.004} metalness={0.7} roughness={0.29} />
+      <meshStandardMaterial color="#c6a159" bumpMap={quality > 0 ? brassTexture() : undefined} bumpScale={quality === 2 ? 0.0045 : 0.003} metalness={0.7} roughness={0.29} />
     </mesh>
   </>
 }
@@ -271,30 +274,80 @@ function SupportFrame({ lamp }: { lamp: HidLamp }) {
   </group>
 }
 
+const HID_VAPOR_CAP = 18
+const hidDummy = new Matrix4()
+
 function Discharge({ lamp, color, output, reducedMotion }: { lamp: HidLamp; color: Color; output: number; reducedMotion: boolean }) {
+  const quality = useQualityRank()
   const core = useRef<Group>(null)
+  const sheathMat = useRef<MeshBasicMaterial>(null)
   const halo = useRef<SpriteMaterial>(null)
   const strike = useRef<MeshBasicMaterial>(null)
+  const vaporRef = useRef<InstancedMesh>(null)
   const age = useRef(0)
   const glow = useMemo(() => makeSoftDiscTexture(), [])
+  const vaporGeo = useMemo(() => getMoteGeometry(quality), [quality])
+  const vaporPool = useMemo<GasBody[]>(() => Array.from({ length: HID_VAPOR_CAP }, (_, i) => {
+    const a = (i / HID_VAPOR_CAP) * Math.PI * 2
+    const r = 0.014 + (i % 3) * 0.01
+    return { x: Math.cos(a) * r, y: -0.14 + (i / HID_VAPOR_CAP) * 0.28, z: Math.sin(a) * r, vx: 0, vy: 0, vz: 0 }
+  }), [])
+  const vaporCount = quality === 2 ? HID_VAPOR_CAP : quality === 1 ? 8 : 0
   const { core: coreGeometry, sheath } = ARCS[lamp]
   useFrame(({ clock }, delta) => {
-    age.current += delta
+    const dt = Math.min(delta, 0.06)
+    age.current += dt
+    const t = clock.elapsedTime
     const pulse = reducedMotion ? 0 : Math.max(0, 1 - age.current / 0.42) ** 2
-    const drift = reducedMotion ? 0 : Math.sin(clock.elapsedTime * 4.8) * (0.05 + (1 - output) * 0.46)
+    const drift = reducedMotion || quality === 0 ? 0 : Math.sin(t * 4.8) * (0.05 + (1 - output) * 0.46)
     if (core.current) core.current.rotation.y = drift
+    if (sheathMat.current) {
+      const shimmer = quality === 2 && !reducedMotion ? 1 + 0.08 * Math.sin(t * 19) : 1
+      sheathMat.current.opacity = (0.24 + output * 0.57) * shimmer
+    }
     if (strike.current) strike.current.opacity = pulse * 0.64
     if (halo.current) halo.current.opacity = 0.05 + 0.19 * output + pulse * 0.1
+
+    // Simulated halide sublimation / sodium plasma convection tracers inside the arc chamber.
+    if (vaporRef.current) {
+      if (vaporCount === 0 || reducedMotion || output <= 0.02) {
+        vaporRef.current.count = 0
+      } else {
+        vaporRef.current.count = vaporCount
+        const maxR = lamp === 'hps' ? 0.022 : 0.052
+        const maxY = lamp === 'hps' ? 0.21 : 0.17
+        for (let i = 0; i < vaporCount; i++) {
+          const b = vaporPool[i]
+          stepConvectionBody(b, dt, t, i * 1.9, {
+            heat: 0.25 + output * 0.9,
+            minY: -maxY,
+            maxY,
+            maxRadius: maxR,
+            buoyancy: lamp === 'hps' ? 0.52 : 0.38,
+            drag: 4.1,
+            swirl: lamp === 'mh' ? 0.42 : 0.25,
+          })
+          const r = lamp === 'hps' ? 0.0028 : 0.0042
+          hidDummy.makeScale(r, r * (1.2 + (i % 3) * 0.25), r)
+          hidDummy.setPosition(b.x, b.y, b.z)
+          vaporRef.current.setMatrixAt(i, hidDummy)
+        }
+        vaporRef.current.instanceMatrix.needsUpdate = true
+      }
+    }
   })
   return <>
     <group ref={core} name="Arc column">
       <mesh geometry={sheath} raycast={() => null}>
-        <meshBasicMaterial color={color} transparent opacity={0.24 + output * 0.57} depthWrite={false} toneMapped={false} />
+        <meshBasicMaterial ref={sheathMat} color={color} transparent opacity={0.24 + output * 0.57} depthWrite={false} toneMapped={false} />
       </mesh>
       <mesh geometry={coreGeometry} raycast={() => null}>
         <meshBasicMaterial color={output < 0.36 ? color : '#fff4e4'} toneMapped={false} transparent opacity={0.45 + output * 0.52} depthWrite={false} />
       </mesh>
     </group>
+    <instancedMesh ref={vaporRef} args={[vaporGeo, undefined, HID_VAPOR_CAP]} count={0} frustumCulled={false} raycast={() => null}>
+      <meshBasicMaterial color={color} transparent opacity={0.65} depthWrite={false} toneMapped={false} />
+    </instancedMesh>
     <mesh geometry={lamp === 'hps' ? coreGeometry : STARTER} raycast={() => null}>
       <meshBasicMaterial ref={strike} color={lamp === 'hps' ? '#f2c8ff' : '#c0d2ff'} transparent opacity={0} depthWrite={false} toneMapped={false} />
     </mesh>

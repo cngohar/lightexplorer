@@ -6,14 +6,24 @@
  * glow light that lives inside the envelope.
  */
 
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { MathUtils } from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useExplorer, liveSim } from '@/lib/explorer-store'
-import { useQualityAtLeast } from '@/lib/explorer-quality'
+import { useQualityAtLeast, useQualityRank } from '@/lib/explorer-quality'
 import { glowColorAt } from '@/lib/explorer-physics'
 import { motionPref } from '@/lib/motion-preference'
+import {
+  getDiatomicGeometry,
+  getMoteGeometry,
+  getSparkShardGeometry,
+  liveAirStir,
+  stepBallisticBody,
+  stepConvectionBody,
+  type BallisticBody,
+  type GasBody,
+} from '@/lib/particle-physics'
 import { makeRadialGlowTexture, makeSoftDiscTexture } from '@/lib/scene-textures'
 
 const { damp } = MathUtils
@@ -118,9 +128,10 @@ export function TwFilamentBloom() {
   )
 }
 
-/** One-shot spark burst at burnout — hot fragments arcing away under
- *  gravity — then two lazy smoke wisps that climb and thin out. */
+/** One-shot spark burst at burnout — 3D ember shards with gravity + slim-envelope wall bounce — then lazy smoke wisps. */
 export function TwBurnoutFX() {
+  const quality = useQualityRank()
+  const count = quality === 2 ? 28 : quality === 1 ? 18 : 10
   const sparkMat = useMemo(
     () =>
       new THREE.PointsMaterial({
@@ -136,27 +147,45 @@ export function TwBurnoutFX() {
     [],
   )
   const sparkGeo = useMemo(() => {
-    const n = 18
-    const arr = new Float32Array(n * 3)
+    const arr = new Float32Array(count * 3)
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(arr, 3))
     return g
-  }, [])
-  const velocities = useMemo(() => {
-    const n = 18
-    const v: THREE.Vector3[] = []
-    for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2
-      v.push(
-        new THREE.Vector3(
-          Math.cos(a) * (0.15 + Math.random() * 0.35),
-          0.3 + Math.random() * 0.55,
-          Math.sin(a) * (0.15 + Math.random() * 0.35),
-        ),
-      )
-    }
-    return v
-  }, [])
+  }, [count])
+  const instMat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: '#ffffff',
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    [],
+  )
+  const shardGeo = useMemo(() => getSparkShardGeometry(), [])
+  const dummy = useMemo(() => new THREE.Object3D(), [])
+  const emberColor = useMemo(() => new THREE.Color(), [])
+  const emberHot = useMemo(() => new THREE.Color('#fff5d6'), [])
+  const emberCool = useMemo(() => new THREE.Color('#ff7224'), [])
+  const bodies = useMemo<BallisticBody[]>(
+    () =>
+      Array.from({ length: count }, (_, i) => {
+        const a = (i * 2.399963) % (Math.PI * 2)
+        const spd = 0.16 + ((i * 11) % count) / count * 0.32
+        return {
+          x: 0,
+          y: F_POINT[1],
+          z: 0,
+          vx: Math.cos(a) * spd,
+          vy: 0.25 + ((i * 7) % count) / count * 0.5,
+          vz: Math.sin(a) * spd,
+          bounces: 0,
+        }
+      }),
+    [count],
+  )
   const smokeMat = useMemo(
     () =>
       new THREE.SpriteMaterial({
@@ -180,31 +209,88 @@ export function TwBurnoutFX() {
     [],
   )
   const sparks = useRef<THREE.Points>(null!)
+  const instSparks = useRef<THREE.InstancedMesh>(null!)
   const smoke = useRef<THREE.Sprite>(null!)
   const smoke2 = useRef<THREE.Sprite>(null!)
   const sinceBreak = useRef(Infinity)
   const wasBroken = useRef(false)
-  const tmp = useMemo(() => new THREE.Vector3(), [])
+  useEffect(() => () => {
+    sparkGeo.dispose()
+    sparkMat.dispose()
+    instMat.dispose()
+    smokeMat.dispose()
+    smokeMat2.dispose()
+  }, [sparkGeo, sparkMat, instMat, smokeMat, smokeMat2])
+
+  const resetBodies = () => {
+    for (let i = 0; i < count; i++) {
+      const a = (i * 2.399963) % (Math.PI * 2)
+      const spd = 0.16 + ((i * 11) % count) / count * 0.32
+      const b = bodies[i]
+      b.x = Math.cos(a) * 0.01
+      b.y = F_POINT[1]
+      b.z = Math.sin(a) * 0.01
+      b.vx = Math.cos(a) * spd
+      b.vy = 0.25 + ((i * 7) % count) / count * 0.5
+      b.vz = Math.sin(a) * spd
+      b.bounces = 0
+    }
+  }
 
   useFrame(({ clock }, rawDt) => {
-    const dt = Math.min(rawDt, 0.1)
+    const dt = Math.min(rawDt, 0.06)
     const st = useExplorer.getState()
-    if (st.broken && !wasBroken.current) sinceBreak.current = 0
+    if (st.broken && !wasBroken.current) {
+      sinceBreak.current = 0
+      resetBodies()
+    }
     wasBroken.current = st.broken
     sinceBreak.current += dt
 
-    const burst = sinceBreak.current < 0.9
-    if (sparks.current) sparks.current.visible = burst
-    if (burst) {
-      const k = sinceBreak.current / 0.9
-      sparkMat.opacity = (1 - k) * 0.95
-      const pos = sparkGeo.getAttribute('position') as THREE.BufferAttribute
-      for (let i = 0; i < velocities.length; i++) {
-        const v = velocities[i]
-        tmp.set(v.x * k * 1.4, v.y * k - 2.2 * k * k * 0.4 + F_POINT[1], v.z * k * 1.4)
-        pos.setXYZ(i, tmp.x, tmp.y, tmp.z)
+    const maxBurst = quality === 2 ? 1.1 : 0.9
+    const burst = !motionPref.reduced && sinceBreak.current < maxBurst
+    if (quality === 0) {
+      if (sparks.current) sparks.current.visible = burst
+      if (instSparks.current) instSparks.current.visible = false
+      if (burst) {
+        const k = sinceBreak.current / maxBurst
+        sparkMat.opacity = (1 - k) * 0.95
+        const pos = sparkGeo.getAttribute('position') as THREE.BufferAttribute
+        for (let i = 0; i < count; i++) {
+          const b = bodies[i]
+          pos.setXYZ(i, b.vx * k * 0.75, b.vy * k * 0.75 - 1.8 * k * k * 0.3 + F_POINT[1], b.vz * k * 0.75)
+        }
+        pos.needsUpdate = true
       }
-      pos.needsUpdate = true
+    } else {
+      if (sparks.current) sparks.current.visible = false
+      if (instSparks.current) instSparks.current.visible = burst
+      if (burst && instSparks.current) {
+        const k = sinceBreak.current / maxBurst
+        instMat.opacity = (1 - k * k) * 0.95
+        for (let i = 0; i < count; i++) {
+          const b = bodies[i]
+          stepBallisticBody(b, dt, {
+            gravity: 2.5,
+            drag: 1.6,
+            floorY: 0.14,
+            wallRadius: 0.115,
+            wallCenterY: 0.36,
+            restitution: 0.44,
+            maxBounces: quality === 2 ? 3 : 1,
+          })
+          const s = (quality === 2 ? 0.0045 : 0.0038) * (1 - k * 0.65)
+          dummy.position.set(b.x, b.y, b.z)
+          dummy.rotation.set(b.vy * 8 + i, b.vx * 8, sinceBreak.current * 14 + i)
+          dummy.scale.setScalar(s)
+          dummy.updateMatrix()
+          instSparks.current.setMatrixAt(i, dummy.matrix)
+          emberColor.copy(emberHot).lerp(emberCool, Math.min(1, k * 1.25))
+          instSparks.current.setColorAt(i, emberColor)
+        }
+        instSparks.current.instanceMatrix.needsUpdate = true
+        if (instSparks.current.instanceColor) instSparks.current.instanceColor.needsUpdate = true
+      }
     }
 
     const t = clock.elapsedTime
@@ -219,7 +305,7 @@ export function TwBurnoutFX() {
       }
     }
     // second wisp — delayed, drifting the other way, a touch smaller
-    const smoky2 = st.broken && sinceBreak.current > 0.7 && sinceBreak.current < 5.6
+    const smoky2 = quality >= 1 && st.broken && sinceBreak.current > 0.7 && sinceBreak.current < 5.6
     if (smoke2.current) {
       smoke2.current.visible = smoky2
       if (smoky2) {
@@ -238,16 +324,20 @@ export function TwBurnoutFX() {
   return (
     <group>
       <points ref={sparks} geometry={sparkGeo} material={sparkMat} visible={false} />
+      <instancedMesh ref={instSparks} args={[shardGeo, instMat, count]} visible={false} raycast={() => null} />
       <sprite ref={smoke} material={smokeMat} visible={false} />
       <sprite ref={smoke2} material={smokeMat2} visible={false} />
     </group>
   )
 }
 
-/** Dust motes inside the envelope — fade out as the vacuum forms.
- *  Sized to the slim straight-sided envelope. */
+/** Dust/gas motes inside the envelope — fade out as the vacuum forms.
+ *  Low: 10 points | Medium: 24 3D octahedra | High: 42 3D diatomic molecules with convection. */
 export function TwVacuumMotes() {
+  const quality = useQualityRank()
+  const count = quality === 0 ? 10 : quality === 1 ? 24 : 42
   const ref = useRef<THREE.Points>(null!)
+  const instRef = useRef<THREE.InstancedMesh>(null!)
   const mat = useMemo(
     () =>
       new THREE.PointsMaterial({
@@ -260,35 +350,119 @@ export function TwVacuumMotes() {
       }),
     [],
   )
+  const instMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#b5aea0',
+        roughness: 0.45,
+        metalness: 0.12,
+        transparent: true,
+        opacity: 0.52,
+        depthWrite: false,
+      }),
+    [],
+  )
+  const particleGeo = useMemo(
+    () => (quality === 2 ? getDiatomicGeometry(2) : getMoteGeometry(1)),
+    [quality],
+  )
+  const dummy = useMemo(() => new THREE.Object3D(), [])
+  const bodies = useMemo<GasBody[]>(
+    () =>
+      Array.from({ length: count }, (_, i) => {
+        const a = i * 2.399963
+        const rr = Math.sqrt(((i * 17) % count + 0.5) / count) * 0.092
+        return {
+          x: Math.cos(a) * rr,
+          y: 0.15 + (((i * 11) % count) / Math.max(1, count - 1)) * 0.36,
+          z: Math.sin(a) * rr * 0.9,
+          vx: 0,
+          vy: 0,
+          vz: 0,
+        }
+      }),
+    [count],
+  )
   const geo = useMemo(() => {
-    const n = 42
-    const arr = new Float32Array(n * 3)
-    for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2
-      const rr = Math.sqrt(Math.random()) * 0.095
-      arr[i * 3] = Math.cos(a) * rr
-      arr[i * 3 + 1] = 0.15 + Math.random() * 0.36
-      arr[i * 3 + 2] = Math.sin(a) * rr * 0.9
+    const arr = new Float32Array(count * 3)
+    for (let i = 0; i < count; i++) {
+      arr[i * 3] = bodies[i].x
+      arr[i * 3 + 1] = bodies[i].y
+      arr[i * 3 + 2] = bodies[i].z
     }
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(arr, 3))
     return g
-  }, [])
+  }, [bodies, count])
+
+  useEffect(() => () => {
+    geo.dispose()
+    mat.dispose()
+    instMat.dispose()
+  }, [geo, mat, instMat])
 
   const level = useRef(0)
-  useFrame((state, rawDt) => {
-    const dt = Math.min(rawDt, 0.1)
+  useFrame(({ clock }, rawDt) => {
+    const dt = Math.min(rawDt, 0.06)
     const st = useExplorer.getState()
     const target = st.buildActive ? (st.buildStep >= 7 ? 1 : 0) : st.vacuumLevel
     level.current = damp(level.current, target, 0.8, dt)
-    mat.opacity = 0.5 * (1 - level.current)
-    if (ref.current) {
-      ref.current.visible = mat.opacity > 0.01
-      ref.current.rotation.y = state.clock.elapsedTime * 0.08
+    const op = 0.5 * (1 - level.current)
+    mat.opacity = op
+    instMat.opacity = op * 1.05
+
+    if (quality === 0) {
+      if (ref.current) {
+        ref.current.visible = op > 0.01
+        ref.current.rotation.y = motionPref.reduced ? 0 : clock.elapsedTime * 0.08
+      }
+      if (instRef.current) instRef.current.visible = false
+      return
     }
+    if (ref.current) ref.current.visible = false
+    if (!instRef.current) return
+    instRef.current.visible = op > 0.01
+    if (!instRef.current.visible) return
+
+    const t = clock.elapsedTime
+    const sinceStir = performance.now() * 0.001 - liveAirStir.at
+    const stir = sinceStir >= 0 && sinceStir < 1.2 ? (1 - sinceStir / 1.2) * liveAirStir.strength : 0
+    const moteScale = quality === 2 ? 0.0029 : 0.0033
+
+    for (let i = 0; i < count; i++) {
+      const b = bodies[i]
+      if (!motionPref.reduced && quality === 2) {
+        stepConvectionBody(b, dt, t, i / count, {
+          heat: 0.2 + liveSim.heat * 0.8,
+          minY: 0.15,
+          maxY: 0.51,
+          maxRadius: 0.095,
+          buoyancy: 0.26,
+          drag: 3.4,
+          swirl: 0.25,
+          pointerStrength: stir * 2.5,
+        })
+      }
+      dummy.position.set(b.x, b.y, b.z)
+      dummy.rotation.set(t * 0.7 + i, t * 1.1 + i * 0.6, i * 0.4)
+      dummy.scale.setScalar(moteScale)
+      dummy.updateMatrix()
+      instRef.current.setMatrixAt(i, dummy.matrix)
+    }
+    if (quality === 1 && !motionPref.reduced) {
+      instRef.current.rotation.y = t * 0.12
+    } else {
+      instRef.current.rotation.y = 0
+    }
+    instRef.current.instanceMatrix.needsUpdate = true
   })
 
-  return <points ref={ref} geometry={geo} material={mat} />
+  return (
+    <>
+      <points ref={ref} geometry={geo} material={mat} />
+      <instancedMesh ref={instRef} args={[particleGeo, instMat, count]} visible={false} raycast={() => null} />
+    </>
+  )
 }
 
 /** Glow light that lives inside the envelope (world-space). */

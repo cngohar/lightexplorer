@@ -9,12 +9,14 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { useQualityRank } from '@/lib/explorer-quality'
+import { makeBrushedMetalTexture, makeOakGrainBumpTexture } from '@/lib/scene-textures'
 import { woodTexture } from '../period-textures'
 
 // ── Materials helpers ────────────────────────────────────────
 
 export function useWood(color: string, rough = 0.82, map?: THREE.Texture) {
-  return useMemo(
+  const quality = useQualityRank()
+  const mat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
         color,
@@ -24,13 +26,39 @@ export function useWood(color: string, rough = 0.82, map?: THREE.Texture) {
       }),
     [color, rough, map],
   )
+  useEffect(() => {
+    if (quality >= 1 && rough >= 0.7) {
+      mat.bumpMap = makeOakGrainBumpTexture(quality >= 2 ? 128 : 64)
+      mat.bumpScale = quality >= 2 ? 0.0028 : 0.0014
+    } else {
+      mat.bumpMap = null
+      mat.bumpScale = 0
+    }
+    mat.needsUpdate = true
+  }, [quality, rough, mat])
+  return mat
 }
 
 export function useMetal(color: string, metalness = 0.85, roughness = 0.35) {
-  return useMemo(
+  const quality = useQualityRank()
+  const mat = useMemo(
     () => new THREE.MeshStandardMaterial({ color, metalness, roughness }),
     [color, metalness, roughness],
   )
+  useEffect(() => {
+    if (quality >= 1 && metalness >= 0.5) {
+      const tex = makeBrushedMetalTexture(quality >= 2 ? 128 : 64)
+      mat.bumpMap = tex
+      mat.bumpScale = quality >= 2 ? 0.0022 : 0.0012
+      mat.roughnessMap = quality >= 2 ? tex : null
+    } else {
+      mat.bumpMap = null
+      mat.bumpScale = 0
+      mat.roughnessMap = null
+    }
+    mat.needsUpdate = true
+  }, [quality, metalness, mat])
+  return mat
 }
 
 /** Grey tungsten-and-binder paste — shared by the mortar smear, the

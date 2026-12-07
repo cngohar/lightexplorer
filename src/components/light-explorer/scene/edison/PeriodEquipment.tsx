@@ -1,10 +1,13 @@
 'use client'
 
-import { useRef, type RefObject } from 'react'
+import { useMemo, useRef, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import {
-  CatmullRomCurve3, Group, LatheGeometry, MathUtils, Mesh, MeshStandardMaterial, PointLight, TubeGeometry, Vector2, Vector3,
+  CatmullRomCurve3, Group, InstancedMesh, LatheGeometry, MathUtils, Matrix4, Mesh, MeshStandardMaterial, PointLight, TubeGeometry, Vector2, Vector3,
 } from 'three'
+import { useQualityRank } from '@/lib/explorer-quality'
+import { getDiatomicGeometry, getMoteGeometry } from '@/lib/particle-physics'
+import { makeBrushedMetalTexture } from '@/lib/scene-textures'
 import { Block } from '../WorkshopAvatar'
 import { SWITCH_CONTACT } from './FactoryProps'
 import { coiledCoilPath } from '@/lib/coiled-coil'
@@ -16,7 +19,10 @@ const STEEL = '#a6a39b'
 const GLASS = '#e7eee3'
 const TUNGSTEN = '#65605b'
 const HOT = '#ff9c46'
-const FILL_MOTES = [0, 1, 2, 3]
+const MANIFOLD_MOTE_CAP = 12
+const manifoldDummy = new Matrix4()
+const manifoldPos = new Vector3()
+const manifoldScale = new Vector3()
 
 function tube(points: Vector3[], radius: number) {
   return new TubeGeometry(new CatmullRomCurve3(points), points.length * 2, radius, 6, false)
@@ -52,9 +58,11 @@ const SCREW_THREAD = tube(Array.from({ length: 55 }, (_, i) => {
 function MetalCylinder({ at, size, color = IRON }: {
   at: [number, number, number]; size: [number, number, number]; color?: string
 }) {
+  const quality = useQualityRank()
+  const brushed = useMemo(() => (quality > 0 ? makeBrushedMetalTexture(quality === 2 ? 256 : 128) : undefined), [quality])
   return <mesh position={at}>
-    <cylinderGeometry args={[...size, 14]} />
-    <meshStandardMaterial color={color} metalness={0.43} roughness={0.52} />
+    <cylinderGeometry args={[...size, quality === 2 ? 24 : quality === 1 ? 18 : 12]} />
+    <meshStandardMaterial color={color} metalness={0.43} roughness={0.52} bumpMap={brushed} bumpScale={brushed ? 0.002 : 0} />
   </mesh>
 }
 
@@ -205,6 +213,12 @@ export function PeriodPiece({ part, gas, doubleCoil, slot, sealed, lit, ramp, bo
 export function PeriodApparatus({ station, gas, doubleCoil, lowPressure = false, effect, fraction, reducedMotion, lit, filled, evacuating }: {
   station: StationId; gas: boolean; doubleCoil: boolean; lowPressure?: boolean; effect?: Effect; fraction: RefObject<number>; reducedMotion: boolean; lit: boolean; filled: boolean; evacuating: boolean
 }) {
+  const quality = useQualityRank()
+  const moteGeo = useMemo(
+    () => (quality >= 2 ? getDiatomicGeometry(quality) : getMoteGeometry(quality)),
+    [quality],
+  )
+  const moteCount = quality === 2 ? MANIFOLD_MOTE_CAP : quality === 1 ? 6 : 2
   const winding = effect === 'wind' || effect === 'rewind'
   const movement = useRef<Group>(null)
   const detail = useRef<Group>(null)
@@ -214,7 +228,7 @@ export function PeriodApparatus({ station, gas, doubleCoil, lowPressure = false,
   const slack = useRef<Group>(null)
   const needle = useRef(0.94)
   const sampleCoil = useRef<Group>(null)
-  const fillMotes = useRef<(Mesh | null)[]>([])
+  const fillMotesRef = useRef<InstancedMesh>(null)
   useFrame((_, rawDelta) => {
     const t = reducedMotion && effect ? 1 : fraction.current
     const drive = MathUtils.smoothstep(t, 0.12, 0.87)
@@ -256,13 +270,28 @@ export function PeriodApparatus({ station, gas, doubleCoil, lowPressure = false,
       const tremor = !reducedMotion && effect === 'dry' ? Math.sin(t * 39) * 0.06 * (1 - t) * drive : 0
       pressure.current.rotation.z = needle.current + tremor
     }
-    const filling = station === 'vacuum' && gas && effect === 'fill' && !reducedMotion
-    fillMotes.current.forEach((mote, i) => {
-      if (!mote) return
-      const progress = drive * 1.35 - i * 0.32
-      mote.visible = filling && progress >= 0 && progress < 1
-      if (mote.visible) MANIFOLD_PATH.getPointAt(1 - progress, mote.position)
-    })
+    const flowing = station === 'vacuum' && gas && (effect === 'fill' || effect === 'pump') && !reducedMotion
+    if (fillMotesRef.current) {
+      if (!flowing) {
+        fillMotesRef.current.count = 0
+      } else {
+        let drawn = 0
+        for (let i = 0; i < moteCount; i++) {
+          const progress = drive * 1.45 - (i / moteCount) * 0.9
+          if (progress >= 0 && progress < 1) {
+            const u = effect === 'pump' ? progress : 1 - progress
+            MANIFOLD_PATH.getPointAt(u, manifoldPos)
+            const sc = quality >= 2 ? 0.0046 : 0.0052
+            manifoldDummy.makeRotationY(progress * 6 + i)
+            manifoldDummy.scale(manifoldScale.setScalar(sc))
+            manifoldDummy.setPosition(manifoldPos.x, manifoldPos.y, manifoldPos.z)
+            fillMotesRef.current.setMatrixAt(drawn++, manifoldDummy)
+          }
+        }
+        fillMotesRef.current.count = drawn
+        fillMotesRef.current.instanceMatrix.needsUpdate = true
+      }
+    }
   }, -0.5)
 
   switch (station) {
@@ -353,10 +382,12 @@ export function PeriodApparatus({ station, gas, doubleCoil, lowPressure = false,
           <Block at={[0, 0.094, 0.041]} size={[0.049, 0.046, 0.06]} color={BRASS} />
         </group>
         <mesh geometry={MANIFOLD}><meshStandardMaterial color={gas ? '#a68763' : '#c9d1c4'} metalness={gas ? 0.5 : 0.12} roughness={0.34} /></mesh>
-        {/* Simulated tracers show the documented fill path; the gas itself is invisible. */}
-        {gas && FILL_MOTES.map((i) => <mesh key={i} ref={(m) => { fillMotes.current[i] = m }} visible={false}>
-          <sphereGeometry args={[0.005, 8, 6]} /><meshBasicMaterial color="#e8d9b2" />
-        </mesh>)}
+        {/* Simulated 3D gas/molecular tracers show the documented manifold fill & pump-out path; gas itself is invisible. */}
+        {gas && (
+          <instancedMesh ref={fillMotesRef} args={[moteGeo, undefined, MANIFOLD_MOTE_CAP]} count={0} frustumCulled={false}>
+            <meshBasicMaterial color="#e8d9b2" />
+          </instancedMesh>
+        )}
         <group position={[0.49, 0.75, 0.47]}>
           <mesh rotation-x={Math.PI / 2}><cylinderGeometry args={[0.171, 0.171, 0.064, 20]} /><meshStandardMaterial color={BRASS} /></mesh>
           <mesh position-z={0.036}><circleGeometry args={[0.148, 24]} /><meshBasicMaterial color="#dfd2a8" /></mesh>

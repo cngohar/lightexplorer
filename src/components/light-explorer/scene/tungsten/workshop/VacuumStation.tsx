@@ -6,18 +6,30 @@
  * glass tube rack that make the corner breathe.
  */
 
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { MathUtils } from 'three'
 import { useExplorer } from '@/lib/explorer-store'
-import { useQualityAtLeast } from '@/lib/explorer-quality'
+import { useQualityAtLeast, useQualityRank } from '@/lib/explorer-quality'
 import { motionPref } from '@/lib/motion-preference'
 import { makeSoftDiscTexture } from '@/lib/scene-textures'
-import { useWood, useMetal, useTiledWood, useJarGlass, WireBetween } from './shared'
+import { setSceneCursor } from '@/lib/safe-canvas-events'
+import {
+  getDiatomicGeometry,
+  getMoteGeometry,
+  getSparkShardGeometry,
+  stepBallisticBody,
+  stepConvectionBody,
+  triggerAirStir,
+  type BallisticBody,
+  type GasBody,
+} from '@/lib/particle-physics'
+import { CurvedWire, useWood, useMetal, useTiledWood, useJarGlass, WireBetween } from './shared'
 import { dialTexture } from '../period-textures'
 
 const { damp } = MathUtils
+const vacuumDummy = new THREE.Object3D()
 
 // ── Stage-08-only prop — the exhaust line ────────────────────
 
@@ -41,6 +53,8 @@ const EXHAUST_HOSE_POINTS: [number, number, number][] = [
 export function ExhaustHose() {
   const buildActive = useExplorer((s) => s.buildActive)
   const buildStep = useExplorer((s) => s.buildStep)
+  const quality = useQualityRank()
+  const sparkCount = quality === 0 ? 0 : quality === 1 ? 4 : 10
   const on = buildActive && buildStep === 7
   const hoseMat = useMemo(
     () =>
@@ -66,29 +80,109 @@ export function ExhaustHose() {
       }),
     [],
   )
+  const sparkGeo = useMemo(() => (quality >= 1 ? getSparkShardGeometry() : null), [quality])
+  const sparkMat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: '#ffb85c',
+        transparent: true,
+        opacity: 0.88,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    [],
+  )
+  const sparkRef = useRef<THREE.InstancedMesh>(null!)
+  const sparks = useMemo(
+    () =>
+      Array.from({ length: 10 }, (): BallisticBody => ({
+        x: 0,
+        y: -10,
+        z: 0,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        bounces: 0,
+      })),
+    [],
+  )
+  const sparkLife = useMemo(() => new Float32Array(10), [])
   const inStep = useRef(0)
-  useFrame((_, rawDt) => {
-    const dt = Math.min(rawDt, 0.1)
+  const emitClock = useRef(0)
+
+  useFrame(({ clock }, rawDt) => {
+    const dt = Math.min(rawDt, 0.05)
     hoseMat.opacity = damp(hoseMat.opacity, 0.95, 4, dt)
     inStep.current = on ? inStep.current + dt : 0
     // the seal: after ~2 s of pumping the tip warms to fuse heat
     const fuse = Math.min(1, Math.max(0, (inStep.current - 2.0) / 1.6))
     emberMat.opacity = damp(emberMat.opacity, fuse * 0.85, 3, dt)
+
+    if (sparkRef.current && sparkCount > 0) {
+      if (on && fuse > 0.25 && !motionPref.reduced) {
+        emitClock.current -= dt
+        if (emitClock.current <= 0) {
+          emitClock.current = 0.09
+          const idx = Math.floor((clock.elapsedTime * 17) % sparkCount)
+          const a = idx * 2.39996 + clock.elapsedTime * 2.1
+          sparks[idx] = {
+            x: Math.cos(a) * 0.008,
+            y: 1.875,
+            z: Math.sin(a) * 0.008,
+            vx: Math.cos(a) * 0.26,
+            vy: 0.24 + (idx % 3) * 0.08,
+            vz: Math.sin(a) * 0.26,
+            bounces: 0,
+          }
+          sparkLife[idx] = 0.48
+        }
+      }
+      for (let i = 0; i < sparkCount; i++) {
+        if (sparkLife[i] > 0) {
+          sparkLife[i] -= dt
+          stepBallisticBody(sparks[i], dt, { gravity: 2.8, drag: 1.5 })
+          const b = sparks[i]
+          const k = Math.max(0, sparkLife[i] / 0.48)
+          vacuumDummy.position.set(b.x, b.y, b.z)
+          vacuumDummy.rotation.set(i + clock.elapsedTime * 6, b.vx * 4, b.vz * 4)
+          vacuumDummy.scale.setScalar(0.004 * k)
+        } else {
+          vacuumDummy.position.set(0, -10, 0)
+          vacuumDummy.scale.setScalar(0.0001)
+        }
+        vacuumDummy.updateMatrix()
+        sparkRef.current.setMatrixAt(i, vacuumDummy.matrix)
+      }
+      sparkRef.current.instanceMatrix.needsUpdate = true
+    }
   })
   if (!on) return null
   return (
     <group>
-      {EXHAUST_HOSE_POINTS.slice(0, -1).map((p, i) => (
-        <WireBetween
-          key={i}
-          a={p}
-          b={EXHAUST_HOSE_POINTS[i + 1]}
+      {quality >= 1 ? (
+        <CurvedWire
+          points={EXHAUST_HOSE_POINTS}
           radius={0.011}
+          tubular={quality >= 2 ? 32 : 20}
           material={hoseMat}
         />
-      ))}
+      ) : (
+        EXHAUST_HOSE_POINTS.slice(0, -1).map((p, i) => (
+          <WireBetween
+            key={i}
+            a={p}
+            b={EXHAUST_HOSE_POINTS[i + 1]}
+            radius={0.011}
+            material={hoseMat}
+          />
+        ))
+      )}
       {/* fuse-seal ember at the tip */}
       <sprite position={[0, 1.875, 0]} material={emberMat} scale={0.14} />
+      {sparkGeo && sparkCount > 0 && (
+        <instancedMesh ref={sparkRef} args={[sparkGeo, sparkMat, sparkCount]} frustumCulled={false} />
+      )}
     </group>
   )
 }
@@ -105,6 +199,9 @@ export function ExhaustHose() {
  * the barrel-with-no-details pump and the off-bench burner are gone).
  */
 export function VacuumStation() {
+  const quality = useQualityRank()
+  const seg = quality === 0 ? 14 : quality === 1 ? 24 : 36
+  const airCount = quality === 0 ? 0 : quality === 1 ? 6 : 14
   const brass = useMetal('#b08d57', 0.88, 0.3)
   const brassDark = useMetal('#8a6a3a', 0.8, 0.42)
   const iron = useMetal('#3a352e', 0.65, 0.5)
@@ -115,12 +212,48 @@ export function VacuumStation() {
   const vacuumLevel = useExplorer((s) => s.vacuumLevel)
   const lever = useRef<THREE.Group>(null!)
   const needle = useRef<THREE.Mesh>(null!)
+  const airRef = useRef<THREE.InstancedMesh>(null!)
+  const manualSwirl = useRef(0)
+  const airGeo = useMemo(
+    () => (quality >= 2 ? getDiatomicGeometry(quality) : quality === 1 ? getMoteGeometry(quality) : null),
+    [quality],
+  )
+  const airMat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: '#c9e0ee',
+        transparent: true,
+        opacity: 0.48,
+        depthWrite: false,
+      }),
+    [],
+  )
+  const airBodies = useMemo<GasBody[]>(
+    () =>
+      Array.from({ length: 14 }, (_, i) => {
+        const a = i * 2.39996
+        const r = 0.02 + ((i * 7) % 14) / 14 * 0.065
+        return {
+          x: Math.cos(a) * r,
+          y: -0.04 + (i % 5) * 0.022,
+          z: Math.sin(a) * r,
+          vx: 0,
+          vy: 0,
+          vz: 0,
+        }
+      }),
+    [],
+  )
 
   useFrame(({ clock }, rawDt) => {
-    const dt = Math.min(rawDt, 0.1)
-    // the piston lever rocks over its ratchet arc while pumping
+    const dt = Math.min(rawDt, 0.05)
+    manualSwirl.current = Math.max(0, manualSwirl.current - dt * 0.8)
+    // the piston lever rocks over its ratchet arc while pumping or when clicked
     if (lever.current) {
-      const target = vacuumRunning ? Math.sin(clock.elapsedTime * 5.2) * 0.2 - 0.06 : -0.06
+      const target =
+        vacuumRunning || manualSwirl.current > 0.05
+          ? Math.sin(clock.elapsedTime * 5.2) * 0.2 - 0.06
+          : -0.06
       lever.current.rotation.z = damp(lever.current.rotation.z, target, 10, dt)
     }
     if (needle.current) {
@@ -130,6 +263,32 @@ export function VacuumStation() {
         4,
         dt,
       )
+    }
+    if (airRef.current && airCount > 0) {
+      const rarefaction = Math.max(0.14, 1 - vacuumLevel * 0.85)
+      airMat.opacity = rarefaction * (vacuumRunning || manualSwirl.current > 0.05 ? 0.62 : 0.34)
+      const heat = vacuumRunning ? 1.15 : 0.18 + manualSwirl.current * 1.2
+      const t = clock.elapsedTime
+      for (let i = 0; i < airCount; i++) {
+        const b = airBodies[i]
+        if (!motionPref.reduced) {
+          stepConvectionBody(b, dt, t, i * 0.17, {
+            heat,
+            minY: -0.075,
+            maxY: 0.075,
+            maxRadius: 0.095,
+            buoyancy: vacuumRunning ? 0.55 : 0.14,
+            drag: 2.2,
+            swirl: vacuumRunning || manualSwirl.current > 0.05 ? 1.15 : 0.25,
+          })
+        }
+        vacuumDummy.position.set(b.x, b.y, b.z)
+        vacuumDummy.rotation.set(t * (0.8 + i * 0.08), i * 0.7, t * 0.5)
+        vacuumDummy.scale.setScalar((quality >= 2 ? 0.0022 : 0.0028) * (0.45 + 0.55 * rarefaction))
+        vacuumDummy.updateMatrix()
+        airRef.current.setMatrixAt(i, vacuumDummy.matrix)
+      }
+      airRef.current.instanceMatrix.needsUpdate = true
     }
   })
 
@@ -142,30 +301,43 @@ export function VacuumStation() {
       </mesh>
       {/* horizontal brass barrel */}
       <mesh position={[-0.62, 1.1, 0.02]} rotation={[0, 0, Math.PI / 2]} material={brass} castShadow>
-        <cylinderGeometry args={[0.052, 0.052, 0.24, 20]} />
+        <cylinderGeometry args={[0.052, 0.052, 0.24, seg]} />
       </mesh>
       {[-0.7, -0.54].map((x, i) => (
         <mesh key={i} position={[x, 1.1, 0.02]} rotation={[0, 0, Math.PI / 2]} material={brassDark}>
-          <torusGeometry args={[0.0535, 0.005, 8, 22]} />
+          <torusGeometry args={[0.0535, 0.005, 8, seg]} />
         </mesh>
       ))}
       {/* rear dome cap + finial */}
       <mesh position={[-0.74, 1.1, 0.02]} rotation={[0, 0, Math.PI / 2]} material={brassDark}>
-        <sphereGeometry args={[0.052, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5]} />
+        <sphereGeometry args={[0.052, seg, 12, 0, Math.PI * 2, 0, Math.PI * 0.5]} />
       </mesh>
       <mesh position={[-0.782, 1.1, 0.02]} rotation={[0, 0, -Math.PI / 2]} material={brassDark}>
         <coneGeometry args={[0.011, 0.026, 12]} />
       </mesh>
       {/* front head + gland where the piston rod leaves the barrel */}
       <mesh position={[-0.5, 1.1, 0.02]} rotation={[0, 0, Math.PI / 2]} material={brassDark}>
-        <cylinderGeometry args={[0.056, 0.056, 0.018, 20]} />
+        <cylinderGeometry args={[0.056, 0.056, 0.018, seg]} />
       </mesh>
       {/* ratchet arc the lever presses against */}
       <mesh position={[-0.42, 1.13, 0.02]} rotation={[0, 0, Math.PI * 0.62]} material={brassDark}>
-        <torusGeometry args={[0.09, 0.006, 8, 20, Math.PI * 0.7]} />
+        <torusGeometry args={[0.09, 0.006, 8, seg, Math.PI * 0.7]} />
       </mesh>
-      {/* piston lever with turned wooden grip — rocks while pumping */}
-      <group ref={lever} position={[-0.42, 1.13, 0.02]}>
+      {/* piston lever with turned wooden grip — rocks while pumping (click to test stroke) */}
+      <group
+        ref={lever}
+        position={[-0.42, 1.13, 0.02]}
+        onPointerDown={(e) => {
+          e.stopPropagation()
+          manualSwirl.current = 1.1
+          triggerAirStir(2.55, 1.18, -0.45, 0.9)
+        }}
+        onPointerOver={(e) => {
+          e.stopPropagation()
+          setSceneCursor(e, 'pointer')
+        }}
+        onPointerOut={(e) => setSceneCursor(e, 'grab')}
+      >
         <mesh position={[-0.1, 0.075, 0]} rotation={[0, 0, 0.5]} material={brass} castShadow>
           <boxGeometry args={[0.21, 0.014, 0.018]} />
         </mesh>
@@ -187,7 +359,7 @@ export function VacuumStation() {
       </mesh>
       {/* take-off plate the bell jar seats on */}
       <mesh position={[-0.3, 1.028, 0.02]} material={brass} castShadow>
-        <cylinderGeometry args={[0.105, 0.115, 0.016, 24]} />
+        <cylinderGeometry args={[0.105, 0.115, 0.016, seg]} />
       </mesh>
       {/* hose nipple + rubber tube to the bench-edge stopcock */}
       <mesh position={[-0.56, 1.045, 0.1]} rotation={[0.5, 0, 0]} material={brassDark}>
@@ -196,7 +368,19 @@ export function VacuumStation() {
       <WireBetween a={[-0.56, 1.04, 0.115]} b={[-0.4, 1.005, 0.19]} radius={0.014} material={hose} />
       <WireBetween a={[-0.4, 1.005, 0.19]} b={[-0.26, 1.012, 0.21]} radius={0.014} material={hose} />
       {/* small stopcock the lamp glass line attaches to */}
-      <group position={[-0.22, 1.028, 0.205]} rotation={[0, 0.5, 0]}>
+      <group
+        position={[-0.22, 1.028, 0.205]}
+        rotation={[0, 0.5, 0]}
+        onPointerDown={(e) => {
+          e.stopPropagation()
+          manualSwirl.current = 1.0
+        }}
+        onPointerOver={(e) => {
+          e.stopPropagation()
+          setSceneCursor(e, 'pointer')
+        }}
+        onPointerOut={(e) => setSceneCursor(e, 'grab')}
+      >
         <mesh rotation={[0, 0, Math.PI / 2]} material={brass} castShadow>
           <cylinderGeometry args={[0.02, 0.02, 0.042, 12]} />
         </mesh>
@@ -213,14 +397,14 @@ export function VacuumStation() {
         <cylinderGeometry args={[0.032, 0.042, 0.055, 14]} />
       </mesh>
       <mesh position={[-0.3, 1.178, 0.02]} material={glass} castShadow>
-        <sphereGeometry args={[0.122, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.62]} />
+        <sphereGeometry args={[0.122, seg, 16, 0, Math.PI * 2, 0, Math.PI * 0.62]} />
       </mesh>
       <mesh position={[-0.3, 1.178, 0.02]} material={glass}>
-        <cylinderGeometry args={[0.12, 0.12, 0.056, 24, 1, true]} />
+        <cylinderGeometry args={[0.12, 0.12, 0.056, seg, 1, true]} />
       </mesh>
       {/* ground-glass flange — the vacuum seal */}
       <mesh position={[-0.3, 1.142, 0.02]} material={glass}>
-        <cylinderGeometry args={[0.124, 0.122, 0.008, 24]} />
+        <cylinderGeometry args={[0.124, 0.122, 0.008, seg]} />
       </mesh>
       {/* knob fused on the dome — how a bell jar is lifted */}
       <mesh position={[-0.3, 1.305, 0.02]} material={glass}>
@@ -229,6 +413,11 @@ export function VacuumStation() {
       <mesh position={[-0.3, 1.296, 0.02]} material={glass}>
         <cylinderGeometry args={[0.006, 0.01, 0.011, 10]} />
       </mesh>
+      {airGeo && airCount > 0 && (
+        <group position={[-0.3, 1.18, 0.02]}>
+          <instancedMesh ref={airRef} args={[airGeo, airMat, airCount]} frustumCulled={false} />
+        </group>
+      )}
 
       {/* ── vacuum gauge on its own brass stem (no more floating) ── */}
       <mesh position={[-0.06, 1.12, -0.1]} material={brassDark}>
@@ -388,6 +577,8 @@ function VacuumGauge() {
  *  life: a soft blue core with a warm outer tongue, always lit. Sits ON
  *  the bench with its own rubber gas tube to a bench-edge tap. */
 function GlassworkingBurner() {
+  const quality = useQualityRank()
+  const plumeCount = quality === 0 ? 0 : quality === 1 ? 4 : 8
   const brass = useMetal('#b08d57', 0.9, 0.3)
   const brassDark = useMetal('#8a6a3a', 0.8, 0.42)
   const iron = useMetal('#4a453e', 0.7, 0.5)
@@ -395,7 +586,12 @@ function GlassworkingBurner() {
   const mid = useQualityAtLeast(1)
   const outer = useRef<THREE.Sprite>(null!)
   const core = useRef<THREE.Sprite>(null!)
+  const coneOuter = useRef<THREE.Mesh>(null!)
+  const coneInner = useRef<THREE.Mesh>(null!)
   const light = useRef<THREE.PointLight>(null!)
+  const plumeRef = useRef<THREE.InstancedMesh>(null!)
+  const tapBar = useRef<THREE.Mesh>(null!)
+  const flare = useRef(0)
 
   const outerTex = useMemo(() => makeSoftDiscTexture(), [])
   const outerMat = useMemo(
@@ -424,19 +620,99 @@ function GlassworkingBurner() {
       }),
     [outerTex],
   )
+  const flameConeMat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: '#ffa44a',
+        transparent: true,
+        opacity: 0.34,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    [],
+  )
+  const flameBlueMat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: '#88b6ff',
+        transparent: true,
+        opacity: 0.62,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    [],
+  )
+  const plumeGeo = useMemo(() => (quality >= 1 ? getMoteGeometry(quality) : null), [quality])
+  const plumeMat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: '#ffd088',
+        transparent: true,
+        opacity: 0.52,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    [],
+  )
+  const plumeBodies = useMemo<GasBody[]>(
+    () =>
+      Array.from({ length: 8 }, (_, i) => ({
+        x: Math.cos(i * 2.1) * 0.008,
+        y: 1.16 + (i / 8) * 0.14,
+        z: Math.sin(i * 2.1) * 0.008,
+        vx: 0,
+        vy: 0.25,
+        vz: 0,
+      })),
+    [],
+  )
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, rawDt) => {
+    const dt = Math.min(rawDt, 0.05)
     const t = clock.elapsedTime
+    flare.current = Math.max(0, flare.current - dt * 0.75)
+    const boost = 1 + flare.current * 0.55
     const fl = motionPref.reduced
-      ? 1
-      : 1 + Math.sin(t * 11.4) * 0.14 + Math.sin(t * 23.1) * 0.07
-    if (outer.current) {
-      outer.current.scale.set(0.055 * fl, 0.1 * fl, 1)
-    }
-    if (core.current) {
-      core.current.scale.set(0.03 * fl, 0.062 * fl, 1)
-    }
+      ? boost
+      : (1 + Math.sin(t * 11.4) * 0.14 + Math.sin(t * 23.1) * 0.07) * boost
+    if (outer.current) outer.current.scale.set(0.055 * fl, 0.1 * fl, 1)
+    if (core.current) core.current.scale.set(0.03 * fl, 0.062 * fl, 1)
+    if (coneOuter.current) coneOuter.current.scale.set(0.85 + fl * 0.15, fl, 0.85 + fl * 0.15)
+    if (coneInner.current) coneInner.current.scale.set(0.88 + fl * 0.12, fl * 0.96, 0.88 + fl * 0.12)
+    if (tapBar.current) tapBar.current.rotation.y = damp(tapBar.current.rotation.y, flare.current * 0.65, 8, dt)
     if (light.current) light.current.intensity = 0.28 * fl
+
+    if (plumeRef.current && plumeCount > 0) {
+      for (let i = 0; i < plumeCount; i++) {
+        const b = plumeBodies[i]
+        if (!motionPref.reduced) {
+          stepConvectionBody(b, dt, t, i * 0.23, {
+            heat: 0.95 * boost,
+            minY: 1.15,
+            maxY: 1.36,
+            maxRadius: 0.028,
+            buoyancy: 0.85,
+            drag: 2.0,
+            swirl: 0.45,
+          })
+          if (b.y >= 1.35) {
+            b.y = 1.16
+            b.x = Math.cos(t * 3 + i) * 0.005
+            b.z = Math.sin(t * 3 + i) * 0.005
+          }
+        }
+        const hNorm = Math.max(0, 1 - (b.y - 1.15) / 0.21)
+        vacuumDummy.position.set(b.x, b.y, b.z)
+        vacuumDummy.rotation.set(i + t * 2.5, t * 1.8, 0)
+        vacuumDummy.scale.setScalar((0.0018 + (i % 3) * 0.0004) * hNorm * boost)
+        vacuumDummy.updateMatrix()
+        plumeRef.current.setMatrixAt(i, vacuumDummy.matrix)
+      }
+      plumeRef.current.instanceMatrix.needsUpdate = true
+    }
   })
 
   return (
@@ -457,15 +733,41 @@ function GlassworkingBurner() {
       </mesh>
       {/* rubber gas tube to a tap on the bench edge */}
       <WireBetween a={[0, 1.035, 0.045]} b={[0.12, 1.0, 0.14]} radius={0.009} material={hose} />
-      <group position={[0.16, 1.0, 0.17]} rotation={[0, 0.4, 0]}>
+      <group
+        position={[0.16, 1.0, 0.17]}
+        rotation={[0, 0.4, 0]}
+        onPointerDown={(e) => {
+          e.stopPropagation()
+          flare.current = 1
+          triggerAirStir(3.4, 1.2, -0.25, 0.7)
+        }}
+        onPointerOver={(e) => {
+          e.stopPropagation()
+          setSceneCursor(e, 'pointer')
+        }}
+        onPointerOut={(e) => setSceneCursor(e, 'grab')}
+      >
         <mesh material={brassDark} castShadow>
           <cylinderGeometry args={[0.012, 0.012, 0.028, 10]} />
         </mesh>
-        <mesh position={[0, 0.02, 0]} material={iron}>
+        <mesh ref={tapBar} position={[0, 0.02, 0]} material={iron}>
           <boxGeometry args={[0.034, 0.006, 0.006]} />
         </mesh>
       </group>
-      {/* flame */}
+      {/* 3D Bunsen cones (Med+) + halo sprites */}
+      {quality >= 1 && (
+        <>
+          <mesh ref={coneOuter} position={[0, 1.158, 0]} material={flameConeMat}>
+            <coneGeometry args={[0.014, 0.068, quality >= 2 ? 16 : 10]} />
+          </mesh>
+          <mesh ref={coneInner} position={[0, 1.148, 0]} material={flameBlueMat}>
+            <coneGeometry args={[0.0075, 0.038, quality >= 2 ? 14 : 8]} />
+          </mesh>
+        </>
+      )}
+      {plumeGeo && plumeCount > 0 && (
+        <instancedMesh ref={plumeRef} args={[plumeGeo, plumeMat, plumeCount]} frustumCulled={false} />
+      )}
       <sprite ref={outer} position={[0, 1.16, 0]} material={outerMat} />
       <sprite ref={core} position={[0, 1.152, 0]} material={coreMat} />
       {mid && (

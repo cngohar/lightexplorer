@@ -1,10 +1,12 @@
 'use client'
 
-import { useEffect, useLayoutEffect } from 'react'
+import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { useThree } from '@react-three/fiber'
 import { MathUtils, PerspectiveCamera } from 'three'
 import type { OrbitControls } from 'three-stdlib'
 import { useExplorer } from '@/lib/explorer-store'
+import { useQualityRank } from '@/lib/explorer-quality'
+import { makeLabEnamelTexture, makeOakGrainBumpTexture } from '@/lib/scene-textures'
 import { FLUORESCENT_SAMPLES } from '@/data/fluorescent-era'
 import { Block } from '../WorkshopAvatar'
 import PhotoOrbit from '../PhotoOrbit'
@@ -24,6 +26,9 @@ export default function FluorescentLaboratory() {
   const sample = useExplorer((s) => s.fluorescentSample)
   const mode = useExplorer((s) => s.mode)
   const tour = useExplorer((s) => s.tourStep)
+  const quality = useQualityRank()
+  const wallTex = useMemo(() => (quality > 0 ? makeLabEnamelTexture(quality === 2 ? 256 : 128) : undefined), [quality])
+  const woodBump = useMemo(() => (quality > 0 ? makeOakGrainBumpTexture(quality === 2 ? 256 : 128) : undefined), [quality])
   const running = stage === 'running'
   const cutaway = mode === 'cutaway' || tour === 1 || tour === 2
 
@@ -66,8 +71,14 @@ export default function FluorescentLaboratory() {
       <fog attach="fog" args={[night ? '#1a2729' : '#a6b5ab', 10, 25]} />
       <ambientLight color={night ? '#a9bdd0' : '#ffeed5'} intensity={night ? 0.25 : 1.25} />
       <directionalLight position={[-3, 6, 2]} color={night ? '#abc2db' : '#fff1d3'} intensity={night ? 0.34 : 2.25} />
-      <Block at={[0, -0.11, 0]} size={[13, 0.2, 13]} color="#7e7463" />
-      <Block at={[0, 3.5, -3.1]} size={[14, 7, 0.22]} color="#b5af98" />
+      <mesh position={[0, -0.11, 0]} receiveShadow>
+        <boxGeometry args={[13, 0.2, 13]} />
+        <meshStandardMaterial color="#7e7463" map={wallTex} roughness={0.88} />
+      </mesh>
+      <mesh position={[0, 3.5, -3.1]} receiveShadow>
+        <boxGeometry args={[14, 7, 0.22]} />
+        <meshStandardMaterial color="#b5af98" map={wallTex} roughness={0.85} />
+      </mesh>
       <Block at={[-6.97, 3.5, 1.9]} size={[0.22, 7, 10]} color="#a9a58f" />
       <Block at={[0, 0.65, -2.96]} size={[14, 1.3, 0.12]} color="#58736a" />
       {[-4, 0, 4].map((x) => <group key={x} position={[x, 3.22, -2.963]}>
@@ -79,7 +90,10 @@ export default function FluorescentLaboratory() {
         <Block at={[0, 0, 0.091]} size={[0.04, 2.26, 0.035]} color="#798277" />
         <Block at={[0, -1.28, 0.11]} size={[2.58, 0.08, 0.34]} color="#6a6f64" />
       </group>)}
-      <Block at={[0, 1.036, 0.04]} size={[3.48, 0.126, 1.36]} color="#927a5d" />
+      <mesh position={[0, 1.036, 0.04]} receiveShadow castShadow>
+        <boxGeometry args={[3.48, 0.126, 1.36]} />
+        <meshStandardMaterial color="#927a5d" bumpMap={woodBump} bumpScale={quality === 2 ? 0.005 : 0.003} roughness={0.78} />
+      </mesh>
       <Block at={[0, 0.88, 0.52]} size={[3.29, 0.21, 0.13]} color="#705441" />
       {[-1.56, 1.56].map((x) => <Block key={x} at={[x, 0.51, 0.04]} size={[0.13, 1.02, 1.12]} color="#5d6860" />)}
       <group position={[0, 1.23, 0.17]} scale={1.31}>

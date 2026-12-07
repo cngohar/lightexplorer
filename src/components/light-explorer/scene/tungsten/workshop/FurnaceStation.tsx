@@ -9,15 +9,34 @@
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
-import { MathUtils } from 'three'
+import { InstancedMesh, MathUtils, Matrix4 } from 'three'
 import { useExplorer, liveSinter } from '@/lib/explorer-store'
 import { glowColorAt } from '@/lib/explorer-physics'
+import { useQualityRank } from '@/lib/explorer-quality'
 import { motionPref } from '@/lib/motion-preference'
-import { makeSoftDiscTexture } from '@/lib/scene-textures'
+import {
+  getMoteGeometry,
+  getSparkShardGeometry,
+  stepBallisticBody,
+  type BallisticBody,
+} from '@/lib/particle-physics'
+import { makeBrushedMetalTexture } from '@/lib/scene-textures'
 import { useWood, useMetal, WireBetween, CurvedWire } from './shared'
 import { brickTexture, dialTexture } from '../period-textures'
 
 const { damp } = MathUtils
+const FURNACE_PUFF_CAP = 6
+const FURNACE_SPARK_CAP = 12
+const furnaceDummy = new Matrix4()
+const furnaceSparks: BallisticBody[] = Array.from({ length: FURNACE_SPARK_CAP }, () => ({
+  x: 0,
+  y: 1.16,
+  z: 0.25,
+  vx: 0,
+  vy: 0,
+  vz: 0,
+  bounces: 0,
+}))
 
 // scratch colors for the pastille-rod heat tint (no per-frame allocation)
 const ROD_BASE = new THREE.Color('#8f8a80')
@@ -47,9 +66,39 @@ export function Furnace() {
       }),
     [brickTex],
   )
-  const iron = useMetal('#4a453e', 0.7, 0.5)
+  const quality = useQualityRank()
+  const brushed = useMemo(() => (quality > 0 ? makeBrushedMetalTexture(quality === 2 ? 256 : 128) : undefined), [quality])
+  const puffGeo = useMemo(() => getMoteGeometry(quality), [quality])
+  const sparkGeo = useMemo(() => getSparkShardGeometry(), [])
+  const puffCount = quality === 2 ? FURNACE_PUFF_CAP : quality === 1 ? 3 : 0
+  const sparkCount = quality === 2 ? FURNACE_SPARK_CAP : quality === 1 ? 5 : 0
+  const iron = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#4a453e',
+        metalness: 0.7,
+        roughness: 0.5,
+        bumpMap: brushed,
+        bumpScale: brushed ? 0.0025 : 0,
+      }),
+    [brushed],
+  )
   const copper = useMetal('#b87333', 0.9, 0.35)
-  const steel = useMetal('#6a6a70', 0.8, 0.4)
+  const steel = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#6a6a70',
+        metalness: 0.8,
+        roughness: 0.4,
+        bumpMap: brushed,
+        bumpScale: brushed ? 0.002 : 0,
+      }),
+    [brushed],
+  )
+  useEffect(() => () => {
+    iron.dispose()
+    steel.dispose()
+  }, [iron, steel])
   const ashMat = useMemo(
     () => new THREE.MeshStandardMaterial({ color: '#6e685e', roughness: 1, metalness: 0 }),
     [],
@@ -67,21 +116,10 @@ export function Furnace() {
   const HEAT_COLOR = useMemo(() => new THREE.Color('#ff7a28'), [])
   const SINTER_COLOR = useMemo(() => new THREE.Color('#ffc356'), [])
   const glowLight = useRef<THREE.PointLight>(null!)
-  const puffs = useRef<(THREE.Sprite | null)[]>([null, null, null])
-  const puffMats = useMemo(
-    () =>
-      [0, 1, 2].map(
-        () =>
-          new THREE.SpriteMaterial({
-            map: makeSoftDiscTexture(),
-            color: '#6e6862',
-            transparent: true,
-            opacity: 0,
-            depthWrite: false,
-          }),
-      ),
-    [],
-  )
+  const puffsMesh = useRef<InstancedMesh>(null)
+  const sparksMesh = useRef<InstancedMesh>(null)
+  const pokeBurst = useRef(0)
+  const sparkAge = useRef(0)
   const buildStep = useExplorer((s) => s.buildStep)
   const buildActive = useExplorer((s) => s.buildActive)
   const flicker = useRef(0)
@@ -101,27 +139,10 @@ export function Furnace() {
     [],
   )
   const rodRef = useRef<THREE.Mesh>(null!)
-  // sparks off the white-hot rod — six additive flecks cycling upward
-  const sparkMats = useMemo(
-    () =>
-      [0, 1, 2, 3, 4, 5].map(
-        () =>
-          new THREE.SpriteMaterial({
-            map: makeSoftDiscTexture(),
-            color: '#ffb054',
-            blending: THREE.AdditiveBlending,
-            depthWrite: false,
-            transparent: true,
-            opacity: 0,
-            toneMapped: false,
-          }),
-      ),
-    [],
-  )
-  const sparks = useRef<(THREE.Sprite | null)[]>([null, null, null, null, null, null])
 
   useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.1)
+    pokeBurst.current = Math.max(0, pokeBurst.current - dt * 0.9)
     // Furnace burns during HEAT (3) and SINTER (4) stages; sinter runs hotter.
     // The optional sintering challenge drives it too: the fire answers the
     // player's held current, running hotter as the charge heats up.
@@ -143,25 +164,26 @@ export function Furnace() {
       // zero-intensity lights still cost per-fragment — park them when out
       glowLight.current.visible = flicker.current > 0.02
     }
-    // chimney puffs while burning — three cycling wisps
-    const smokeOn = (burning || gameOn) && flicker.current > 0.25
-    for (let i = 0; i < 3; i++) {
-      const s = puffs.current[i]
-      if (!s) continue
-      s.visible = smokeOn
+    // 3D volumetric chimney puffs while burning (scaled by quality tier)
+    const smokeOn = puffCount > 0 && (burning || gameOn || pokeBurst.current > 0.1) && !motionPref.reduced
+    if (puffsMesh.current) {
+      puffsMesh.current.count = smokeOn ? puffCount : 0
       if (smokeOn) {
-        const p = (t * 0.32 + i / 3) % 1
-        puffMats[i].opacity = 0.4 * (1 - p) * flicker.current
-        s.position.set(
-          -0.16 + Math.sin(t * 1.1 + i * 2.1) * 0.03 * p,
-          1.7 + p * 0.5,
-          Math.cos(t * 0.9 + i * 1.7) * 0.025 * p,
-        )
-        s.scale.setScalar(0.07 + p * 0.17)
+        for (let i = 0; i < puffCount; i++) {
+          const p = (t * (0.28 + (i % 3) * 0.05) + i / puffCount) % 1
+          const sc = (0.026 + p * 0.058) * Math.sin(p * Math.PI)
+          furnaceDummy.makeScale(sc, sc * 0.85, sc)
+          furnaceDummy.setPosition(
+            -0.16 + Math.sin(t * 1.1 + i * 2.1) * 0.045 * p,
+            1.66 + p * 0.54,
+            Math.cos(t * 0.9 + i * 1.7) * 0.035 * p,
+          )
+          puffsMesh.current.setMatrixAt(i, furnaceDummy)
+        }
+        puffsMesh.current.instanceMatrix.needsUpdate = true
       }
     }
-    // the pastille rod — heat color follows the charge; sparks once the
-    // charge crosses the cherry window
+    // the pastille rod — heat color follows the charge; ballistic 3D ember shards once glowing
     const rodOn = liveSinter.active && !liveSinter.won
     if (rodRef.current) {
       rodRef.current.visible = rodOn
@@ -173,20 +195,33 @@ export function Furnace() {
         rodMat.color.lerp(tmpRod, 0.5)
       }
     }
-    const sparkOn = rodOn && gameHeat > 0.45
-    for (let i = 0; i < 6; i++) {
-      const s = sparks.current[i]
-      if (!s) continue
-      s.visible = sparkOn
-      if (sparkOn) {
-        const p = (t * (1.1 + i * 0.13) + i / 6) % 1
-        sparkMats[i].opacity = (1 - p) * 0.75 * ((gameHeat - 0.45) / 0.55)
-        s.position.set(
-          -0.05 + Math.sin(t * 2.3 + i * 2.7) * 0.045 * p,
-          1.2 + p * 0.3,
-          0.24 + Math.cos(t * 1.9 + i * 1.9) * 0.03 * p,
-        )
-        s.scale.setScalar(0.012 + (1 - p) * 0.014)
+    const sparkOn = sparkCount > 0 && ((rodOn && gameHeat > 0.45) || pokeBurst.current > 0.08) && !motionPref.reduced
+    if (sparksMesh.current) {
+      if (!sparkOn) {
+        sparksMesh.current.count = 0
+      } else {
+        sparkAge.current += dt
+        sparksMesh.current.count = sparkCount
+        for (let i = 0; i < sparkCount; i++) {
+          const b = furnaceSparks[i]
+          const cycle = (sparkAge.current * (1.25 + (i % 4) * 0.18) + i / sparkCount) % 1
+          if (cycle < dt * 2.6 || b.y < 1.02) {
+            b.x = Math.sin(i * 5.7) * 0.06
+            b.y = 1.16
+            b.z = 0.23
+            b.vx = Math.sin(i * 4.1 + sparkAge.current * 3) * 0.24
+            b.vy = 0.35 + ((i * 5) % 4) * 0.14 + pokeBurst.current * 0.28
+            b.vz = 0.22 + ((i * 3) % 4) * 0.11
+            b.bounces = 0
+          } else {
+            stepBallisticBody(b, dt, { gravity: 2.6, drag: 1.5, floorY: 1.032, restitution: 0.36, maxBounces: 2 })
+          }
+          const sc = 0.0045 + 0.0045 * (1 - cycle)
+          furnaceDummy.makeScale(sc, sc * 1.5, sc)
+          furnaceDummy.setPosition(b.x, b.y, b.z)
+          sparksMesh.current.setMatrixAt(i, furnaceDummy)
+        }
+        sparksMesh.current.instanceMatrix.needsUpdate = true
       }
     }
   })
@@ -215,17 +250,10 @@ export function Furnace() {
       <mesh ref={rodRef} position={[0, 1.16, 0.262]} rotation={[Math.PI / 2, 0, 0]} material={rodMat} visible={false}>
         <cylinderGeometry args={[0.011, 0.011, 0.09, 10]} />
       </mesh>
-      {/* sparks off the white-hot charge */}
-      {[0, 1, 2, 3, 4, 5].map((i) => (
-        <sprite
-          key={i}
-          ref={(el) => {
-            sparks.current[i] = el
-          }}
-          material={sparkMats[i]}
-          visible={false}
-        />
-      ))}
+      {/* ballistic 3D ember shards ejecting off the sintered charge */}
+      <instancedMesh ref={sparksMesh} args={[sparkGeo, undefined, FURNACE_SPARK_CAP]} count={0} frustumCulled={false}>
+        <meshBasicMaterial color="#ffb860" toneMapped={false} />
+      </instancedMesh>
       {/* soot fans above the door slot — every working furnace wears its own smoke */}
       <mesh position={[-0.05, 1.3, 0.211]} rotation={[0, 0, 0.35]}>
         <planeGeometry args={[0.1, 0.05]} />
@@ -239,8 +267,16 @@ export function Furnace() {
       <mesh position={[0.02, 1.035, 0.27]} scale={[1.3, 0.35, 1]} material={ashMat} castShadow>
         <sphereGeometry args={[0.055, 12, 8]} />
       </mesh>
-      {/* door latch handle */}
-      <mesh position={[0.17, 1.18, 0.235]} rotation={[Math.PI / 2, 0, 0]} material={iron}>
+      {/* door latch handle (click to poke embers upward) */}
+      <mesh
+        position={[0.17, 1.18, 0.235]}
+        rotation={[Math.PI / 2, 0, 0]}
+        material={iron}
+        onPointerDown={(e) => {
+          e.stopPropagation()
+          if (quality > 0 && !motionPref.reduced) pokeBurst.current = 1
+        }}
+      >
         <torusGeometry args={[0.016, 0.005, 6, 14]} />
       </mesh>
       <pointLight ref={glowLight} position={[0, 1.2, 0.5]} color="#ff8a3a" distance={1.6} decay={2} intensity={0} />
@@ -248,10 +284,10 @@ export function Furnace() {
       <mesh position={[-0.16, 1.52, 0]} material={brickDark} castShadow>
         <cylinderGeometry args={[0.05, 0.06, 0.24, 12]} />
       </mesh>
-      {/* chimney puffs while burning */}
-      {puffMats.map((m, i) => (
-        <sprite key={i} ref={(el) => { puffs.current[i] = el }} material={m} visible={false} />
-      ))}
+      {/* 3D volumetric chimney smoke wisps while burning */}
+      <instancedMesh ref={puffsMesh} args={[puffGeo, undefined, FURNACE_PUFF_CAP]} count={0} frustumCulled={false}>
+        <meshStandardMaterial color="#736c64" roughness={1} transparent opacity={0.44} depthWrite={false} />
+      </instancedMesh>
       {/* tongs leaning against the brickwork */}
       {[
         [0.02, 0],

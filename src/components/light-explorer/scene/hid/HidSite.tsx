@@ -1,7 +1,9 @@
 import { memo, useEffect, useMemo, useRef } from 'react'
 import { Environment, RoundedBox } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { BufferGeometry, CanvasTexture, DataTexture, DoubleSide, EquirectangularReflectionMapping, Float32BufferAttribute, Group, LinearFilter, MathUtils, Object3D, RepeatWrapping, SRGBColorSpace, type Color, type Texture } from 'three'
+import { BufferGeometry, CanvasTexture, DataTexture, DoubleSide, EquirectangularReflectionMapping, Float32BufferAttribute, Group, InstancedMesh, LinearFilter, MathUtils, Matrix4, Object3D, RepeatWrapping, SRGBColorSpace, type Color, type Texture } from 'three'
+import { useQualityRank } from '@/lib/explorer-quality'
+import { getMoteGeometry, stepBallisticBody, type BallisticBody } from '@/lib/particle-physics'
 import { Block } from '../WorkshopAvatar'
 import { FactorySign } from '../edison/FactoryProps'
 import { brickTexture, groundGrainTexture, plasterTexture, steelTexture } from '../tungsten/period-textures'
@@ -280,36 +282,80 @@ function NelaBuilding({ id, open, night, walk, brick }: { id: HidBuilding; open:
   </group>
 }
 
+const POOL_DROP_CAP = 18
+const poolDummy = new Matrix4()
+const poolDrops: BallisticBody[] = Array.from({ length: POOL_DROP_CAP }, (_, i) => {
+  const a = (i / POOL_DROP_CAP) * Math.PI * 2
+  const r = 0.05 + (i % 3) * 0.025
+  return { x: Math.cos(a) * r, y: 1.48, z: Math.sin(a) * r, vx: Math.cos(a) * 0.55, vy: 0.7, vz: Math.sin(a) * 0.55, bounces: 0 }
+})
+
 function PoolWater({ night, reducedMotion }: { night: boolean; reducedMotion: boolean }) {
+  const quality = useQualityRank()
+  const rippleRes = quality === 2 ? 256 : quality === 1 ? 128 : 64
   const ripples = useMemo(() => {
-    const size = 64
-    const texels = new Uint8Array(size * size * 4)
-    for (let row = 0; row < size; row++) for (let column = 0; column < size; column++) {
-      const x = column / size * Math.PI * 2
-      const y = row / size * Math.PI * 2
+    const texels = new Uint8Array(rippleRes * rippleRes * 4)
+    for (let row = 0; row < rippleRes; row++) for (let column = 0; column < rippleRes; column++) {
+      const x = column / rippleRes * Math.PI * 2
+      const y = row / rippleRes * Math.PI * 2
       const wave = Math.sin(x + 4 * y + Math.sin(3 * x - y)) * Math.cos(2 * x + y)
-      const tone = Math.round(223 + 12 * wave)
-      texels.set([tone, tone, tone, 255], 4 * (row * size + column))
+        + (quality === 2 ? 0.35 * Math.sin(5 * x - 3 * y) : 0)
+      const tone = Math.round(223 + 10 * wave)
+      texels.set([tone, tone, tone, 255], 4 * (row * rippleRes + column))
     }
-    const texture = new DataTexture(texels, size, size)
+    const texture = new DataTexture(texels, rippleRes, rippleRes)
     texture.wrapS = texture.wrapT = RepeatWrapping
     texture.minFilter = texture.magFilter = LinearFilter
     texture.repeat.set(3, 3)
     texture.needsUpdate = true
     return texture
-  }, [])
+  }, [quality, rippleRes])
+  const dropGeo = useMemo(() => getMoteGeometry(quality), [quality])
+  const dropCount = quality === 2 ? POOL_DROP_CAP : quality === 1 ? 8 : 0
   const plume = useRef<Group>(null)
+  const dropsRef = useRef<InstancedMesh>(null)
+  const sprayAge = useRef(0)
   useEffect(() => () => ripples.dispose(), [ripples])
   useFrame(({ clock }, delta) => {
-    if (!reducedMotion) {
-      ripples.offset.set((ripples.offset.x + delta * 0.023) % 1, (ripples.offset.y + delta * 0.038) % 1)
-      if (plume.current) plume.current.scale.y = 0.92 + 0.1 * Math.sin(clock.elapsedTime * 5.2)
+    if (reducedMotion) {
+      if (dropsRef.current) dropsRef.current.count = 0
+      return
+    }
+    const dt = Math.min(delta, 0.08)
+    ripples.offset.set((ripples.offset.x + dt * 0.023) % 1, (ripples.offset.y + dt * 0.038) % 1)
+    if (plume.current) plume.current.scale.y = 0.92 + 0.1 * Math.sin(clock.elapsedTime * 5.2)
+
+    if (dropsRef.current && dropCount > 0) {
+      sprayAge.current += dt
+      dropsRef.current.count = dropCount
+      for (let i = 0; i < dropCount; i++) {
+        const b = poolDrops[i]
+        const cycle = (sprayAge.current * (0.85 + (i % 4) * 0.12) + i / dropCount) % 1
+        if (cycle < dt * 2.2 || b.y <= 0.135) {
+          const a = (i / dropCount) * Math.PI * 2 + sprayAge.current * 0.9
+          const spd = 0.42 + ((i * 5) % 4) * 0.16
+          b.x = Math.cos(a) * 0.04
+          b.y = 1.48
+          b.z = Math.sin(a) * 0.04
+          b.vx = Math.cos(a) * spd
+          b.vy = 0.65 + ((i * 3) % 4) * 0.24
+          b.vz = Math.sin(a) * spd
+          b.bounces = 0
+        } else {
+          stepBallisticBody(b, dt, { gravity: 3.6, drag: 0.4, floorY: 0.135, restitution: 0.22, maxBounces: 1 })
+        }
+        const sc = 0.024 + (i % 3) * 0.008
+        poolDummy.makeScale(sc, sc * 1.35, sc)
+        poolDummy.setPosition(b.x, b.y, b.z)
+        dropsRef.current.setMatrixAt(i, poolDummy)
+      }
+      dropsRef.current.instanceMatrix.needsUpdate = true
     }
   })
   return <>
     <mesh position-y={0.131} rotation-x={-Math.PI / 2}>
-      <circleGeometry args={[POOL_RADIUS - 0.17, 64]} />
-      <meshPhysicalMaterial color={night ? '#2b4963' : '#658e91'} map={ripples} bumpMap={ripples} bumpScale={0.072}
+      <circleGeometry args={[POOL_RADIUS - 0.17, quality === 2 ? 72 : 48]} />
+      <meshPhysicalMaterial color={night ? '#2b4963' : '#658e91'} map={ripples} bumpMap={ripples} bumpScale={quality === 2 ? 0.088 : 0.068}
         roughness={0.26} metalness={0.19} clearcoat={0.68} />
     </mesh>
     <group position-y={0.13}>
@@ -321,6 +367,9 @@ function PoolWater({ night, reducedMotion }: { night: boolean; reducedMotion: bo
         </mesh>
       </group>
     </group>
+    <instancedMesh ref={dropsRef} args={[dropGeo, undefined, POOL_DROP_CAP]} count={0} frustumCulled={false}>
+      <meshPhysicalMaterial color="#dceff2" transparent opacity={0.65} roughness={0.12} clearcoat={0.75} />
+    </instancedMesh>
   </>
 }
 

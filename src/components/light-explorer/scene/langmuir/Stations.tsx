@@ -20,13 +20,28 @@ import * as THREE from 'three'
 import { MathUtils } from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useExplorer, liveSim, liveGasGame } from '@/lib/explorer-store'
+import { useQualityRank } from '@/lib/explorer-quality'
 import { glowColorAt } from '@/lib/explorer-physics'
 import { motionPref } from '@/lib/motion-preference'
-import { makeSoftDiscTexture, makeRadialGlowTexture } from '@/lib/scene-textures'
-import { dialTexture, brassLabelTexture, brassTexture } from '../tungsten/period-textures'
-import { useWood, useMetal, useJarGlass, CurvedWire, WireBetween } from '../tungsten/workshop/shared'
+import { leAudio } from '@/lib/explorer-audio'
+import { setSceneCursor } from '@/lib/safe-canvas-events'
+import { makeRadialGlowTexture } from '@/lib/scene-textures'
+import {
+  getDiatomicGeometry,
+  getMoteGeometry,
+  getSparkShardGeometry,
+  stepBallisticBody,
+  stepConvectionBody,
+  stepDampedSpring,
+  triggerAirStir,
+  type BallisticBody,
+  type GasBody,
+} from '@/lib/particle-physics'
+import { dialTexture, brassLabelTexture } from '../tungsten/period-textures'
+import { useWood, useMetal, useJarGlass, CurvedWire } from '../tungsten/workshop/shared'
 
 const { damp } = MathUtils
+const stationDummy = new THREE.Object3D()
 
 // ── Station E — the test bench (hero) ───────────────────────
 
@@ -57,21 +72,116 @@ export function LampHolder() {
   )
 }
 
-/** Knife switch — the lever visibly throws when the circuit closes. */
+/** Knife switch — clicking throws the circuit and sheds brass contact sparks. */
 export function TestSwitch() {
+  const quality = useQualityRank()
+  const sparkCount = quality === 0 ? 0 : quality === 1 ? 5 : 10
   const wood = useWood('#5a4630', 0.75)
   const brass = useMetal('#b08d57', 0.7, 0.32)
   const knob = useMetal('#7a5a20', 0.6, 0.4)
   const lever = useRef<THREE.Group>(null!)
+  const sparkRef = useRef<THREE.InstancedMesh>(null!)
   const st = useExplorer((s) => s.powered)
-  useFrame((_, rawDt) => {
+  const sparkGeo = useMemo(() => (quality >= 1 ? getSparkShardGeometry() : null), [quality])
+  const sparkMat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: '#ffd080',
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    [],
+  )
+  const sparks = useMemo(
+    () =>
+      Array.from({ length: 10 }, (): BallisticBody => ({
+        x: 0,
+        y: -10,
+        z: 0,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        bounces: 0,
+      })),
+    [],
+  )
+  const sparkLife = useMemo(() => new Float32Array(10), [])
+
+  useFrame(({ clock }, rawDt) => {
+    const dt = Math.min(rawDt, 0.05)
     if (lever.current) {
       const target = st ? -0.85 : 0.75
-      lever.current.rotation.z = damp(lever.current.rotation.z, target, 9, Math.min(rawDt, 0.1))
+      lever.current.rotation.z = damp(lever.current.rotation.z, target, 9, dt)
+    }
+    if (sparkRef.current && sparkCount > 0) {
+      let maxL = 0
+      for (let i = 0; i < sparkCount; i++) {
+        if (sparkLife[i] > 0) {
+          sparkLife[i] -= dt
+          stepBallisticBody(sparks[i], dt, {
+            gravity: 3.6,
+            drag: 1.5,
+            floorY: 0.018,
+            restitution: 0.38,
+            maxBounces: 2,
+          })
+          const k = Math.max(0, sparkLife[i] / 0.4)
+          maxL = Math.max(maxL, k)
+          const b = sparks[i]
+          stationDummy.position.set(b.x, b.y, b.z)
+          stationDummy.rotation.set(i + clock.elapsedTime * 7, b.vx * 5, b.vz * 5)
+          stationDummy.scale.setScalar(0.004 * k)
+        } else {
+          stationDummy.position.set(0, -10, 0)
+          stationDummy.scale.setScalar(0.0001)
+        }
+        stationDummy.updateMatrix()
+        sparkRef.current.setMatrixAt(i, stationDummy.matrix)
+      }
+      sparkMat.opacity = maxL * 0.92
+      sparkRef.current.instanceMatrix.needsUpdate = true
     }
   })
+
+  const toggle = (e: { stopPropagation: () => void }) => {
+    e.stopPropagation()
+    const s = useExplorer.getState()
+    if (!s.entered || s.buildActive || s.filamentSwap !== 'none' || s.broken) return
+    s.hideHint()
+    s.setActiveTool('power')
+    s.setPowered(!s.powered)
+    leAudio.switchClick(!s.powered)
+    if (sparkCount > 0 && !motionPref.reduced) {
+      for (let i = 0; i < sparkCount; i++) {
+        const a = (i / sparkCount) * Math.PI * 2
+        sparks[i] = {
+          x: 0.1,
+          y: 0.048,
+          z: 0,
+          vx: Math.cos(a) * (0.26 + (i % 3) * 0.1),
+          vy: 0.38 + (i % 4) * 0.1,
+          vz: Math.sin(a) * (0.26 + (i % 3) * 0.1),
+          bounces: 0,
+        }
+        sparkLife[i] = 0.4
+      }
+    }
+  }
+
   return (
-    <group position={[-0.85, 0.795, 0.22]} rotation={[0, 0.3, 0]}>
+    <group
+      position={[-0.85, 0.795, 0.22]}
+      rotation={[0, 0.3, 0]}
+      onPointerDown={toggle}
+      onPointerOver={(e) => {
+        e.stopPropagation()
+        setSceneCursor(e, 'pointer')
+      }}
+      onPointerOut={(e) => setSceneCursor(e, 'grab')}
+    >
       <mesh material={wood} castShadow>
         <boxGeometry args={[0.3, 0.035, 0.13]} />
       </mesh>
@@ -89,6 +199,9 @@ export function TestSwitch() {
           <sphereGeometry args={[0.022, 12, 10]} />
         </mesh>
       </group>
+      {sparkGeo && sparkCount > 0 && (
+        <instancedMesh ref={sparkRef} args={[sparkGeo, sparkMat, sparkCount]} frustumCulled={false} />
+      )}
     </group>
   )
 }
@@ -212,6 +325,9 @@ export function TestWiring() {
 // ── Station A — the gas station (left) ──────────────────────
 
 export function GasStation({ incandescent = false }: { incandescent?: boolean }) {
+  const quality = useQualityRank()
+  const seg = quality === 0 ? 14 : quality === 1 ? 20 : 32
+  const jetCount = quality === 0 ? 0 : quality === 1 ? 6 : 14
   const steel = useMetal('#5a6e5a', 0.55, 0.45)
   const steelDark = useMetal('#42523f', 0.5, 0.55)
   const brass = useMetal('#b08d57', 0.65, 0.35)
@@ -223,63 +339,150 @@ export function GasStation({ incandescent = false }: { incandescent?: boolean })
     () => brassLabelTexture(incandescent ? ['ARGON-RICH MIX', 'LAMP FILL', 'KEEP DRY'] : ['NITROGEN', 'COMPRESSED — 1913', 'KEEP DRY']),
     [incandescent],
   )
-  // Live micro-detail: the regulator hand wheel turns while a valve is
-  // open, and the manometer's mercury columns shift with the fill —
-  // the station MEASURES what the Gas panel commands.
   const wheel = useRef<THREE.Group>(null!)
   const colL = useRef<THREE.Mesh>(null!)
   const colR = useRef<THREE.Mesh>(null!)
-  useFrame((_, rawDt) => {
-    const dt = Math.min(rawDt, 0.1)
+  const menL = useRef<THREE.Mesh>(null!)
+  const menR = useRef<THREE.Mesh>(null!)
+  const jetRef = useRef<THREE.InstancedMesh>(null!)
+  const colSpring = useRef({ value: 0, velocity: 0 })
+  const bleedBoost = useRef(0)
+  const jetGeo = useMemo(
+    () =>
+      quality >= 2 && !incandescent
+        ? getDiatomicGeometry(quality)
+        : quality >= 1
+          ? getMoteGeometry(quality)
+          : null,
+    [quality, incandescent],
+  )
+  const jetMat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: incandescent ? '#b4d6ff' : '#d2ecff',
+        transparent: true,
+        opacity: 0.52,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    [incandescent],
+  )
+  const jetBodies = useMemo<GasBody[]>(
+    () =>
+      Array.from({ length: 14 }, (_, i) => ({
+        x: Math.cos(i * 1.9) * 0.015,
+        y: 0.05 + (i / 14) * 0.14,
+        z: Math.sin(i * 1.9) * 0.015,
+        vx: 0,
+        vy: 0.25,
+        vz: 0,
+      })),
+    [],
+  )
+
+  useFrame(({ clock }, rawDt) => {
+    const dt = Math.min(rawDt, 0.05)
     const st = useExplorer.getState()
-    const flowing = !st.buildActive && st.gasValve !== 'closed'
+    bleedBoost.current = Math.max(0, bleedBoost.current - dt * 0.8)
+    const flowing = (!st.buildActive && st.gasValve !== 'closed') || bleedBoost.current > 0.04
     if (wheel.current && flowing && !motionPref.reduced) {
-      // spin about the wheel's own axle (local Z, then the X-tilt is
-      // applied by the group's Euler order — the tilt stays fixed)
-      wheel.current.rotation.z += dt * (st.gasValve === 'filling' ? 1.7 : -1.7)
+      wheel.current.rotation.z +=
+        dt * (st.gasValve === 'evacuating' ? -1.7 : 1.7 + bleedBoost.current * 2.2)
     }
-    const f = st.gasFill
+    const f = motionPref.reduced
+      ? st.gasFill
+      : stepDampedSpring(colSpring.current, st.gasFill, 52, 4.2, dt)
+    const clampedF = Math.max(0, Math.min(1.08, f))
     if (colL.current) {
-      const h = 0.07 + f * 0.12
+      const h = 0.07 + clampedF * 0.12
       colL.current.scale.y = h
       colL.current.position.y = 0.165 + h / 2
+      if (menL.current) menL.current.position.y = 0.165 + h
     }
     if (colR.current) {
-      const h = 0.07 - f * 0.05
+      const h = Math.max(0.015, 0.07 - clampedF * 0.05)
       colR.current.scale.y = h
       colR.current.position.y = 0.165 + h / 2
+      if (menR.current) menR.current.position.y = 0.165 + h
+    }
+    if (jetRef.current && jetCount > 0) {
+      const t = clock.elapsedTime
+      jetMat.opacity = flowing ? 0.54 : 0
+      for (let i = 0; i < jetCount; i++) {
+        if (flowing && !motionPref.reduced) {
+          const b = jetBodies[i]
+          stepConvectionBody(b, dt, t, i * 0.19, {
+            heat: 0.9 + bleedBoost.current * 0.8,
+            minY: 0.05,
+            maxY: 0.34,
+            maxRadius: 0.055,
+            buoyancy: 0.68,
+            drag: 2.1,
+            swirl: 0.85,
+          })
+          if (b.y >= 0.33) {
+            b.y = 0.06
+            b.x = Math.cos(t * 4 + i) * 0.008
+            b.z = Math.sin(t * 4 + i) * 0.008
+          }
+          const fade = Math.max(0, 1 - (b.y - 0.05) / 0.29)
+          stationDummy.position.set(b.x, b.y, b.z)
+          stationDummy.rotation.set(t * 2.4 + i, i * 0.7, t * 1.4)
+          stationDummy.scale.setScalar((quality >= 2 ? 0.0026 : 0.0032) * (0.35 + fade * 0.65))
+        } else {
+          stationDummy.position.set(0, -10, 0)
+          stationDummy.scale.setScalar(0.0001)
+        }
+        stationDummy.updateMatrix()
+        jetRef.current.setMatrixAt(i, stationDummy.matrix)
+      }
+      jetRef.current.instanceMatrix.needsUpdate = true
     }
   })
 
   return (
     <group>
       {/* the cylinder — a period green tank on the floor beside the bench */}
-      <group position={[0.05, 0, -1.5]}>
+      <group
+        position={[0.05, 0, -1.5]}
+        onPointerDown={(e) => {
+          e.stopPropagation()
+          bleedBoost.current = 1
+          colSpring.current.velocity += 1.2
+          triggerAirStir(-0.39, 0.9, -0.31, 0.9)
+        }}
+        onPointerOver={(e) => {
+          e.stopPropagation()
+          setSceneCursor(e, 'pointer')
+        }}
+        onPointerOut={(e) => setSceneCursor(e, 'grab')}
+      >
         <mesh position={[0, 0.62, 0]} material={steel} castShadow>
-          <cylinderGeometry args={[0.115, 0.115, 1.16, 20]} />
+          <cylinderGeometry args={[0.115, 0.115, 1.16, seg]} />
         </mesh>
         <mesh position={[0, 1.24, 0]} material={steel}>
-          <sphereGeometry args={[0.115, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <sphereGeometry args={[0.115, seg, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
         </mesh>
         {/* boot */}
         <mesh position={[0, 0.035, 0]} material={steelDark}>
-          <cylinderGeometry args={[0.13, 0.14, 0.07, 18]} />
+          <cylinderGeometry args={[0.13, 0.14, 0.07, seg]} />
         </mesh>
         {/* valve block */}
         <mesh position={[0, 1.31, 0]} material={brass}>
-          <cylinderGeometry args={[0.035, 0.045, 0.09, 14]} />
+          <cylinderGeometry args={[0.035, 0.045, 0.09, Math.max(12, seg - 4)]} />
         </mesh>
         {/* regulator with its dial */}
         <mesh position={[0, 1.42, 0]} material={brass}>
-          <cylinderGeometry args={[0.032, 0.032, 0.07, 14]} />
+          <cylinderGeometry args={[0.032, 0.032, 0.07, Math.max(12, seg - 4)]} />
         </mesh>
         <mesh position={[0.045, 1.44, 0]} rotation={[0, 0, Math.PI / 2.3]} material={brass}>
-          <cylinderGeometry args={[0.036, 0.036, 0.03, 18]} />
+          <cylinderGeometry args={[0.036, 0.036, 0.03, seg]} />
         </mesh>
         {/* hand wheel — spins while a gas valve is open */}
         <group ref={wheel} position={[0, 1.47, 0]} rotation={[0.4, 0, 0]}>
           <mesh material={steelDark}>
-            <torusGeometry args={[0.045, 0.008, 8, 20]} />
+            <torusGeometry args={[0.045, 0.008, 8, seg]} />
           </mesh>
           {/* spokes so the rotation reads */}
           {[0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2].map((a) => (
@@ -290,14 +493,14 @@ export function GasStation({ incandescent = false }: { incandescent?: boolean })
         </group>
         {/* painted label band */}
         <mesh position={[0, 0.78, 0]}>
-          <cylinderGeometry args={[0.1165, 0.1165, 0.3, 20, 1, true]} />
+          <cylinderGeometry args={[0.1165, 0.1165, 0.3, seg, 1, true]} />
         </mesh>
         <mesh position={[0, 0.78, 0.001]}>
-          <cylinderGeometry args={[0.117, 0.117, 0.3, 20, 1, true]} />
+          <cylinderGeometry args={[0.117, 0.117, 0.3, seg, 1, true]} />
         </mesh>
         <mesh position={[0, 0.78, 0.002]} rotation={[0, 0.35, 0]}>
           <meshBasicMaterial map={label} attach="material" toneMapped />
-          <cylinderGeometry args={[0.117, 0.117, 0.3, 20, 1, true]} />
+          <cylinderGeometry args={[0.117, 0.117, 0.3, seg, 1, true]} />
         </mesh>
       </group>
 
@@ -310,7 +513,7 @@ export function GasStation({ incandescent = false }: { incandescent?: boolean })
         <mesh position={[0, 0.395, 0]} material={wood}>
           <boxGeometry args={[0.2, 0.03, 0.07]} />
         </mesh>
-        {/* U-tube manometer (two glass legs + scale card + mercury) */}
+        {/* U-tube manometer (two glass legs + scale card + mercury + meniscus caps) */}
         <mesh position={[-0.03, 0.28, 0.035]} material={glass}>
           <cylinderGeometry args={[0.007, 0.007, 0.24, 10]} />
         </mesh>
@@ -320,12 +523,17 @@ export function GasStation({ incandescent = false }: { incandescent?: boolean })
         <mesh position={[0, 0.245, 0.032]} material={glass}>
           <torusGeometry args={[0.03, 0.007, 8, 14, Math.PI]} />
         </mesh>
-        {/* mercury columns — the left rises with the fill, the right sinks */}
         <mesh ref={colL} position={[-0.03, 0.2, 0.035]} material={mercury}>
           <cylinderGeometry args={[0.0045, 0.0045, 1, 8]} />
         </mesh>
+        <mesh ref={menL} position={[-0.03, 0.235, 0.035]} material={mercury}>
+          <sphereGeometry args={[0.0046, 8, 6]} />
+        </mesh>
         <mesh ref={colR} position={[0.03, 0.2, 0.035]} material={mercury}>
           <cylinderGeometry args={[0.0045, 0.0045, 1, 8]} />
+        </mesh>
+        <mesh ref={menR} position={[0.03, 0.235, 0.035]} material={mercury}>
+          <sphereGeometry args={[0.0046, 8, 6]} />
         </mesh>
         <mesh position={[0, 0.3, 0.028]}>
           <planeGeometry args={[0.11, 0.16]} />
@@ -336,12 +544,29 @@ export function GasStation({ incandescent = false }: { incandescent?: boolean })
           <planeGeometry args={[0.11, 0.16]} />
         </mesh>
         {/* fill valve block the rubber line lands on */}
-        <mesh position={[0.16, 0.03, 0.06]} material={brass}>
-          <boxGeometry args={[0.1, 0.05, 0.07]} />
-        </mesh>
-        <mesh position={[0.16, 0.062, 0.06]} rotation={[0.4, 0, 0]} material={steelDark}>
-          <torusGeometry args={[0.028, 0.006, 8, 16]} />
-        </mesh>
+        <group
+          position={[0.16, 0.03, 0.06]}
+          onPointerDown={(e) => {
+            e.stopPropagation()
+            bleedBoost.current = 1
+            colSpring.current.velocity += 1.4
+          }}
+          onPointerOver={(e) => {
+            e.stopPropagation()
+            setSceneCursor(e, 'pointer')
+          }}
+          onPointerOut={(e) => setSceneCursor(e, 'grab')}
+        >
+          <mesh material={brass}>
+            <boxGeometry args={[0.1, 0.05, 0.07]} />
+          </mesh>
+          <mesh position={[0, 0.032, 0]} rotation={[0.4, 0, 0]} material={steelDark}>
+            <torusGeometry args={[0.028, 0.006, 8, 16]} />
+          </mesh>
+          {jetGeo && jetCount > 0 && (
+            <instancedMesh ref={jetRef} args={[jetGeo, jetMat, jetCount]} frustumCulled={false} />
+          )}
+        </group>
       </group>
 
       {/* rubber gas line: cylinder regulator → bench fill valve */}
@@ -442,6 +667,8 @@ function DisplayBulb({
 /** The life-test rack — three burning lamps whose middle bulb doubles
  *  as the game's live test lamp while the Langmuir burn card is open. */
 export function LifeTestRack() {
+  const quality = useQualityRank()
+  const dustCount = quality === 0 ? 0 : quality === 1 ? 5 : 12
   const wood = useWood('#5a4630', 0.78)
   const brass = useMetal('#b08d57', 0.65, 0.35)
   const glass = useJarGlass('#e8f0ea')
@@ -462,8 +689,6 @@ export function LifeTestRack() {
       }),
     [glowTex],
   )
-  /** Rack-lamp glass tint — reads blackening for BOTH the idle story
-   *  (a lightly aged rack) and the game's live test lamp. */
   const sootMat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
@@ -474,13 +699,38 @@ export function LifeTestRack() {
       }),
     [],
   )
+  const dustGeo = useMemo(() => (quality >= 1 ? getMoteGeometry(quality) : null), [quality])
+  const dustMat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: '#ffe6ae',
+        transparent: true,
+        opacity: 0.48,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    [],
+  )
+  const dustRef = useRef<THREE.InstancedMesh>(null!)
+  const dustBodies = useMemo<GasBody[]>(
+    () =>
+      Array.from({ length: 12 }, (_, i) => ({
+        x: ((i % 3) - 1) * 0.28 + Math.cos(i) * 0.03,
+        y: 0.45 + (i / 12) * 0.45,
+        z: Math.sin(i * 1.7) * 0.05,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+      })),
+    [],
+  )
   const light = useRef<THREE.PointLight>(null!)
 
   useFrame(({ clock }, rawDt) => {
+    const dt = Math.min(rawDt, 0.05)
     const t = clock.elapsedTime
     const game = liveGasGame.active
-    // idle: the rack burns gently at its own operating point (this is a
-    // lamp bank, after all); game: follow the visitor's run.
     const flicker = motionPref.reduced
       ? 1
       : 1 + Math.sin(t * 11.7) * 0.06 + Math.sin(t * 5.1) * 0.04
@@ -495,10 +745,42 @@ export function LifeTestRack() {
       light.current.color.setRGB(r, g, ch)
       light.current.visible = light.current.intensity > 0.01
     }
+    if (dustRef.current && dustCount > 0) {
+      const heat = Math.max(0.08, b)
+      dustMat.opacity = Math.min(0.6, heat * 0.55)
+      for (let i = 0; i < dustCount; i++) {
+        const db = dustBodies[i]
+        if (!motionPref.reduced) {
+          stepConvectionBody(db, dt, t, i * 0.14, {
+            heat,
+            minY: 0.44,
+            maxY: 0.96,
+            maxRadius: 0.42,
+            buoyancy: 0.35,
+            drag: 2.8,
+            swirl: 0.22,
+          })
+          if (db.y >= 0.95) {
+            db.y = 0.45
+            db.x = ((i % 3) - 1) * 0.3 + Math.cos(t + i) * 0.04
+            db.z = Math.sin(t + i) * 0.04
+          }
+        }
+        stationDummy.position.set(db.x, db.y, db.z)
+        stationDummy.rotation.set(t * 1.5 + i, i, 0)
+        stationDummy.scale.setScalar((0.0022 + (i % 3) * 0.0005) * (0.4 + heat * 0.6))
+        stationDummy.updateMatrix()
+        dustRef.current.setMatrixAt(i, stationDummy.matrix)
+      }
+      dustRef.current.instanceMatrix.needsUpdate = true
+    }
   })
 
   return (
     <group position={[0.15, 0.795, -0.5]} rotation={[0, -0.3, 0]}>
+      {dustGeo && dustCount > 0 && (
+        <instancedMesh ref={dustRef} args={[dustGeo, dustMat, dustCount]} frustumCulled={false} />
+      )}
       {/* frame: two posts + top board + shelf */}
       {[-0.42, 0.42].map((x) => (
         <mesh key={x} position={[x, 0.33, 0]} material={wood} castShadow>
@@ -565,6 +847,7 @@ export function CompareBench({ incandescent = false }: { incandescent?: boolean 
 
 export function MeasureDesk({ incandescent = false }: { incandescent?: boolean }) {
   const wood = useWood('#7a5c3c', 0.8)
+  const drawerWood = useWood('#6a4e32', 0.75)
   const paper = useMemo(
     () => new THREE.MeshStandardMaterial({ color: '#f4eeda', roughness: 0.9 }),
     [],
@@ -582,6 +865,22 @@ export function MeasureDesk({ incandescent = false }: { incandescent?: boolean }
     () => new THREE.MeshBasicMaterial({ map: label, toneMapped: true }),
     [label],
   )
+  const beamRef = useRef<THREE.Mesh>(null!)
+  const panLRef = useRef<THREE.Mesh>(null!)
+  const panRRef = useRef<THREE.Mesh>(null!)
+  const spring = useRef({ value: 0.02, velocity: 0 })
+  const dir = useRef(1)
+
+  useFrame((_, rawDt) => {
+    const dt = Math.min(rawDt, 0.05)
+    const tilt = motionPref.reduced ? 0 : stepDampedSpring(spring.current, 0, 34, 2.2, dt)
+    if (beamRef.current) beamRef.current.rotation.z = tilt
+    const dx = 0.12 * Math.cos(tilt)
+    const dy = 0.12 * Math.sin(tilt)
+    if (panLRef.current) panLRef.current.position.set(-dx, 0.11 - dy, 0)
+    if (panRRef.current) panRRef.current.position.set(dx, 0.11 + dy, 0)
+  })
+
   return (
     <group position={[-1.0, 0, -2.5]}>
       {/* desk */}
@@ -594,7 +893,7 @@ export function MeasureDesk({ incandescent = false }: { incandescent?: boolean }
         </mesh>
       ))}
       {/* drawer rail */}
-      <mesh position={[0, 0.66, 0.36]} material={useWood('#6a4e32', 0.75)}>
+      <mesh position={[0, 0.66, 0.36]} material={drawerWood}>
         <boxGeometry args={[1.36, 0.12, 0.03]} />
       </mesh>
       {/* open notebook with plotted pages */}
@@ -614,19 +913,35 @@ export function MeasureDesk({ incandescent = false }: { incandescent?: boolean }
       <mesh position={[0.36, 0.8, 0.1]} rotation={[0, 0.5, 1.3]} material={wood}>
         <cylinderGeometry args={[0.004, 0.005, 0.16, 6]} />
       </mesh>
-      {/* small brass assay balance */}
-      <group position={[0.42, 0.79, -0.16]} rotation={[0, -0.4, 0]}>
+      {/* small brass assay balance (clickable damped beam) */}
+      <group
+        position={[0.42, 0.79, -0.16]}
+        rotation={[0, -0.4, 0]}
+        onPointerDown={(e) => {
+          e.stopPropagation()
+          dir.current *= -1
+          spring.current.velocity += 1.6 * dir.current
+        }}
+        onPointerOver={(e) => {
+          e.stopPropagation()
+          setSceneCursor(e, 'pointer')
+        }}
+        onPointerOut={(e) => setSceneCursor(e, 'grab')}
+      >
         <mesh position={[0, 0.05, 0]} material={brass}>
           <cylinderGeometry args={[0.012, 0.02, 0.1, 10]} />
         </mesh>
-        <mesh position={[0, 0.14, 0]} rotation={[0, 0, Math.PI / 2]} material={brass}>
-          <cylinderGeometry args={[0.004, 0.004, 0.26, 8]} />
-        </mesh>
-        {[-0.12, 0.12].map((x) => (
-          <mesh key={x} position={[x, 0.11, 0]} material={brass}>
-            <cylinderGeometry args={[0.03, 0.024, 0.012, 12]} />
+        <group ref={beamRef} position={[0, 0.14, 0]}>
+          <mesh rotation={[0, 0, Math.PI / 2]} material={brass}>
+            <cylinderGeometry args={[0.004, 0.004, 0.26, 8]} />
           </mesh>
-        ))}
+        </group>
+        <mesh ref={panLRef} position={[-0.12, 0.11, 0]} material={brass}>
+          <cylinderGeometry args={[0.03, 0.024, 0.012, 12]} />
+        </mesh>
+        <mesh ref={panRRef} position={[0.12, 0.11, 0]} material={brass}>
+          <cylinderGeometry args={[0.03, 0.024, 0.012, 12]} />
+        </mesh>
       </group>
       {/* drawer label */}
       <mesh position={[0, 0.66, 0.38]} material={cardMat}>

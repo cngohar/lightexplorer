@@ -15,6 +15,13 @@ import { useExplorer, liveSim } from '@/lib/explorer-store'
 import { useQualityAtLeast, useQualityRank } from '@/lib/explorer-quality'
 import { glowColorAt } from '@/lib/explorer-physics'
 import { motionPref } from '@/lib/motion-preference'
+import {
+  getDiatomicGeometry,
+  getMoteGeometry,
+  liveAirStir,
+  stepConvectionBody,
+  type GasBody,
+} from '@/lib/particle-physics'
 import { makeRadialGlowTexture, makeSoftDiscTexture } from '@/lib/scene-textures'
 
 const { damp } = MathUtils
@@ -34,39 +41,65 @@ export function LmGasMotes() {
   const quality = useQualityRank()
   const count = quality === 0 ? 10 : quality === 1 ? 24 : 44
   const ref = useRef<THREE.Points>(null!)
+  const instRef = useRef<THREE.InstancedMesh>(null!)
   const mat = useMemo(
     () =>
       new THREE.PointsMaterial({
         color: '#b8c4c0',
-        size: quality === 0 ? 0.009 : quality === 1 ? 0.0075 : 0.0065,
+        size: 0.009,
         map: makeSoftDiscTexture(),
         transparent: true,
         opacity: 0,
         depthWrite: false,
         vertexColors: true,
       }),
+    [],
+  )
+  const instMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#c8d6d2',
+        roughness: 0.35,
+        metalness: 0.18,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+      }),
+    [],
+  )
+  const particleGeo = useMemo(
+    () => (quality === 2 ? getDiatomicGeometry(2) : getMoteGeometry(1)),
     [quality],
   )
+  const dummy = useMemo(() => new THREE.Object3D(), [])
+  const tint = useMemo(() => new THREE.Color(), [])
+  const coolTint = useMemo(() => new THREE.Color('#a6bac2'), [])
+  const hotTint = useMemo(() => new THREE.Color('#ffdfb0'), [])
   const mid = useQualityAtLeast(1)
 
-  const { geo, seeds } = useMemo(() => {
+  const { geo, seeds, bodies } = useMemo(() => {
     const n = count
     const arr = new Float32Array(n * 3)
     const colors = new Float32Array(n * 3).fill(1)
     const s = new Float32Array(n * 2)
+    const list: GasBody[] = []
     for (let i = 0; i < n; i++) {
       const a = fraction((i + 1) * 0.618034) * Math.PI * 2
       const rr = Math.sqrt(fraction((i + 1) * 0.754878)) * 0.1
-      arr[i * 3] = Math.cos(a) * rr
-      arr[i * 3 + 1] = 0.14 + fraction((i + 1) * 0.438579) * 0.38
-      arr[i * 3 + 2] = Math.sin(a) * rr * 0.92
+      const x = Math.cos(a) * rr
+      const y = 0.14 + fraction((i + 1) * 0.438579) * 0.38
+      const z = Math.sin(a) * rr * 0.92
+      arr[i * 3] = x
+      arr[i * 3 + 1] = y
+      arr[i * 3 + 2] = z
       s[i * 2] = 0.4 + fraction((i + 1) * 0.569840) * 0.8 // speed
       s[i * 2 + 1] = fraction((i + 1) * 0.842817) * Math.PI * 2 // phase
+      list.push({ x, y, z, vx: 0, vy: 0, vz: 0 })
     }
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(arr, 3).setUsage(THREE.DynamicDrawUsage))
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3).setUsage(THREE.DynamicDrawUsage))
-    return { geo: g, seeds: s }
+    return { geo: g, seeds: s, bodies: list }
   }, [count])
 
   const level = useRef(0)
@@ -77,71 +110,125 @@ export function LmGasMotes() {
     return posArr
   }, [geo, posArr])
   const wasFlowing = useRef(false)
-  useEffect(() => () => { geo.dispose(); mat.dispose() }, [geo, mat])
+  useEffect(() => () => { geo.dispose(); mat.dispose(); instMat.dispose() }, [geo, mat, instMat])
 
   useFrame(({ clock }, rawDt) => {
-    const dt = Math.min(rawDt, 0.1)
+    const dt = Math.min(rawDt, 0.06)
     const st = useExplorer.getState()
     const t = clock.elapsedTime
     const target = st.buildActive ? (st.buildStep >= 6 ? 1 : 0) : st.gasFill
     level.current = damp(level.current, target, 0.9, dt)
-    mat.opacity = 0.5 * level.current
-    if (ref.current) {
-      ref.current.visible = mat.opacity > 0.01
-      if (!ref.current.visible) return // invisible: skip the swarm math entirely
-      // convection: hot gas rises through the coil wake, cools on the
-      // glass and sinks — a slow toroidal loop, faster when hotter.
-      const heat = st.broken ? lmFilamentDeath.ember : liveSim.heat
-      const conv = st.broken ? 0 : heat
-      const pos = geo.getAttribute('position') as THREE.BufferAttribute
-      const color = geo.getAttribute('color') as THREE.BufferAttribute
-      const filling = st.gasValve === 'filling' || (st.buildActive && target > level.current)
-      const flowing = filling || st.gasValve === 'evacuating'
-      if (flowing && quality > 0) {
-        ref.current.rotation.y = 0
+    const op = 0.5 * level.current
+    mat.opacity = op
+    instMat.opacity = op * 1.15
+
+    if (quality === 0) {
+      if (instRef.current) instRef.current.visible = false
+      if (ref.current) {
+        ref.current.visible = op > 0.01
+        if (ref.current.visible) {
+          const heat = st.broken ? lmFilamentDeath.ember : liveSim.heat
+          const conv = st.broken ? 0 : heat
+          ref.current.rotation.y = !motionPref.reduced && conv > 0.15 ? t * 0.08 : 0
+        }
+      }
+      return
+    }
+
+    if (ref.current) ref.current.visible = false
+    if (!instRef.current) return
+    instRef.current.visible = op > 0.01
+    if (!instRef.current.visible) return // invisible: skip the swarm math entirely
+
+    const heat = st.broken ? lmFilamentDeath.ember : liveSim.heat
+    const conv = st.broken ? 0 : heat
+    const filling = st.gasValve === 'filling' || (st.buildActive && target > level.current)
+    const flowing = filling || st.gasValve === 'evacuating'
+    const sinceStir = performance.now() * 0.001 - liveAirStir.at
+    const stir = sinceStir >= 0 && sinceStir < 1.3 ? (1 - sinceStir / 1.3) * liveAirStir.strength : 0
+    const moteScale = quality === 2 ? 0.0034 : 0.0041
+
+    if (flowing) {
+      wasFlowing.current = true
+      for (let i = 0; i < count; i++) {
+        const order = (seeds[i * 2 + 1] / (Math.PI * 2)) * 0.72
+        const front = motionPref.reduced ? 1 : MathUtils.smoothstep(level.current, order, order + 0.28)
+        const b = bodies[i]
+        b.x = basePos[i * 3] * front
+        b.y = MathUtils.lerp(LM_TIP_Y, basePos[i * 3 + 1], front)
+        b.z = basePos[i * 3 + 2] * front
+        dummy.position.set(b.x, b.y, b.z)
+        dummy.rotation.set(t * 1.4 + i, t * 1.1, i)
+        dummy.scale.setScalar(moteScale * Math.max(0.2, front))
+        dummy.updateMatrix()
+        instRef.current.setMatrixAt(i, dummy.matrix)
+        tint.copy(coolTint).multiplyScalar(0.5 + 0.5 * front)
+        instRef.current.setColorAt(i, tint)
+      }
+    } else {
+      if (wasFlowing.current) {
         for (let i = 0; i < count; i++) {
-          const order = (seeds[i * 2 + 1] / (Math.PI * 2)) * 0.72
-          const front = motionPref.reduced ? 1 : MathUtils.smoothstep(level.current, order, order + 0.28)
-          const x = basePos[i * 3]
-          const y = basePos[i * 3 + 1]
-          const z = basePos[i * 3 + 2]
-          pos.setXYZ(i, x * front, MathUtils.lerp(LM_TIP_Y, y, front), z * front)
-          color.setXYZ(i, front, front, front)
+          bodies[i].x = basePos[i * 3]
+          bodies[i].y = basePos[i * 3 + 1]
+          bodies[i].z = basePos[i * 3 + 2]
+          bodies[i].vx = bodies[i].vy = bodies[i].vz = 0
         }
-        pos.needsUpdate = color.needsUpdate = true
-        wasFlowing.current = true
-      } else {
-        if (wasFlowing.current) {
-          for (let i = 0; i < count; i++) {
-            pos.setXYZ(i, basePos[i * 3], basePos[i * 3 + 1], basePos[i * 3 + 2])
-            color.setXYZ(i, 1, 1, 1)
-          }
-          pos.needsUpdate = color.needsUpdate = true
-          wasFlowing.current = false
-        }
-        if (!motionPref.reduced && conv > 0.15 && mid) {
-          ref.current.rotation.y = 0
-          const speed = 0.05 + conv * 0.16
-          for (let i = 0; i < count; i++) {
-            const sp = seeds[i * 2]
-            const ph = seeds[i * 2 + 1]
+        wasFlowing.current = false
+      }
+
+      for (let i = 0; i < count; i++) {
+        const b = bodies[i]
+        const sp = seeds[i * 2]
+        const ph = seeds[i * 2 + 1]
+        if (!motionPref.reduced && mid && (conv > 0.08 || stir > 0.01)) {
+          if (quality === 2) {
+            // High: true Rayleigh-Bénard convection physics + interactive stir
+            stepConvectionBody(b, dt, t, i / count, {
+              heat: 0.1 + conv * 1.05,
+              minY: 0.14,
+              maxY: 0.54,
+              maxRadius: 0.115,
+              buoyancy: 0.52,
+              drag: 2.8,
+              swirl: 0.36,
+              pointerX: liveAirStir.x,
+              pointerY: liveAirStir.y,
+              pointerZ: liveAirStir.z,
+              pointerStrength: stir * 3.2,
+            })
+          } else if (conv > 0.15) {
+            const speed = 0.05 + conv * 0.16
             const cyc = (t * sp * speed + ph) % (Math.PI * 2)
             const y = basePos[i * 3 + 1]
             const yy = 0.14 + (((y - 0.14 + t * sp * speed * 0.35) % 0.38) + 0.38) % 0.38
             const lift = Math.sin(cyc)
             const radial = 0.03 + (1 - Math.abs(lift)) * 0.075
             const a = ph + t * sp * 0.35
-            pos.setXYZ(i, Math.cos(a) * radial, yy + lift * 0.02, Math.sin(a) * radial * 0.92)
+            b.x = Math.cos(a) * radial
+            b.y = yy + lift * 0.02
+            b.z = Math.sin(a) * radial * 0.92
           }
-          pos.needsUpdate = true
-        } else {
-          ref.current.rotation.y = !motionPref.reduced && conv > 0.15 ? t * 0.08 : 0
         }
+        const coreProximity = Math.max(0, 1 - Math.hypot(b.x, b.z) / 0.11)
+        dummy.position.set(b.x, b.y, b.z)
+        dummy.rotation.set(t * sp * (0.8 + conv * 2) + i, t * 1.2 + ph, ph)
+        dummy.scale.setScalar(moteScale)
+        dummy.updateMatrix()
+        instRef.current.setMatrixAt(i, dummy.matrix)
+        tint.copy(coolTint).lerp(hotTint, conv * coreProximity * 0.85)
+        instRef.current.setColorAt(i, tint)
       }
     }
+    instRef.current.instanceMatrix.needsUpdate = true
+    if (instRef.current.instanceColor) instRef.current.instanceColor.needsUpdate = true
   })
 
-  return <points ref={ref} geometry={geo} material={mat} />
+  return (
+    <>
+      <points ref={ref} geometry={geo} material={mat} />
+      <instancedMesh ref={instRef} args={[particleGeo, instMat, count]} visible={false} raycast={() => null} />
+    </>
+  )
 }
 
 /** Additive bloom at the coil — temperature-driven, tiered by quality. */
