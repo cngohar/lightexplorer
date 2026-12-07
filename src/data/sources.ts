@@ -817,6 +817,13 @@ export const SOURCES: Source[] = [
     url: 'https://propertynl.com/Nieuws/Voormalig-fabriekscomplex-Philips-Lighting-in-Terneuzen-te-koop/f4ee19ee-3f58-42aa-8e9a-3094910cac65',
     notes: 'Later property description noting a roughly seven-hectare multi-building complex with offices, factory halls, yards, and storage.',
   },
+  {
+    id: 'pdok-bag-terneuzen',
+    organization: 'Kadaster / PDOK BAG',
+    title: 'Dutch Registry of Buildings and Addresses · Mr. F.J. Haarmanweg 25 & Gerard Philipsweg',
+    url: 'https://bagviewer.kadaster.nl/',
+    notes: 'Cadastral footprints and build years for the connected 1965 twin-courtyard (binnentuin) complex (0715100000011217), 1964 Haarmanweg gatehouse (0715100000016146), and 1976 office block (0715100000016370); used as a modern blockout reference excluding post-2008 infill.',
+  },
 ]
 
 export const SOURCE_MAP: Record<string, Source> = Object.fromEntries(

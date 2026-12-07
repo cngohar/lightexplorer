@@ -4,16 +4,16 @@ import type { CflFocus, CflRoom } from './cfl-layout'
 export const CFL_EVIDENCE: Record<CflRoom, CflClaim[]> = {
   yard: [
     {
-      title: 'Terneuzen factory context',
-      text: 'The Philips plant on Haarmanweg in Terneuzen opened in 1964, added a third hall in 1971, opened an energy-saving-lamp warehouse in 1985, and has a 1989 archive record of workers producing SL lamps.',
+      title: 'Haarmanweg twin-courtyard campus',
+      text: 'The Philips plant at Mr. F.J. Haarmanweg 25 opened in 1964, added a third hall in 1971, and opened an energy-saving-lamp warehouse in 1985. Dutch BAG/Kadaster records show connected 1964–1976 production wings wrapping inner courtyards (binnentuinen) west of Haarmanweg, with a gatehouse at the east drive.',
       flag: 'historical',
-      sourceRefs: ['zeeland-philips-terneuzen', 'propertynl-terneuzen'],
+      sourceRefs: ['zeeland-philips-terneuzen', 'propertynl-terneuzen', 'pdok-bag-terneuzen'],
     },
     {
-      title: 'Material cart and arrival layout',
-      text: 'A digitized 1978 Terneuzen equipment drawing documents a personnel/material/powder cart, not a floor plan. The yard layout and cart placement are reconstructed for navigation.',
+      title: 'Cadastral blockout and 1978 material cart',
+      text: 'Building placement follows Kadaster BAG footprints (omitting post-2008 infill) at playable campus scale. A 1978 Terneuzen drawing documents a material/powder cart rather than a floor plan; exact interior room divisions and 1985 warehouse bay siting remain interpretive reconstructions.',
       flag: 'interpretation',
-      sourceRefs: ['sob-terneuzen-cart-1978'],
+      sourceRefs: ['sob-terneuzen-cart-1978', 'pdok-bag-terneuzen'],
     },
   ],
   hall: [

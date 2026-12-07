@@ -402,11 +402,11 @@ export default function CflFloor({
     } else {
       const outdoors = currentRoom.current === 'yard'
       desired.set(
-        position.x + (outdoors ? 2.6 : 1.4),
-        outdoors ? 11.0 + portrait * 2.2 : 6.0,
-        position.z + (outdoors ? 7.4 : 5.2) + portrait * 3.8,
+        position.x + (outdoors ? 2.4 : 1.4),
+        outdoors ? 12.6 + portrait * 2.2 : 6.0,
+        position.z + (outdoors ? 8.2 : 5.2) + portrait * 3.8,
       )
-      target.set(position.x + (outdoors ? 0.8 : 0), outdoors ? 0.65 : 0.85, position.z - (outdoors ? 4.2 : 1.2))
+      target.set(position.x + (outdoors ? 0.5 : 0), outdoors ? 0.7 : 0.85, position.z - (outdoors ? 4.4 : 1.2))
     }
 
     const blend = !cameraReady.current || reducedMotion || reset.current ? 1 : 1 - Math.exp(-dt * (inspection ? 13 : 6.8))

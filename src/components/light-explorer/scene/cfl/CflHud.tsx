@@ -19,7 +19,9 @@ import { STATUS_BUTTON } from '../campus/CampusJobHud'
 import type { CampusPoint } from '../campus/campus-position'
 import { cflEvidenceLabel, CFL_EVIDENCE, CFL_TOUR } from './cfl-evidence'
 import {
+  ANNEX_IDS,
   BUILDING_IDS,
+  CFL_ANNEXES,
   CFL_BUILDINGS,
   CFL_FOCUSES,
   FOCUS_IDS,
@@ -105,12 +107,33 @@ export function CflMap({
     <>
       <svg
         role="img"
-        aria-label="Schematic reconstruction of the Terneuzen SL Hall (north), Test & Fit Bay (west), 1985 Warehouse (east), and arrival yard (south)."
-        viewBox="-20 -13 40 27"
+        aria-label="Site plan of Philips Terneuzen along Mr. F.J. Haarmanweg (east) and Gerard Philipsweg (west): 1964 SL Production Hall (north), 1971 Hall 3 Test & Fit Bay (west spine), 1976 Office Wing (northeast), central Binnentuin courtyard, and 1985 Warehouse (southeast)."
+        viewBox="-22 -15 45 30"
         className="max-h-[38dvh] w-full rounded-lg border border-[#d5c4a7] bg-[#e2e7e9]"
       >
-        <rect x="-19" y="-12" width="38" height="25" rx="1" fill="#d2d9dc" />
-        <path d="M -9.5 3.5 H 9.5 M 0 -2.5 V 9" stroke="#f5efe1" strokeWidth="1.5" />
+        <rect x="-21" y="-14" width="43" height="28" rx="1" fill="#d2d9dc" />
+        {/* Gerard Philipsweg (west) + Mr. F.J. Haarmanweg (east) + central Binnentuin */}
+        <rect x="-20.4" y="-13.8" width="2.4" height="27.6" fill="#6b747a" />
+        <rect x="17.8" y="-13.8" width="3.4" height="27.6" fill="#5e676d" />
+        <rect x="17.1" y="-13.8" width=".7" height="27.6" fill="#9c6358" />
+        <rect x="-7.6" y="-3.5" width="10.8" height="11.4" rx=".5" fill="#97ad8b" />
+        <path d="M -5.5 -4.7 V 9.6 M -8.5 2.8 H 8 M -2 9.6 H 16" stroke="#f5efe1" strokeWidth="1.35" fill="none" />
+        {ANNEX_IDS.map((id) => {
+          const { x, z, width, depth } = CFL_ANNEXES[id]
+          return (
+            <rect
+              key={id}
+              x={x - width / 2}
+              y={z - depth / 2}
+              width={width}
+              height={depth}
+              rx=".3"
+              fill="#b89f8d"
+              stroke="#67584c"
+              strokeWidth=".22"
+            />
+          )
+        })}
         {BUILDING_IDS.map((id) => {
           const { x, z, width, depth, turn } = CFL_BUILDINGS[id]
           return (
@@ -128,16 +151,20 @@ export function CflMap({
             />
           )
         })}
-        <g fontFamily="system-ui, sans-serif" fontSize="1.35" fontWeight="650" textAnchor="middle" fill="#32393e">
-          <text x="0" y="-11">SL Production Hall (Reconstruction)</text>
-          <text x="-13.5" y="10.2">Test &amp; Fit Bay</text>
-          <text x="13.5" y="10.2">1985 Warehouse</text>
-          <text x="0" y="11.2" fontSize="1.15">Haarmanweg Yard</text>
+        <g fontFamily="system-ui, sans-serif" fontSize="1.15" fontWeight="650" textAnchor="middle" fill="#2d3439">
+          <text x="-5.5" y="-12.9">1964 SL Production Hall</text>
+          <text x="9" y="-12.4" fontSize="1">1976 Office</text>
+          <text x="-12.5" y="10.1">1971 Hall 3 (Test &amp; Fit)</text>
+          <text x="10" y="-0.6">1985 Warehouse</text>
+          <text x="-2" y="1" fontSize="1.05" fill="#293d25">Binnentuin</text>
+          <text x="19.5" y="4" fontSize=".95" fill="#f2efe8" transform="rotate(-90 19.5 4)">Haarmanweg</text>
+          <text x="-19.2" y="3" fontSize=".85" fill="#f2efe8" transform="rotate(-90 -19.2 3)">Gerard Philipsweg</text>
+          <text x="15.6" y="12.6" fontSize=".9">Gatehouse</text>
         </g>
         <circle cx={position.x} cy={position.z} r=".72" fill="#145d6c" stroke="#fff8e6" strokeWidth=".26" />
       </svg>
       <p className="text-xs text-[#68563f]">
-        Blue dot marks your location. Stations are arranged for gameplay navigation rather than a recovered 1980s floor plan.
+        Blue dot marks your location. Campus orientation and wings follow Haarmanweg 25 Kadaster footprints; interior room partitions remain a reconstruction.
       </p>
       <nav aria-label="Factory areas" className="flex flex-wrap gap-1.5">
         <button type="button" className={MAP_BUTTON} onClick={visitYard}>

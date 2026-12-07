@@ -165,7 +165,7 @@ export default function CflCampus({
     const task = job.available.find((action) => SLOTS[action.slot].station === bench)
     if (task) job.queue(task)
     else if (bench !== 'stores') visit(bench)
-    else walkTo({ x: CFL_BENCHES.stores.x + 1.38, z: CFL_BENCHES.stores.z })
+    else walkTo({ x: CFL_BENCHES.stores.x + CFL_BENCHES.stores.side * 1.38, z: CFL_BENCHES.stores.z })
   }
 
   const area = room === 'hall' ? 'shop' : room === 'testbay' ? 'lab' : 'yard'
