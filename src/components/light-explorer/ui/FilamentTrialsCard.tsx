@@ -32,6 +32,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { FlaskConical, RotateCcw, Trophy, Wind, Zap } from 'lucide-react'
 import { liveTrials, useExplorer } from '@/lib/explorer-store'
 import { unlockAchievement } from '@/lib/achievements'
+import { recordLabMilestone } from '@/lib/lab-milestones'
 import { leAudio } from '@/lib/explorer-audio'
 import { NOVEMBER_NO40_OHMS, TRIAL_CANDIDATES, TRIAL_CATEGORIES, type TrialCandidate, type TrialCategory } from '@/data/trial-candidates'
 import { menloMaterialLock } from '@/lib/menlo-progress'
@@ -377,6 +378,7 @@ export default function FilamentTrialsCard({ onCandidate, onClose, sootSample, c
       })
       setRecord(res.record)
       if (res.isBest) unlockAchievement('trials-record')
+      if (candidate.id === 'carbon-bamboo' || candidate.id === 'bamboo-splint') recordLabMilestone('bamboo-1880')
       setResult({
         hours: gs.hours,
         burnedOut: gs.burnedOut,

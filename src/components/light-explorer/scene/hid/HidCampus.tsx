@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { BookOpen, Footprints } from 'lucide-react'
 import { unlockAchievement } from '@/lib/achievements'
+import { recordLabMilestone } from '@/lib/lab-milestones'
 import { hasOpenDialog } from '@/components/ui/dialog'
 import type { HidLamp, HidPart } from '@/data/hid-era'
 import { leAudio } from '@/lib/explorer-audio'
@@ -98,6 +99,7 @@ export default function HidCampus({ onRendererError, onOpenTextGuide }: { onRend
     const timeout = window.setTimeout(() => {
       setFiringStarted(null)
       setSintered(true)
+      recordLabMilestone('alumina-1958')
     }, HID_FIRING_MS)
     return () => window.clearTimeout(timeout)
   }, [firingStarted])

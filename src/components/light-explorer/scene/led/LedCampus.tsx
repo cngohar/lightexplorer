@@ -12,6 +12,8 @@ import type {
   LedWhiteMode,
 } from '@/data/led-era'
 import { unlockAchievement } from '@/lib/achievements'
+import { recordLabMilestone } from '@/lib/lab-milestones'
+import { consumePendingLedChapter } from '@/lib/tech-tree'
 import { leAudio } from '@/lib/explorer-audio'
 import { useExplorer } from '@/lib/explorer-store'
 import Hud from '../../ui/Hud'
@@ -107,7 +109,7 @@ export default function LedCampus({
   // Campaign state
   const [progress, setProgress] = useState<LedCampaignProgress>(() => readLedProgress())
   const [campaignOpen, setCampaignOpen] = useState(false)
-  const [activeChapterId, setActiveChapterId] = useState<number | null>(1)
+  const [activeChapterId, setActiveChapterId] = useState<number | null>(() => consumePendingLedChapter() ?? 1)
 
   const heading = useRef<HTMLHeadingElement>(null)
   const panel = useExplorer((s) => s.panel)
@@ -231,6 +233,11 @@ export default function LedCampus({
     if (tour >= 0) useExplorer.getState().endTour()
     walkTo(destination)
   }
+
+  useEffect(() => {
+    if (inspectedOrigins.includes('gan-1971-73')) recordLabMilestone('led-1969')
+    if (inspectedOrigins.includes('sic-1989')) recordLabMilestone('led-1989')
+  }, [inspectedOrigins])
 
   // Chapter completion predicates
   const chapterDone: Record<number, boolean> = useMemo(

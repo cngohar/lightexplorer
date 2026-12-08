@@ -5,6 +5,7 @@ import { useReducedMotion } from 'framer-motion'
 import { BookOpen, Footprints } from 'lucide-react'
 import { hasOpenDialog } from '@/components/ui/dialog'
 import { unlockAchievement } from '@/lib/achievements'
+import { recordLabMilestone } from '@/lib/lab-milestones'
 import type { CflDesignPathId, CflPart, CflVariantId } from '@/data/cfl-era'
 import { leAudio } from '@/lib/explorer-audio'
 import { useExplorer } from '@/lib/explorer-store'
@@ -125,6 +126,7 @@ export default function CflCampus({
 
   useEffect(() => {
     if (focus) heading.current?.focus({ preventScroll: true })
+    if (focus === 'paths') recordLabMilestone('cfl-paths-1976')
   }, [focus])
 
   useEffect(() => {

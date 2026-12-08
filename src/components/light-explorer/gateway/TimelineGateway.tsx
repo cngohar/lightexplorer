@@ -1,14 +1,40 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import type { Transition, Variants } from 'framer-motion'
-import { ArrowRight, ChevronLeft, ChevronRight, Lock, MousePointerClick, Sparkles } from 'lucide-react'
+import {
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  GitBranch,
+  Layers,
+  Lock,
+  MousePointerClick,
+  Sparkles,
+} from 'lucide-react'
 import { hasOpenDialog } from '@/components/ui/dialog'
 import { LIGHT_ERAS } from '@/data/eras'
 import { LIGHT_EXPLORER_SEO } from '@/data/seo'
+import { TECH_NODE_MAP, TECH_NODES, type TechNode, type TechNodeId } from '@/data/tech-tree'
 import type { EraStatus, LightEra } from '@/data/types'
+import { useUnlockedAchievements } from '@/lib/achievements'
+import { useLabMilestones } from '@/lib/lab-milestones'
+import {
+  countBuiltNodes,
+  countResearchedNodes,
+  isEraAccessible,
+  readTechTreePrefs,
+  resolveTechTreeStatuses,
+  saveTechTreePrefs,
+  setPendingLedChapter,
+  type GatewayViewMode,
+} from '@/lib/tech-tree'
+import { readLedProgress } from '@/components/light-explorer/scene/led/led-campaign'
 import { BulbSilhouette } from './BulbSilhouette'
+import { TechNodeDrawer } from './TechNodeDrawer'
+import { TechTreeBoard } from './TechTreeBoard'
 
 /**
  * TimelineGateway — era-carousel gateway.
@@ -119,6 +145,20 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
   onOpenTextGuide: () => void
 }) {
   const rm = useReducedMotion() ?? false
+  const unlocked = useUnlockedAchievements()
+  const labMilestones = useLabMilestones()
+  const [ledCompleted, setLedCompleted] = useState<number[]>([])
+  const [gatewayView, setGatewayView] = useState<GatewayViewMode>('tree')
+  const [freeRoam, setFreeRoam] = useState(false)
+  const [selectedNodeId, setSelectedNodeId] = useState<TechNodeId | null>(() => {
+    if (!initialEraId) return null
+    const eraVisual = LIGHT_ERAS.find((e) => e.id === initialEraId)?.visual
+    const match = eraVisual
+      ? TECH_NODES.find((n) => n.eraId === eraVisual && n.buildState === 'built-era') ??
+        TECH_NODES.find((n) => n.eraId === eraVisual)
+      : undefined
+    return match ? match.id : null
+  })
   const [index, setIndex] = useState(() => Math.max(0, LIGHT_ERAS.findIndex((era) => era.id === initialEraId)))
   const [dir, setDir] = useState(1)
   const [launching, setLaunching] = useState(false)
@@ -126,8 +166,43 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
   const launchTimer = useRef<number | null>(null)
   const dragMoved = useRef(false)
 
+  useEffect(() => {
+    const prefs = readTechTreePrefs()
+    setGatewayView(prefs.gatewayView)
+    setFreeRoam(prefs.freeRoam)
+    setLedCompleted(readLedProgress().completed)
+    if (window.innerWidth < 768 && !initialEraId) {
+      setSelectedNodeId(null)
+    }
+  }, [initialEraId])
+
+  const statuses = useMemo(
+    () => resolveTechTreeStatuses(unlocked, ledCompleted, freeRoam, labMilestones),
+    [freeRoam, labMilestones, ledCompleted, unlocked],
+  )
+  const builtTotal = useMemo(() => countBuiltNodes(), [])
+  const researchedCount = useMemo(() => countResearchedNodes(statuses), [statuses])
+  const selectedNode = selectedNodeId ? TECH_NODE_MAP[selectedNodeId] : null
+
+  const updateViewMode = useCallback(
+    (nextView: GatewayViewMode) => {
+      setGatewayView(nextView)
+      saveTechTreePrefs({ freeRoam, gatewayView: nextView })
+    },
+    [freeRoam],
+  )
+
+  const toggleFreeRoam = useCallback(() => {
+    setFreeRoam((prev) => {
+      const next = !prev
+      saveTechTreePrefs({ freeRoam: next, gatewayView })
+      return next
+    })
+  }, [gatewayView])
+
   const era = LIGHT_ERAS[index]
-  const eraAvailable = era.status === 'available'
+  const eraBuilt = era.status === 'available'
+  const eraAvailable = eraBuilt && isEraAccessible(era.visual, statuses, freeRoam)
   const prevEra = LIGHT_ERAS[(index - 1 + LIGHT_ERAS.length) % LIGHT_ERAS.length]
   const nextEra = LIGHT_ERAS[(index + 1) % LIGHT_ERAS.length]
 
@@ -147,12 +222,23 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
   )
 
   const handleSelectEra = useCallback(
-    (selection: LightEra) => {
+    (selection: LightEra, ledChapter?: number) => {
       if (launchTimer.current !== null) return
+      setPendingLedChapter(ledChapter)
       setLaunching(true)
       launchTimer.current = window.setTimeout(() => onSelectEra(selection), rm ? 0 : 300)
     },
     [onSelectEra, rm],
+  )
+
+  const handleLaunchNode = useCallback(
+    (node: TechNode) => {
+      if (!node.eraId) return
+      const targetEra = LIGHT_ERAS.find((e) => e.visual === node.eraId)
+      if (!targetEra) return
+      handleSelectEra(targetEra, node.ledChapter)
+    },
+    [handleSelectEra],
   )
 
   const paginate = useCallback((direction: number) => {
@@ -171,10 +257,17 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
     [index],
   )
 
-  // Keyboard navigation: ← → to browse, Enter/Space on the bulb to enter.
+  // Keyboard navigation: ← → to browse in Carousel, Esc to close dossier in Tech Tree.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || hasOpenDialog()) return
+      if (gatewayView === 'tree') {
+        if (e.key === 'Escape' && selectedNodeId) {
+          e.preventDefault()
+          setSelectedNodeId(null)
+        }
+        return
+      }
       if (e.key === 'ArrowLeft') {
         e.preventDefault()
         if (!launching) paginate(-1)
@@ -191,7 +284,7 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [launching, eraAvailable, era, handleSelectEra, paginate])
+  }, [gatewayView, selectedNodeId, launching, eraAvailable, era, handleSelectEra, paginate])
 
   /** Transition helper — reduced motion collapses everything to the final state. */
   const tr = (delay: number, duration: number): Transition => ({
@@ -201,11 +294,13 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
   })
 
   const eraAriaLabel = (e: LightEra) =>
-    e.status === 'available'
-      ? `Travel to ${e.year} — ${e.title}`
-      : `${e.title}, ${e.year} — ${
+    e.status !== 'available'
+      ? `${e.title}, ${e.year} — ${
           e.status === 'coming-soon' ? 'coming soon' : 'roadmap'
         }. This laboratory is not yet built.`
+      : isEraAccessible(e.visual, statuses, freeRoam)
+        ? `Travel to ${e.year} — ${e.title}`
+        : `${e.title}, ${e.year} — Locked in Campaign. Complete earlier breakthroughs or enable Free Roam.`
 
   /* ---- directional slide for the era swap ---- */
   const stageVariants: Variants = {
@@ -286,33 +381,143 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
       </p>
 
       {/* ---- masthead ---- */}
-      <header className="relative z-10 shrink-0 px-6 pt-6 text-center md:pt-10">
-        <motion.div
-          aria-hidden="true"
-          initial={{ opacity: 0, y: rm ? 0 : -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={tr(0, 0.9)}
+      <header
+        className={`relative z-20 shrink-0 px-4 text-center md:px-8 ${
+          gatewayView === 'tree' ? 'pt-3 pb-2 md:pt-4' : 'pt-6 md:pt-10'
+        }`}
+      >
+        <div
+          className={
+            gatewayView === 'tree'
+              ? 'mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2'
+              : 'flex flex-col items-center'
+          }
         >
-          <p className="flex items-center justify-center gap-2 text-[9px] font-medium uppercase tracking-[0.42em] text-[#8a6d3f] md:text-[11px]">
-            <Sparkles className="h-3 w-3 text-[#b08d57]" aria-hidden="true" />
-            ElectraSim
-          </p>
-          <div className="mt-2.5 text-[28px] font-semibold leading-none tracking-[0.16em] text-[#3a2f21] md:mt-3.5 md:text-[50px]">
-            LIGHT EXPLORER
+          <motion.div
+            aria-hidden="true"
+            initial={{ opacity: 0, y: rm ? 0 : -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={tr(0, 0.9)}
+            className={gatewayView === 'tree' ? 'text-left' : 'text-center'}
+          >
+            <p
+              className={`flex items-center gap-2 text-[9px] font-medium uppercase tracking-[0.42em] text-[#8a6d3f] md:text-[10.5px] ${
+                gatewayView === 'tree' ? 'justify-start' : 'justify-center'
+              }`}
+            >
+              <Sparkles className="h-3 w-3 text-[#b08d57]" aria-hidden="true" />
+              ElectraSim
+            </p>
+            <div
+              className={`font-semibold leading-none tracking-[0.16em] text-[#3a2f21] ${
+                gatewayView === 'tree'
+                  ? 'mt-1 text-[20px] md:text-[28px]'
+                  : 'mt-2.5 text-[28px] md:mt-3.5 md:text-[50px]'
+              }`}
+            >
+              LIGHT EXPLORER
+            </div>
+            {gatewayView === 'carousel' && (
+              <>
+                <div className="mx-auto mt-2.5 h-px w-28 bg-gradient-to-r from-transparent via-[#b08d57]/80 to-transparent md:mt-4 md:w-40" />
+                <p className="mt-2.5 text-[10px] uppercase tracking-[0.3em] text-[#6b5942] md:mt-3.5 md:text-xs">
+                  A journey through the history of electric light
+                </p>
+              </>
+            )}
+          </motion.div>
+
+          {/* Gateway mode controls: Tech Tree vs Carousel + Campaign / Free Roam */}
+          <div
+            className={`flex flex-wrap items-center justify-center gap-2 ${
+              gatewayView === 'carousel' ? 'mt-3' : ''
+            }`}
+          >
+            <span className="rounded-full border border-[#b08d57]/45 bg-[#fcf7eb]/85 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7a5b30]">
+              {researchedCount} / {builtTotal} Built · {TECH_NODES.length} Mapped
+            </span>
+
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#3f6e8c]/45 bg-[#fcf7eb]/90 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#2d4f63] shadow-sm transition hover:bg-[#eef4f7]">
+              <input
+                type="checkbox"
+                checked={freeRoam}
+                onChange={toggleFreeRoam}
+                className="h-3.5 w-3.5 accent-[#3f6e8c]"
+              />
+              <Compass className="h-3.5 w-3.5 text-[#3f6e8c]" aria-hidden="true" />
+              <span>Free Roam</span>
+            </label>
+
+            <div
+              role="group"
+              aria-label="Gateway view mode"
+              className="inline-flex rounded-full border border-[#b08d57]/50 bg-[#f3ead4]/90 p-0.5 shadow-sm"
+            >
+              <button
+                type="button"
+                onClick={() => updateViewMode('tree')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.15em] transition ${
+                  gatewayView === 'tree'
+                    ? 'bg-[#a8701a] text-[#fff8ea] shadow-sm'
+                    : 'text-[#5e4d37] hover:text-[#3a2f21]'
+                }`}
+              >
+                <GitBranch className="h-3 w-3" aria-hidden="true" />
+                Tech Tree
+              </button>
+              <button
+                type="button"
+                onClick={() => updateViewMode('carousel')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.15em] transition ${
+                  gatewayView === 'carousel'
+                    ? 'bg-[#a8701a] text-[#fff8ea] shadow-sm'
+                    : 'text-[#5e4d37] hover:text-[#3a2f21]'
+                }`}
+              >
+                <Layers className="h-3 w-3" aria-hidden="true" />
+                Carousel
+              </button>
+            </div>
           </div>
-          <div className="mx-auto mt-2.5 h-px w-28 bg-gradient-to-r from-transparent via-[#b08d57]/80 to-transparent md:mt-4 md:w-40" />
-          <p className="mt-2.5 text-[10px] uppercase tracking-[0.3em] text-[#6b5942] md:mt-3.5 md:text-xs">
-            A journey through the history of electric light
-          </p>
-        </motion.div>
+        </div>
       </header>
 
-      {/* ---- the era carousel (the navigation itself) ---- */}
-      <section
-        aria-roledescription="carousel"
-        aria-label="Laboratory era selector"
-        className="relative z-10 flex min-h-0 flex-1 items-center justify-center px-3"
-      >
+      {gatewayView === 'tree' ? (
+        <section
+          aria-label="Lighting technology research tree"
+          className="relative z-10 flex min-h-0 flex-1 flex-col"
+        >
+          <TechTreeBoard
+            statuses={statuses}
+            selectedId={selectedNodeId}
+            freeRoam={freeRoam}
+            onSelectNode={setSelectedNodeId}
+            onLaunchNode={handleLaunchNode}
+            drawerSlot={
+              selectedNode ? (
+                <div className="pointer-events-none fixed inset-x-3 bottom-12 z-30 flex justify-end md:static md:inset-auto md:z-auto md:h-full md:shrink-0">
+                  <TechNodeDrawer
+                    node={selectedNode}
+                    statuses={statuses}
+                    freeRoam={freeRoam}
+                    onSelectNode={setSelectedNodeId}
+                    onLaunchNode={handleLaunchNode}
+                    onEnableFreeRoam={toggleFreeRoam}
+                    onClose={() => setSelectedNodeId(null)}
+                  />
+                </div>
+              ) : null
+            }
+          />
+        </section>
+      ) : (
+        <>
+          {/* ---- the era carousel (the navigation itself) ---- */}
+          <section
+            aria-roledescription="carousel"
+            aria-label="Laboratory era selector"
+            className="relative z-10 flex min-h-0 flex-1 items-center justify-center px-3"
+          >
         <motion.div
           className="w-full max-w-[1020px]"
           initial={{ opacity: 0, y: rm ? 0 : 14 }}
@@ -375,7 +580,9 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
                         title={
                           eraAvailable
                             ? `Travel to ${era.year}`
-                            : 'This laboratory is not yet built'
+                            : eraBuilt
+                              ? 'Locked in Campaign — complete earlier labs or enable Free Roam'
+                              : 'This laboratory is not yet built'
                         }
                         onClick={() => {
                           if (dragMoved.current) return
@@ -443,7 +650,7 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
                       className="mt-3.5 inline-flex items-center gap-2 rounded-full border border-[#a58a5c]/50 bg-[#f6efde]/70 px-5 py-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#77664a] transition hover:border-[#a58a5c] hover:bg-[#f2e8d2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3f6e8c] md:text-[11px]"
                     >
                       <Lock className="h-3 w-3" aria-hidden="true" />
-                      Not yet built
+                      {eraBuilt ? 'Locked in Campaign' : 'Not yet built'}
                     </button>
                   )}
 
@@ -462,11 +669,13 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
                           transition: { duration: rm ? 0 : 0.16 },
                         }}
                         transition={{ duration: rm ? 0 : 0.22, ease: EASE }}
-                        className="pointer-events-none absolute top-full z-50 mt-3 flex w-max max-w-[250px] items-start gap-1.5 rounded-xl border border-[#b08d57]/55 bg-[#fcf7ec] px-3.5 py-2.5 text-left shadow-[0_12px_32px_rgba(90,70,40,0.22)]"
+                        className="pointer-events-none absolute top-full z-50 mt-3 flex w-max max-w-[270px] items-start gap-1.5 rounded-xl border border-[#b08d57]/55 bg-[#fcf7ec] px-3.5 py-2.5 text-left shadow-[0_12px_32px_rgba(90,70,40,0.22)]"
                       >
                         <Lock className="mt-[1px] h-3 w-3 shrink-0 text-[#8a6d3f]" aria-hidden="true" />
                         <span className="text-[11px] leading-snug text-[#7d6b50]">
-                          This laboratory is not yet built — keep walking the timeline.
+                          {eraBuilt
+                            ? 'Research earlier breakthroughs in Campaign mode or enable Free Roam above.'
+                            : 'This laboratory is not yet built — keep walking the timeline.'}
                         </span>
                       </motion.div>
                     )}
@@ -492,6 +701,7 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
         <div className="flex items-center gap-1.5">
           {LIGHT_ERAS.map((e, i) => {
             const current = i === index
+            const accessible = e.status === 'available' && isEraAccessible(e.visual, statuses, freeRoam)
             return (
               <button
                 key={e.id}
@@ -506,7 +716,7 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
                   className={`block rounded-full transition-all duration-300 ${
                     current
                       ? 'h-1.5 w-6 bg-[#b0761c] shadow-[0_0_10px_rgba(217,154,43,0.55)]'
-                      : e.status === 'available'
+                      : accessible
                         ? 'h-1.5 w-1.5 bg-[#d99a2b]/55 group-hover:bg-[#b0761c]/80'
                         : 'h-1.5 w-1.5 bg-[#b4a284]/45 group-hover:bg-[#8b7a5c]/70'
                   }`}
@@ -519,18 +729,26 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
           </span>
         </div>
       </motion.nav>
+        </>
+      )}
 
       {/* ---- footer ---- */}
       <motion.footer
-        className="relative z-10 flex shrink-0 flex-wrap items-center justify-center gap-x-4 px-6 pb-4 pt-1 text-center md:px-10 md:pb-5"
+        className="relative z-10 flex shrink-0 flex-wrap items-center justify-center gap-x-4 px-6 pb-3 pt-1 text-center md:px-10 md:pb-4"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={tr(1.4, 0.8)}
       >
         <p className="flex items-center justify-center gap-2 text-[9px] uppercase tracking-[0.24em] text-[#6b5942] md:text-[10px]">
           <MousePointerClick className="h-3.5 w-3.5 shrink-0 text-[#3f6e8c]" aria-hidden="true" />
-          <span className="sm:hidden">Tap a bulb to travel to its era</span>
-          <span className="hidden sm:inline">Click a bulb or press Enter to travel</span>
+          {gatewayView === 'tree' ? (
+            <span>Select a tech node to inspect &amp; enter its laboratory</span>
+          ) : (
+            <>
+              <span className="sm:hidden">Tap a bulb to travel to its era</span>
+              <span className="hidden sm:inline">Click a bulb or press Enter to travel</span>
+            </>
+          )}
         </p>
         <button type="button" onClick={onOpenTextGuide}
           className="px-2 py-1.5 text-xs font-medium text-[#5a4a35] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[#3f6e8c]">

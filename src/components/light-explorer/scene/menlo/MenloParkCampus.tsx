@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { unlockAchievement } from '@/lib/achievements'
+import { recordLabMilestone } from '@/lib/lab-milestones'
 import { leAudio } from '@/lib/explorer-audio'
 import { branchCircuit, MENLO_SUPPLY, MENLO_LAMP_OHMS } from '@/lib/menlo-circuit'
 import { menloNeedsVacuum } from '@/lib/explorer-physics'
@@ -180,13 +181,14 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
     onActionCompleted: (action) => {
       if (handlesGlass(action) || action.effect === 'pump' || action.effect === 'dry' || action.effect === 'blow' || action.effect === 'mercury') glassHandledAt.current = performance.now()
       if (chapterId === 6 && action.effect === 'bake') setWarped(false)
+      if (action.slot === 'menloWireWork' && action.effect === 'cut') recordLabMilestone('copper-leads-1879')
     },
     onCompleted: () => {
       if (chapterId === 4 && carbonMethod !== 'staged') {
         recordAttempt('failed', `Replayed the carbon bake with ${carbonMethod === 'rapid' ? 'rapid heating' : carbonMethod === 'paper-core' ? 'a paper core' : 'clay insulation'}.`, ['rutgers-batchelor-1830'], selectedMission.result)
         return
       }
-      if (chapterId === 5) { useExplorer.getState().prepareOctoberTest(); return }
+      if (chapterId === 5) { recordLabMilestone('cotton-thread-1879'); useExplorer.getState().prepareOctoberTest(); return }
       if (chapterId === 4) recordAttempt('completed', 'Completed the staged bake and straight-carbon replay.', ['rutgers-batchelor-1830-results'],
         `The straight-carbon specimen gave a ${CARBON_TEST_DEFLECTION}° galvanometer deflection on nine cells.`)
       if (chapterId === 6) recordAttempt('completed', `The sealed lamp lit at the test bench. Muffle weight used in this build was ${weight} grains Troy.`, ['rutgers-december-orders', 'rutgers-december-muffle', 'si-nmah-995925'])

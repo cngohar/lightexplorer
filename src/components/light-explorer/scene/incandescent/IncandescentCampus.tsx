@@ -5,6 +5,7 @@ import { useReducedMotion } from 'framer-motion'
 import { BookOpen, Footprints } from 'lucide-react'
 import { hasOpenDialog } from '@/components/ui/dialog'
 import { unlockAchievement } from '@/lib/achievements'
+import { recordLabMilestone } from '@/lib/lab-milestones'
 import { type IncandescentPart } from '@/data/incandescent-era'
 import { leAudio } from '@/lib/explorer-audio'
 import { useExplorer } from '@/lib/explorer-store'
@@ -105,6 +106,12 @@ export default function IncandescentCampus({
     spotFor: incWorkSpot,
     workplace: incRoomAt,
     onActionCompleted: (action) => {
+      if (action.slot === 'incWinderJig' && action.effect === 'wind') recordLabMilestone('pacz-1917')
+      if (action.slot === 'incFrostJig' && action.effect === 'coat') recordLabMilestone('inside-frost-1925')
+      if (action.slot === 'incStemJig' && action.effect === 'press') {
+        recordLabMilestone('dumet-1912')
+        recordLabMilestone('tipless-1922')
+      }
       if (action.verb === 'place' && action.slot === 'incTestHolder') setRun((current) => coldIncandescent('double-coil', current.watts))
     },
     onCompleted: () => {
