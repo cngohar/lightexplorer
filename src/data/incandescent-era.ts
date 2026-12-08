@@ -18,6 +18,7 @@ export const INCANDESCENT_SOURCES = [
   'asme-ribbon-machine',
   'cmog-pitney-glass',
   'lamptech-coiled-coil',
+  'philips-1936-integrating-sphere',
   'philips-1941-efficacy',
   'nela-park-nrhp',
 ]

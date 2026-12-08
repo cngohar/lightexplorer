@@ -463,6 +463,13 @@ export const SOURCES: Source[] = [
     notes: 'Records the 1924 Hirst experimental GLS, 1934 European Osram commercial launch, initial U.S. coiled-coil ratings (50 W, 60 W, 100 W), and ~10–15% initial efficacy gains in the argon-rich ratings.',
   },
   {
+    id: 'philips-1936-integrating-sphere',
+    organization: 'Philips Technical Review',
+    title: 'Photometry of Metal Vapour Lamps (1936) · Integrating sphere and associated apparatus',
+    url: 'https://www.worldradiohistory.com/Archive-Company-Publications/Philips-Technical-Review/30s/Philips-Technical-Review-1936.pdf#page=127',
+    notes: 'April 1936, p. 123, Fig. 1. Shows a standard lamp inside a neutral-grey integrating sphere and an opaque white screen shielding the measured field from direct lamp rays.',
+  },
+  {
     id: 'philips-1941-efficacy',
     organization: 'Philips Technical Review',
     title: 'W. Geiss · Improvements in the Efficiency of Electric Incandescent Lamps (1941)',

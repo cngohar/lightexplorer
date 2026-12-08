@@ -62,6 +62,12 @@ export const INC_EVIDENCE: Record<IncRoom, IncandescentClaim[]> = {
   ],
   lab: [
     {
+      title: '1936 integrating-sphere baffle',
+      text: 'A 1936 Philips Technical Review drawing places an opaque white screen inside the integrating sphere so the measured field is shielded from direct lamp rays. The scene uses a cutaway to show this baffle.',
+      flag: 'historical',
+      sourceRefs: ['philips-1936-integrating-sphere'],
+    },
+    {
       title: 'Single-coil vs. coiled-coil photometry model',
       text: 'Lamptech notes U.S. coiled-coil launches in 50 W, 60 W, and 100 W ratings (with ~10–15% gains depending on rating), and W. Geiss (Philips Technical Review, 1941) analyzed how double coiling reduces Langmuir gas-film heat loss. The visual sphere and relative-output dial are diagrammatic; the needle follows modeled heat, rating, and bulb blackening, not calibrated lumens.',
       flag: 'simulated',

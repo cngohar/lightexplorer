@@ -68,7 +68,7 @@ export const LIGHT_ERAS: LightEra[] = [
     visual: 'incandescent-era',
     route: null,
     sceneId: 'incandescent-1936-lamp-works',
-    sourceRefs: ['patent-us2034540a', 'patent-us2067746a', 'patent-us1410499a', 'patent-us1687510a', 'philips-1941-efficacy', 'nela-park-nrhp'],
+    sourceRefs: ['patent-us2034540a', 'patent-us2067746a', 'patent-us1410499a', 'patent-us1687510a', 'philips-1936-integrating-sphere', 'philips-1941-efficacy', 'nela-park-nrhp'],
   },
   {
     id: 'fluorescent-era',

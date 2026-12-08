@@ -324,6 +324,10 @@ export function PhotometryTestRig({
         <sphereGeometry args={[0.34, segments, Math.round(segments * 0.67), 0, Math.PI]} />
         <meshStandardMaterial color="#dedbd2" roughness={0.88} side={DoubleSide} />
       </mesh>
+      <mesh position={[-0.16, 1.34, -0.48]} rotation-y={Math.PI * 0.5}>
+        <circleGeometry args={[0.085, quality === 2 ? 32 : quality === 1 ? 20 : 12]} />
+        <meshStandardMaterial color="#f0ece2" roughness={0.9} side={DoubleSide} />
+      </mesh>
     </group>
   )
 }
