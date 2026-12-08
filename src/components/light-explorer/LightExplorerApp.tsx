@@ -28,6 +28,7 @@ import { LIGHT_EXPLORER_SEO } from '@/data/seo'
 const MenloParkCampus = lazy(() => import('@/components/light-explorer/scene/menlo/MenloParkCampus'))
 const HidCampus = lazy(() => import('@/components/light-explorer/scene/hid/HidCampus'))
 const CflCampus = lazy(() => import('@/components/light-explorer/scene/cfl/CflCampus'))
+const LedCampus = lazy(() => import('@/components/light-explorer/scene/led/LedCampus'))
 const CampusGame = lazy(() => import('@/components/light-explorer/scene/edison/EdisonFactory'))
 
 /** Warm full-screen sweep between timeline and a laboratory. */
@@ -51,7 +52,8 @@ function TransitionOverlay() {
           : target === 'fluorescent' ? '1938 — Nela Park'
           : target === 'halogen' ? '1959 — Nela Park · Quartzline Lab'
           : target === 'hid' ? '1962–1965 — Nela Park · HID Lamps'
-          : target === 'cfl' ? '1980–1989 — Philips Terneuzen · Compact Fluorescent' : 'The Timeline of the Electric Light'
+          : target === 'cfl' ? '1980–1989 — Philips Terneuzen · Compact Fluorescent'
+          : target === 'led' ? '2000–2012 — LED General Lighting' : 'The Timeline of the Electric Light'
   return (
     <AnimatePresence>
       {transitioning && (
@@ -102,7 +104,8 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
           : view === 'fluorescent' ? 'Commercial Fluorescent Lamp 1938 · Light Explorer'
           : view === 'halogen' ? 'GE Quartzline Lamp 1959 · Light Explorer'
           : view === 'hid' ? '1960s HID Lamps · Light Explorer'
-          : view === 'cfl' ? '1980 Philips SL-18 CFL · Light Explorer' : LIGHT_EXPLORER_SEO.title
+          : view === 'cfl' ? '1980 Philips SL-18 CFL · Light Explorer'
+          : view === 'led' ? 'LED General Lighting · Light Explorer' : LIGHT_EXPLORER_SEO.title
     document.title = brokenLamp
       ? `${base} · filament failed`
       : powered
@@ -124,7 +127,7 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
 
   // Offer the first-visit briefing when the player chooses free exploration.
   useEffect(() => {
-    if (view === 'gateway' || view === 'hid' || view === 'cfl' || !entered || useExplorer.getState().buildActive) return
+    if (view === 'gateway' || view === 'hid' || view === 'cfl' || view === 'led' || !entered || useExplorer.getState().buildActive) return
     if (view === 'tungsten' && useExplorer.getState().benchFocus !== 0) return
     const key =
       view === 'tungsten'
@@ -260,7 +263,7 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
           else st.startVacuum()
         }
       } else if (e.key === ' ') {
-        if (st.view === 'hid' || st.view === 'cfl' || (st.view === 'lab' && st.menloFocus !== 'test')) return
+        if (st.view === 'hid' || st.view === 'cfl' || st.view === 'led' || (st.view === 'lab' && st.menloFocus !== 'test')) return
         if (target?.closest('button, a, [role="button"]')) return
         // Space also drives the mini games' hold-to-feed buttons (and the
         // tour card is a modal story), so the knife switch must not throw
@@ -330,6 +333,7 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
               {view === 'lab' ? <MenloParkCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
                 : view === 'hid' ? <HidCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
                 : view === 'cfl' ? <CflCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
+                : view === 'led' ? <LedCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
                 : <CampusGame era={view} onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />}
             </Suspense>
           </motion.div>

@@ -21,6 +21,7 @@ const AIR_TINT: Record<Exclude<AppView, 'gateway'>, string> = {
   halogen: '#fff0c8',
   hid: '#e6d4a8',
   cfl: '#dce8d8',
+  led: '#dce6f2',
 }
 
 function EraAtmosphere({ view }: { view: Exclude<AppView, 'gateway'> }) {

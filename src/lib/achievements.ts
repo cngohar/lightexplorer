@@ -15,7 +15,7 @@
 
 import { useSyncExternalStore } from 'react'
 
-export type AchievementEra = '1879' | '1904' | '1913' | '1936' | '1938' | '1959' | '1962' | '1980' | 'timeline'
+export type AchievementEra = '1879' | '1904' | '1913' | '1936' | '1938' | '1959' | '1962' | '1980' | '2000' | 'timeline'
 
 export interface Achievement {
   id: string
@@ -229,6 +229,28 @@ export const ACHIEVEMENTS: Achievement[] = [
     detail: 'You followed the Terneuzen tour to its last stop.',
     hint: 'Take the guided tour through the SL-18 works.',
   },
+  // ── 2000 · LED General Lighting (1962–2013) ──────────────────
+  {
+    id: 'campaign-2000',
+    era: '2000',
+    title: 'From indicator to replacement',
+    detail: 'You completed all six LED General Lighting chapters from 1962 red indicators to the 2013 L Prize test follow-up.',
+    hint: 'Finish all six chapters in the LED General Lighting campaign.',
+  },
+  {
+    id: 'photometry-2000',
+    era: '2000',
+    title: 'Entry vs production',
+    detail: 'You logged both the 2011 L Prize tested entry and the 2012 Philips retail lamp into the Notebook.',
+    hint: 'Log both the 2011 entry and 2012 production records at the Photometric Test Bay.',
+  },
+  {
+    id: 'tour-2000',
+    era: '2000',
+    title: 'The solid-state tour',
+    detail: 'You followed the LED General Lighting tour to its last stop.',
+    hint: 'Take the guided tour across the LED research and verification campus.',
+  },
   // ── Across the timeline ──────────────────────────────────────
   {
     id: 'traveled-light',
@@ -262,6 +284,7 @@ const ERA_LABEL: Record<AchievementEra, string> = {
   '1959': 'Nela Park · 1959',
   '1962': 'Nela Park · 1962',
   '1980': 'Terneuzen · 1980',
+  '2000': 'Anan & DOE · 1962–2013',
   timeline: 'Across the timeline',
 }
 
@@ -284,6 +307,7 @@ const VISIT_FOR_VIEW: Record<string, string> = {
   halogen: 'visit-1959',
   hid: 'visit-1962',
   cfl: 'visit-1980',
+  led: 'visit-2000',
 }
 const VISIT_IDS = Object.values(VISIT_FOR_VIEW)
 const UNLOCK_IDS = [...ACHIEVEMENTS.map(({ id }) => id), ...VISIT_IDS]

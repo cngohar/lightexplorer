@@ -67,15 +67,17 @@ function SemanticContent() {
           <p className={`mt-4 ${BODY_TEXT_CLASS}`}>
             Light Explorer is an interactive historical workspace. Explore 3D
             lamps, inspect components, run period experiments, and follow an
-            illustrated research map. Eight eras are open, including Edison&apos;s 1879
+            illustrated research map. Nine eras are open, including Edison&apos;s 1879
             Menlo Park bench, the 1904 Just &amp;
             Hanaman patent and tungsten lamp works in Újpest, Langmuir&apos;s 1913
             gas-filled lamp laboratory in Schenectady, the 1936 lamp works
             with double-coil winding and photometry, the 1938 fluorescent
             bench, the 1959 GE Quartzline tungsten-halogen laboratory, the
-            1960s high-intensity discharge campus at Nela Park, and the 1980
+            1960s high-intensity discharge campus at Nela Park, the 1980
             Philips SL-18 compact fluorescent lamp in a reconstructed 1989
-            Terneuzen production hall.
+            Terneuzen production hall, and the 2000 LED General Lighting campus
+            tracing solid-state emitters from 1962 indicators through the 2013 L Prize
+            lumen-maintenance follow-up.
           </p>
           <nav aria-label="Breadcrumb" className="mt-8">
             <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">

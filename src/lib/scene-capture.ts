@@ -143,6 +143,12 @@ export function snapshotCaptions(view: AppView): {
       credit: 'ElectraSim · Experimental Lab #008',
     }
   }
+  if (view === 'led') {
+    return {
+      subtitle: '2000–2012 LED General Lighting — Anan Reconstruction & DOE Exhibits',
+      credit: 'ElectraSim · Experimental Lab #009',
+    }
+  }
   return {
     subtitle: 'Edison’s 1879 Incandescent Lamp — Menlo Park',
     credit: 'ElectraSim · Experimental Lab #001',
@@ -165,7 +171,7 @@ const pct = (v: number): number => Math.round(v * 100)
 function buildStatusParts(s: StatusState): string[] {
   const parts: string[] = []
   if (s.nightMode) parts.push('night')
-  if (s.view === 'hid' || s.view === 'cfl') return parts.length ? parts : ['day']
+  if (s.view === 'hid' || s.view === 'cfl' || s.view === 'led') return parts.length ? parts : ['day']
   if (s.view === 'fluorescent') {
     parts.push(`${FLUORESCENT_SAMPLES[s.fluorescentSample].name} phosphor`, FLUORESCENT_STAGES[s.fluorescentStage].title.toLowerCase())
     return parts

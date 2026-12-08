@@ -22,7 +22,7 @@ import type { LangmuirInspection } from '../scene/langmuir/langmuir-campus'
 import { useExplorer } from '@/lib/explorer-store'
 
 export default function EraFreeLab({ era }: {
-  era: Exclude<EraId, 'edison-1879' | 'tungsten' | 'langmuir' | 'hid' | 'cfl'>
+  era: Exclude<EraId, 'edison-1879' | 'tungsten' | 'langmuir' | 'hid' | 'cfl' | 'led'>
 }) {
   if (era === 'halogen') return (
     <>

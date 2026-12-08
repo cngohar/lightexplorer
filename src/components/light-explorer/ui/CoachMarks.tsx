@@ -74,8 +74,14 @@ const COACHES_1959: Coach[] = [
   { id: 'power', text: 'Compare Inert fill (argon only) against Iodine + argon at 500 W.', done: (st) => st.powered },
 ]
 
-const COACHES = { lab: COACHES_1879, tungsten: COACHES_1904, langmuir: COACHES_1913, 'incandescent-era': COACHES_1936, fluorescent: COACHES_1938, halogen: COACHES_1959 }
-const ERA_KEYS = { lab: 'le-coach-1879-campus', tungsten: 'le-coach-1904', langmuir: 'le-coach-1913', 'incandescent-era': 'le-coach-1936', fluorescent: 'le-coach-1938', halogen: 'le-coach-1959' }
+const COACHES_2000: Coach[] = [
+  { id: 'look', text: 'Walk with WASD or click the ground to visit the Origins Gallery, Nitride Lab, and DOE Annex.' },
+  { id: 'travel', text: 'Open Map or Campaign from the header to jump straight to any station or chapter.' },
+  { id: 'power', text: 'At the Photometric Test Bay, switch on instantly and compare the 2011 entry and 2012 retail cards.' },
+]
+
+const COACHES = { lab: COACHES_1879, tungsten: COACHES_1904, langmuir: COACHES_1913, 'incandescent-era': COACHES_1936, fluorescent: COACHES_1938, halogen: COACHES_1959, led: COACHES_2000 }
+const ERA_KEYS = { lab: 'le-coach-1879-campus', tungsten: 'le-coach-1904', langmuir: 'le-coach-1913', 'incandescent-era': 'le-coach-1936', fluorescent: 'le-coach-1938', halogen: 'le-coach-1959', led: 'le-coach-2000' }
 
 const SHOW_DELAY_S = 1.4
 const IDLE_ADVANCE_S = 9
@@ -190,7 +196,7 @@ export default function CoachMarks() {
   const Icon = coach.id === 'look' ? Hand : coach.id === 'travel' ? Map : coach.id === 'power' ? Zap : Sparkles
 
   return (
-    <div aria-live="polite" className={`pointer-events-none fixed inset-x-0 z-40 flex justify-center px-4 ${view === 'lab' ? 'bottom-[11rem] sm:bottom-28' : view === 'fluorescent' || view === 'halogen' ? 'top-24 sm:top-16' : 'bottom-[4.9rem] sm:bottom-24'}`}>
+    <div aria-live="polite" className={`pointer-events-none fixed inset-x-0 z-40 flex justify-center px-4 ${view === 'lab' ? 'bottom-[11rem] sm:bottom-28' : view === 'led' ? 'bottom-[20.5rem] sm:bottom-[15.5rem]' : view === 'fluorescent' || view === 'halogen' ? 'top-24 sm:top-16' : 'bottom-[4.9rem] sm:bottom-24'}`}>
       <AnimatePresence>
         {showing && (
           <motion.div

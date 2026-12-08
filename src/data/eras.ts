@@ -3,6 +3,7 @@ import { FLUORESCENT_SOURCES } from './fluorescent-era'
 import { HALOGEN_SOURCES } from './halogen-era'
 import { HID_SOURCES } from './hid-era'
 import { CFL_SOURCES } from './cfl-era'
+import { LED_SOURCES } from './led-era'
 
 /**
  * Timeline gateway eras (plan §49.10).
@@ -132,17 +133,17 @@ export const LIGHT_ERAS: LightEra[] = [
   {
     id: 'led-era',
     year: 2000,
-    period: '2000s+',
-    title: 'LED',
+    period: '1962–2012',
+    title: 'LED General Lighting',
     shortLabel: 'LED',
     bulbType: 'Solid-state lighting',
-    status: 'roadmap',
+    status: 'available',
     historicalSummary:
-      'Light-emitting diodes redefined efficiency and lifetime, ending the era of the hot filament.',
+      'From 1962 red indicators and 1993 bright nitride blue LEDs to 1996 white packages and 2000–2012 general lighting.',
     visual: 'led',
     route: null,
-    sceneId: null,
-    sourceRefs: ['doe-history'],
+    sceneId: 'led-2000-anan-campus',
+    sourceRefs: LED_SOURCES,
   },
 ]
 
