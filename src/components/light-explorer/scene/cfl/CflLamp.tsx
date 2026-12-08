@@ -307,33 +307,55 @@ function ControlGear({
   selected,
   pick,
   preheat,
+  preheatProgress = 0,
+  released = false,
   magneticHum,
   reducedMotion,
 }: {
   selected?: CflPart
   pick?: PickPart
   preheat: boolean
+  preheatProgress?: number
+  released?: boolean
   magneticHum: boolean
   reducedMotion: boolean
 }) {
   const starterGlow = useRef<MeshStandardMaterial>(null)
+  const releaseGlow = useRef<MeshBasicMaterial>(null)
   const bimetal = useRef<Group>(null)
   const chokeGroup = useRef<Group>(null)
+  const releaseAt = useRef(-1)
+  const wasPreheating = useRef(preheat)
+  const sparks = useRef<(Mesh | null)[]>([])
+  const sparkMaterials = useRef<(MeshBasicMaterial | null)[]>([])
+  const quality = useQualityRank()
+  const sparkCount = quality === 2 ? 4 : quality === 1 ? 2 : 0
+  const starterSegments = quality === 2 ? 28 : quality === 1 ? 20 : 12
+  const laminationZ = quality === 2 ? [-0.022, 0, 0.022] : quality === 1 ? [-0.018, 0.018] : [0]
   const ironTex = useMemo(() => laminatedIronTexture(), [])
   const copperTex = useMemo(() => copperWindingTexture(), [])
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
+    if (wasPreheating.current && !preheat && released && !reducedMotion) releaseAt.current = t
+    wasPreheating.current = preheat
+    const sparkAge = t - releaseAt.current
+    const sparkLife = 0.14
+    const sparkProgress = sparkAge >= 0 && sparkAge < sparkLife ? sparkAge / sparkLife : 1
+    const sparkFlash = (1 - sparkProgress) ** 2
+
     if (starterGlow.current) {
-      if (!preheat) {
-        starterGlow.current.emissiveIntensity = 0
-      } else {
-        const pulse = reducedMotion ? 1.8 : 1.1 + 1.5 * Math.abs(Math.sin(t * 23) * Math.cos(t * 7))
-        starterGlow.current.emissiveIntensity = pulse
-      }
+      const pulse = reducedMotion ? 1.8 : 1.1 + 1.5 * Math.abs(Math.sin(t * 23) * Math.cos(t * 7))
+      starterGlow.current.emissiveIntensity = preheat
+        ? pulse * (1 - MathUtils.smoothstep(preheatProgress, 0, 0.2))
+        : 0
     }
     if (bimetal.current) {
-      bimetal.current.rotation.z = preheat ? 0.18 + (reducedMotion ? 0 : 0.08 * Math.sin(t * 17)) : 0
+      const closure = reducedMotion
+        ? Number(preheatProgress >= 0.2)
+        : MathUtils.smoothstep(preheatProgress, 0, 0.2)
+      const bend = closure * 0.18
+      bimetal.current.rotation.z = preheat ? bend : 0
     }
     if (chokeGroup.current) {
       if (magneticHum && !reducedMotion) {
@@ -343,6 +365,24 @@ function ControlGear({
         chokeGroup.current.position.set(-0.028, 0.242, 0.01)
       }
     }
+    if (releaseGlow.current) releaseGlow.current.opacity = sparkFlash
+    sparks.current.forEach((spark, index) => {
+      if (!spark) return
+      const material = sparkMaterials.current[index]
+      const active = sparkAge >= 0 && sparkAge < sparkLife && !reducedMotion
+      spark.visible = active
+      if (material) material.opacity = active ? 1 - sparkProgress : 0
+      if (!active) return
+      const angle = (index / sparkCount) * Math.PI * 2
+      const age = sparkAge
+      const speed = quality === 2 ? 0.018 : 0.014
+      spark.position.set(
+        Math.cos(angle) * speed * age,
+        Math.sin(angle) * speed * age - 0.018 * age * age,
+        Math.sin(angle + 1.2) * 0.001 * sparkProgress,
+      )
+      spark.scale.setScalar((quality === 2 ? 0.65 : 0.85) * (1 - sparkProgress))
+    })
   })
 
   return (
@@ -357,11 +397,11 @@ function ControlGear({
               roughness={0.34}
               map={ironTex}
               bumpMap={ironTex}
-              bumpScale={0.008}
+              bumpScale={quality === 2 ? 0.008 : quality === 1 ? 0.005 : 0.0025}
             />
           </mesh>
           {/* Steel lamination grooves & clamping bracket */}
-          {[-0.022, 0, 0.022].map((z) => (
+          {laminationZ.map((z) => (
             <mesh key={z} position={[0, 0, z]}>
               <boxGeometry args={[0.086, 0.11, 0.003]} />
               <meshStandardMaterial color="#3c4245" roughness={0.6} />
@@ -377,7 +417,7 @@ function ControlGear({
               color={selected === 'choke' ? '#f3b76e' : '#d28956'}
               map={copperTex}
               bumpMap={copperTex}
-              bumpScale={0.009}
+              bumpScale={quality === 2 ? 0.009 : quality === 1 ? 0.006 : 0.003}
               metalness={0.52}
               roughness={0.34}
             />
@@ -388,7 +428,7 @@ function ControlGear({
       <PartGroup id="starter" pick={pick}>
         <group position={[0.056, 0.246, 0.032]}>
           <mesh>
-            <cylinderGeometry args={[0.023, 0.023, 0.092, 16]} />
+            <cylinderGeometry args={[0.023, 0.023, 0.092, starterSegments]} />
             <meshPhysicalMaterial
               color={selected === 'starter' ? '#f3ca7d' : '#dcd6c4'}
               roughness={0.35}
@@ -398,24 +438,24 @@ function ControlGear({
           </mesh>
           {/* Crimped aluminum top rim & phenolic pin base */}
           <mesh position-y={0.045} rotation-x={Math.PI / 2}>
-            <torusGeometry args={[0.022, 0.0025, 6, 16]} />
+            <torusGeometry args={[0.022, 0.0025, quality === 2 ? 10 : quality === 1 ? 8 : 6, starterSegments]} />
             <meshStandardMaterial color="#adb3b4" metalness={0.78} roughness={0.28} />
           </mesh>
           <mesh position-y={-0.046}>
-            <cylinderGeometry args={[0.024, 0.024, 0.01, 16]} />
+            <cylinderGeometry args={[0.024, 0.024, 0.01, starterSegments]} />
             <meshStandardMaterial color="#36322f" roughness={0.72} />
           </mesh>
           <mesh position-y={0.008}>
-            <capsuleGeometry args={[0.009, 0.022, 4, 8]} />
+            <capsuleGeometry args={[0.009, 0.022, 4, quality === 2 ? 16 : quality === 1 ? 12 : 8]} />
             <meshStandardMaterial ref={starterGlow} color="#7a5743" emissive="#ff7f2a" emissiveIntensity={0} />
           </mesh>
           {/* Reconstructed glow-starter contacts: the heated bimetal closes, then releases. */}
           <mesh position={[-0.0005, 0.0111, 0]} rotation-z={0.25}>
-            <cylinderGeometry args={[0.0014, 0.0014, 0.02, 6]} />
+            <cylinderGeometry args={[0.0014, 0.0014, 0.02, quality === 2 ? 10 : quality === 1 ? 8 : 6]} />
             <meshStandardMaterial color="#c8c2b0" metalness={0.75} />
           </mesh>
           <mesh position={[-0.003, 0.0208, 0]}>
-            <sphereGeometry args={[0.001, 6, 6]} />
+            <sphereGeometry args={[0.001, quality === 2 ? 10 : quality === 1 ? 8 : 6, 6]} />
             <meshStandardMaterial color="#d3bd89" metalness={0.78} roughness={0.32} />
           </mesh>
           <group ref={bimetal} position={[0, 0.008, 0]}>
@@ -424,9 +464,43 @@ function ControlGear({
               <meshStandardMaterial color="#c8c2b0" metalness={0.75} />
             </mesh>
             <mesh position-y={0.013}>
-              <sphereGeometry args={[0.0012, 6, 6]} />
+              <sphereGeometry args={[0.0012, quality === 2 ? 10 : quality === 1 ? 8 : 6, 6]} />
               <meshStandardMaterial color="#d3bd89" metalness={0.78} roughness={0.32} />
             </mesh>
+          </group>
+          <group position={[-0.003, 0.021, 0]} raycast={() => null}>
+            <mesh>
+              <sphereGeometry args={[0.001, quality === 2 ? 10 : 7, 6]} />
+              <meshBasicMaterial
+                ref={releaseGlow}
+                color="#ffd17b"
+                transparent
+                opacity={0}
+                depthWrite={false}
+                toneMapped={false}
+              />
+            </mesh>
+            {Array.from({ length: sparkCount }, (_, index) => (
+              <mesh
+                key={index}
+                ref={(mesh) => { sparks.current[index] = mesh }}
+                visible={false}
+              >
+                {quality === 2 ? (
+                  <sphereGeometry args={[0.0007, 8, 6]} />
+                ) : (
+                  <octahedronGeometry args={[0.0009, 0]} />
+                )}
+                <meshBasicMaterial
+                  ref={(material) => { sparkMaterials.current[index] = material }}
+                  color="#ffb45e"
+                  transparent
+                  opacity={0}
+                  depthWrite={false}
+                  toneMapped={false}
+                />
+              </mesh>
+            ))}
           </group>
         </group>
       </PartGroup>
@@ -571,6 +645,7 @@ export function CflLampModel({
   const output = run ? cflOutput(run) : 0
   const preheat = run?.starterPhase === 'preheat'
   const ignited = run?.starterPhase === 'ignited'
+  const preheatProgress = preheat ? MathUtils.clamp((run?.elapsed ?? 0) / CFL_IGNITION_S, 0, 1) : 0
   const opal = run?.variant === 'uk-1980-opal'
   const magnetic = Boolean(run?.power && run.variant !== 'us-1985-electronic')
 
@@ -631,6 +706,8 @@ export function CflLampModel({
         selected={selected}
         pick={pick}
         preheat={preheat && run?.variant !== 'us-1985-electronic'}
+        preheatProgress={preheatProgress}
+        released={ignited}
         magneticHum={magnetic}
         reducedMotion={reducedMotion}
       />

@@ -100,6 +100,30 @@ export function makePhosphorGrainTexture() {
   return phosphorGrainCache
 }
 
+const pipkinEtchCache = new Map<number, THREE.CanvasTexture>()
+export function makePipkinEtchTexture(size = 128) {
+  const cached = pipkinEtchCache.get(size)
+  if (cached) return cached
+  const { canvas, ctx } = makeCanvas(size, size)
+  ctx.fillStyle = '#808080'
+  ctx.fillRect(0, 0, size, size)
+  let seed = 0x1925
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+  for (let i = 0; i < size * size / 8; i++) {
+    const shade = random() > 0.5 ? '255,255,255' : '0,0,0'
+    ctx.fillStyle = `rgba(${shade},${0.035 + random() * 0.07})`
+    ctx.fillRect(random() * size, random() * size, 1, 1)
+  }
+  const texture = toTexture(canvas, true)
+  texture.colorSpace = THREE.NoColorSpace
+  texture.repeat.set(2, 3)
+  pipkinEtchCache.set(size, texture)
+  return texture
+}
+
 const aluminaGrainCache = new Map<number, THREE.CanvasTexture>()
 export function makeSinteredAluminaTexture(size = 128) {
   const cached = aluminaGrainCache.get(size)

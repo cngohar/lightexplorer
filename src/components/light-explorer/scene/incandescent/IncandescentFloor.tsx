@@ -250,7 +250,13 @@ export default function IncandescentFloor({
             >
               <IndustrialBench width={1.55} depth={2.3} />
               <FactorySign name={scenario.stations[station].name} color="#ffd48d" at={[0, 0.86, 1.17]} size={[1.72, 0.26]} />
-              {station === 'filament' && <WinderAndFurnaceRig onSelect={() => focusTarget && !job.guided && visit(focusTarget)} />}
+              {station === 'filament' && (
+                <WinderAndFurnaceRig
+                  onSelect={() => focusTarget && !job.guided && visit(focusTarget)}
+                  winding={job.animation?.slot === 'incWinderJig' && (job.animation.effect === 'wind' || job.animation.effect === 'rewind')}
+                  annealing={job.animation?.slot === 'incFurnaceJig' && job.animation.effect === 'sinter'}
+                />
+              )}
               {station === 'stores' && <AcidEtchHoodRig onSelect={() => focusTarget && !job.guided && visit(focusTarget)} />}
               {station === 'glass' && <PipkinFrostRig onSelect={() => focusTarget && !job.guided && visit(focusTarget)} />}
               {station === 'stem' && <StemPressRig onSelect={() => focusTarget && !job.guided && visit(focusTarget)} />}

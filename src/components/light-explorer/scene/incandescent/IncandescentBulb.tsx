@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import {
   CatmullRomCurve3,
   DoubleSide,
+  type Group,
   MathUtils,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
@@ -15,7 +16,9 @@ import {
 import { SAFE_OPERATING_HEAT } from '@/lib/explorer-physics'
 import type { IncandescentPart } from '@/data/incandescent-era'
 import { coiledCoilPath } from '@/lib/coiled-coil'
-import { makeSoftDiscTexture } from '@/lib/scene-textures'
+import { makePipkinEtchTexture, makeSoftDiscTexture } from '@/lib/scene-textures'
+import { useQualityRank } from '@/lib/explorer-quality'
+import { motionPref } from '@/lib/motion-preference'
 import type { PieceProps } from '../campus/CampusWork'
 import { Block } from '../WorkshopAvatar'
 import { brassTexture } from '../tungsten/period-textures'
@@ -174,16 +177,23 @@ export function IncandescentBulbModel({
 }) {
   const brass = useMemo(() => brassTexture(), [])
   const haloTex = useMemo(() => makeSoftDiscTexture(), [])
+  const quality = useQualityRank()
+  const etch = useMemo(() => quality === 0 ? undefined : makePipkinEtchTexture(quality === 2 ? 256 : 128), [quality])
   const coilMat = useRef<MeshStandardMaterial>(null)
   const glassMat = useRef<MeshPhysicalMaterial>(null)
   const light = useRef<PointLight>(null)
+  const gasTracers = useRef<(Group | null)[]>([])
+  const gasFlowTime = useRef(0)
+  const tracerCount = quality === 2 ? 8 : quality === 1 ? 4 : 1
+  const heatNorm = run.broken ? 0 : MathUtils.clamp(run.heat / SAFE_OPERATING_HEAT, 0, 1.35)
+  const traceGas = run.power && run.gasFill > 0.5 && heatNorm > 0.08 && !run.broken && (cutaway || selected === 'inc-gas-fill')
 
   const focus = (part: IncandescentPart) => !selected || selected === part
   const tint = (part: IncandescentPart) => (selected === part ? '#ffcf86' : '#000000')
 
-  useFrame(() => {
-    const heatNorm = run.broken ? 0 : MathUtils.clamp(run.heat / SAFE_OPERATING_HEAT, 0, 1.35)
+  useFrame((_, delta) => {
     const lum = Math.pow(heatNorm, 2.6)
+    if (traceGas && quality > 0 && !motionPref.reduced) gasFlowTime.current += Math.min(delta, 0.06)
     if (coilMat.current) {
       coilMat.current.emissive.setRGB(1.0, MathUtils.lerp(0.32, 0.88, Math.min(1, heatNorm)), MathUtils.lerp(0.06, 0.62, Math.max(0, heatNorm - 0.35)))
       coilMat.current.emissiveIntensity = run.broken ? 0 : lum * 5.8
@@ -202,6 +212,19 @@ export function IncandescentBulbModel({
     if (light.current) {
       light.current.intensity = lum * (run.watts / 60) * 3.8 * (1 - run.blackening * 0.55)
     }
+    if (quality > 0) {
+      gasTracers.current.forEach((tracer, index) => {
+        if (!tracer) return
+        tracer.visible = traceGas
+        if (!traceGas) return
+        const phase = (motionPref.reduced ? 0 : gasFlowTime.current * (0.06 + Math.min(heatNorm, 1) * 0.025)) + index / tracerCount
+        const angle = phase * Math.PI * 2
+        const radius = 0.028 + 0.04 * (0.5 - 0.5 * Math.cos(angle))
+        const around = angle * 0.45 + index * 2.4
+        tracer.position.set(Math.cos(around) * radius, 0.485 + 0.09 * Math.sin(angle), Math.sin(around) * radius)
+        tracer.scale.setScalar(MathUtils.lerp(0.78, 1, Math.min(heatNorm, 1)))
+      })
+    }
   })
 
   const showGlass = !cutaway || selected === 'inc-frost-envelope' || selected === 'inc-gas-fill'
@@ -215,7 +238,7 @@ export function IncandescentBulbModel({
       {focus('inc-base') && (
         <PartTap part="inc-base" onSelect={onSelect}>
           <mesh>
-            <latheGeometry args={[EDISON_CAP_PROFILE, 28]} />
+            <latheGeometry args={[EDISON_CAP_PROFILE, quality === 2 ? 40 : quality === 1 ? 28 : 16]} />
             <meshStandardMaterial
               color="#cda456"
               map={brass}
@@ -240,7 +263,7 @@ export function IncandescentBulbModel({
       {focus('inc-tipless-stem') && (
         <PartTap part="inc-tipless-stem" onSelect={onSelect}>
           <mesh>
-            <latheGeometry args={[TIPLESS_STEM_PROFILE, 24]} />
+            <latheGeometry args={[TIPLESS_STEM_PROFILE, quality === 2 ? 36 : quality === 1 ? 24 : 14]} />
             <meshPhysicalMaterial
               color="#c8e2ea"
               roughness={0.16}
@@ -323,7 +346,7 @@ export function IncandescentBulbModel({
         </PartTap>
       )}
 
-      {/* 6. Argon-rich inert atmosphere & getter shimmer */}
+      {/* 6. Invisible argon-rich fill; selected-part tint only */}
       {focus('inc-gas-fill') && (
         <PartTap part="inc-gas-fill" onSelect={onSelect}>
           <sprite position={[0, 0.48, 0]} scale={[0.26, 0.26, 1]}>
@@ -331,10 +354,26 @@ export function IncandescentBulbModel({
               map={haloTex}
               color={run.gasFill > 0.5 ? '#c6dced' : '#585860'}
               transparent
-              opacity={selected === 'inc-gas-fill' ? 0.52 : run.gasFill > 0.5 ? 0.16 : 0.04}
+              opacity={selected === 'inc-gas-fill' ? 0.52 : 0}
               depthWrite={false}
             />
           </sprite>
+          {Array.from({ length: tracerCount }, (_, index) => (
+            <group
+              key={index}
+              ref={(group) => { gasTracers.current[index] = group }}
+              position={quality === 0 ? [0, 0.485, 0.028] : undefined}
+              visible={quality === 0 ? traceGas : false}
+            >
+              <sprite scale={[quality === 2 ? 0.026 : 0.032, quality === 2 ? 0.026 : 0.032, 1]}>
+                <spriteMaterial map={haloTex} color="#c6dced" transparent opacity={selected === 'inc-gas-fill' ? 0.68 : 0.42} depthWrite={false} />
+              </sprite>
+              <mesh>
+                <sphereGeometry args={[quality === 2 ? 0.0028 : 0.0035, quality === 2 ? 8 : 6, quality === 2 ? 6 : 4]} />
+                <meshBasicMaterial color="#eaf6fa" toneMapped={false} />
+              </mesh>
+            </group>
+          ))}
         </PartTap>
       )}
 
@@ -342,11 +381,13 @@ export function IncandescentBulbModel({
       {showGlass && focus('inc-frost-envelope') && (
         <PartTap part="inc-frost-envelope" onSelect={onSelect}>
           <mesh>
-            <latheGeometry args={[A19_OUTER_PROFILE, 36]} />
+            <latheGeometry args={[A19_OUTER_PROFILE, quality === 2 ? 64 : quality === 1 ? 36 : 24]} />
             <meshPhysicalMaterial
               ref={glassMat}
               color={run.insideFrost ? '#f0ede5' : '#deedf2'}
               roughness={run.insideFrost && !cutaway ? 0.42 : 0.09}
+              bumpMap={run.insideFrost ? etch : undefined}
+              bumpScale={quality === 2 ? 0.0025 : 0.0015}
               metalness={0.02}
               clearcoat={0.85}
               clearcoatRoughness={0.08}

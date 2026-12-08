@@ -31,6 +31,12 @@ export const INC_EVIDENCE: Record<IncRoom, IncandescentClaim[]> = {
       approximate: true,
       sourceRefs: ['patent-us2034540a', 'patent-us2067746a'],
     },
+    {
+      title: 'Winder and continuous-furnace model',
+      text: 'The patent records establish two-mandrel winding and hydrogen heat-setting. The bench-mounted spindle, guards, and furnace casing are generic visual reconstructions; no exact 1936 machine drawings were recovered.',
+      flag: 'interpretation',
+      sourceRefs: ['patent-us2034540a', 'patent-us2067746a'],
+    },
   ],
   glass: [
     {
@@ -57,7 +63,7 @@ export const INC_EVIDENCE: Record<IncRoom, IncandescentClaim[]> = {
   lab: [
     {
       title: 'Single-coil vs. coiled-coil photometry model',
-      text: 'Lamptech notes U.S. coiled-coil launches in 50 W, 60 W, and 100 W ratings (with ~10–15% gains depending on rating), and W. Geiss (Philips Technical Review, 1941) analyzed how double coiling reduces Langmuir gas-film heat loss. The 3D bench scales this relationship as an educational simulation rather than an integrating-sphere calibration.',
+      text: 'Lamptech notes U.S. coiled-coil launches in 50 W, 60 W, and 100 W ratings (with ~10–15% gains depending on rating), and W. Geiss (Philips Technical Review, 1941) analyzed how double coiling reduces Langmuir gas-film heat loss. The visual sphere and relative-output dial are diagrammatic; the needle follows modeled heat, rating, and bulb blackening, not calibrated lumens.',
       flag: 'simulated',
       sourceRefs: ['lamptech-coiled-coil', 'philips-1941-efficacy'],
     },

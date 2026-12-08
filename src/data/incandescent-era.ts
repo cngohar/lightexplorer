@@ -127,7 +127,7 @@ export const INCANDESCENT_PARTS: Record<IncandescentPart, PartClaim> = {
     'patent-us2034540a',
   ],
   'inc-gas-fill': [
-    'Purified argon-rich fill (commonly argon with nitrogen to suppress internal arcing) plus a red-phosphorus getter flashed during aging to trap residual oxygen and water vapor.',
+    'Purified argon-rich fill (commonly argon with nitrogen to suppress internal arcing) plus a red-phosphorus getter flashed during aging to trap residual oxygen and water vapor. Cutaway markers are schematic heat-flow tracers; the fill gas is invisible.',
     'philips-1941-efficacy',
     'lamptech-coiled-coil',
   ],

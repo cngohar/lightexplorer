@@ -1,8 +1,11 @@
 import { useMemo, useRef } from 'react'
 import { RoundedBox } from '@react-three/drei'
-import { CanvasTexture, DoubleSide, MeshStandardMaterial, SRGBColorSpace } from 'three'
+import { CanvasTexture, DoubleSide, MathUtils, SRGBColorSpace, type Group, type MeshStandardMaterial } from 'three'
 import { useFrame } from '@react-three/fiber'
-import { makeSoftDiscTexture } from '@/lib/scene-textures'
+import { makeBrushedMetalTexture, makeSoftDiscTexture } from '@/lib/scene-textures'
+import { useQualityRank } from '@/lib/explorer-quality'
+import { motionPref } from '@/lib/motion-preference'
+import { SAFE_OPERATING_HEAT } from '@/lib/explorer-physics'
 import { steelTexture } from '../tungsten/period-textures'
 import { Block } from '../WorkshopAvatar'
 import { IncandescentBulbModel } from './IncandescentBulb'
@@ -38,36 +41,90 @@ export function IndustrialBench({ width = 1.55, depth = 2.3 }: { width?: number;
 /** Mandrel Winding Head + 1,500–1,600 °C Hydrogen Annealing Furnace (shop bench 1) */
 export function WinderAndFurnaceRig({
   onSelect,
+  winding = false,
+  annealing = false,
 }: {
   onSelect: () => void
+  winding?: boolean
+  annealing?: boolean
 }) {
+  const quality = useQualityRank()
+  const steel = useMemo(() => steelTexture(1936), [])
+  const brushed = useMemo(() => quality === 0 ? undefined : makeBrushedMetalTexture(quality === 2 ? 256 : 128), [quality])
+  const spindle = useRef<Group>(null)
+  const spindleSpeed = useRef(0)
   const furnaceGlow = useRef<MeshStandardMaterial>(null)
-  useFrame(({ clock }) => {
+  const segments = quality === 2 ? 32 : quality === 1 ? 20 : 10
+  const primaryTurns = 7
+  const secondaryTurns = 4
+  useFrame(({ clock }, delta) => {
+    if (quality === 0) return
+    const dt = Math.min(delta, 0.06)
+    const targetSpeed = winding && !motionPref.reduced ? 5.5 : 0
+    spindleSpeed.current = motionPref.reduced ? 0 : MathUtils.damp(spindleSpeed.current, targetSpeed, targetSpeed ? 9 : 2.4, dt)
+    if (spindle.current) spindle.current.rotation.y += spindleSpeed.current * dt
     if (furnaceGlow.current) {
-      furnaceGlow.current.emissiveIntensity = 0.75 + Math.sin(clock.elapsedTime * 2.2) * 0.14
+      const pulse = annealing && !motionPref.reduced
+        ? Math.sin(clock.elapsedTime * 4) * 0.06 + (quality === 2 ? Math.sin(clock.elapsedTime * 11) * 0.02 : 0)
+        : 0
+      furnaceGlow.current.emissiveIntensity = annealing ? 1.2 + pulse : 0.06
     }
   })
   return (
     <group onClick={(e) => { e.stopPropagation(); onSelect() }}>
       {/* Two-pass Mandrel Winder */}
       <group position={[-0.15, 1.04, -0.02]}>
-        <RoundedBox args={[0.42, 0.24, 0.46]} position-y={0.12} radius={0.015} castShadow>
-          <meshStandardMaterial color="#4f5f68" metalness={0.45} roughness={0.48} />
+        <RoundedBox args={[0.42, 0.24, 0.46]} position-y={0.12} radius={0.015} smoothness={quality === 2 ? 4 : quality === 1 ? 2 : 1} castShadow>
+          <meshStandardMaterial color="#4f5f68" map={quality > 0 ? steel : undefined} bumpMap={brushed} bumpScale={quality === 2 ? 0.004 : 0.002} metalness={0.45} roughness={0.48} />
         </RoundedBox>
-        <mesh position={[0.14, 0.28, 0]} rotation-z={Math.PI / 2}>
-          <cylinderGeometry args={[0.045, 0.045, 0.28, 14]} />
-          <meshStandardMaterial color="#c4ccd2" metalness={0.78} roughness={0.3} />
-        </mesh>
+        <group position={[0.14, 0.28, 0]} rotation-z={Math.PI / 2}>
+          <group ref={spindle}>
+            <mesh>
+              <cylinderGeometry args={[0.009, 0.009, 0.3, segments]} />
+              <meshStandardMaterial color="#c4ccd2" map={quality > 0 ? steel : undefined} bumpMap={brushed} bumpScale={0.0015} metalness={0.78} roughness={0.3} />
+            </mesh>
+            {[-0.12, 0.12].map((y) => (
+              <mesh key={y} position-y={y}>
+                <cylinderGeometry args={[0.055, 0.055, 0.012, segments]} />
+                <meshStandardMaterial color="#667078" map={quality > 0 ? steel : undefined} metalness={0.72} roughness={0.34} />
+              </mesh>
+            ))}
+            {Array.from({ length: primaryTurns }, (_, i) => (
+              <mesh key={`primary-${i}`} position-y={-0.09 + i * (0.18 / Math.max(1, primaryTurns - 1))} rotation-x={Math.PI / 2}>
+                <torusGeometry args={[0.019, 0.0015, quality === 2 ? 8 : 5, quality === 2 ? 28 : quality === 1 ? 18 : 10]} />
+                <meshStandardMaterial color="#bfc7cb" metalness={0.78} roughness={0.29} />
+              </mesh>
+            ))}
+            {Array.from({ length: secondaryTurns }, (_, i) => (
+              <mesh key={`secondary-${i}`} position-y={-0.075 + i * (0.15 / Math.max(1, secondaryTurns - 1))} rotation-x={Math.PI / 2}>
+                <torusGeometry args={[0.035, 0.0018, quality === 2 ? 8 : 5, quality === 2 ? 28 : quality === 1 ? 18 : 10]} />
+                <meshStandardMaterial color="#d0d4d6" metalness={0.78} roughness={0.29} />
+              </mesh>
+            ))}
+          </group>
+          {quality === 2 && [-1, 1].map((side) => (
+            <mesh key={side} position={[0, 0, side * 0.08]} rotation-x={Math.PI / 2}>
+              <torusGeometry args={[0.068, 0.0035, 8, 32]} />
+              <meshStandardMaterial color="#a9b0b4" metalness={0.72} roughness={0.3} />
+            </mesh>
+          ))}
+        </group>
       </group>
       {/* Continuous Hydrogen Tube Furnace */}
       <group position={[-0.15, 1.04, 0.74]}>
-        <RoundedBox args={[0.56, 0.36, 0.56]} position-y={0.18} radius={0.02} castShadow>
+        <RoundedBox args={[0.56, 0.36, 0.56]} position-y={0.18} radius={0.02} smoothness={quality === 2 ? 4 : quality === 1 ? 2 : 1} castShadow>
           <meshStandardMaterial color="#684339" roughness={0.76} />
         </RoundedBox>
         <mesh position={[0, 0.2, 0]} rotation-x={Math.PI / 2}>
-          <cylinderGeometry args={[0.08, 0.08, 0.64, 16]} />
-          <meshStandardMaterial ref={furnaceGlow} color="#3a3330" emissive="#ff6b2b" emissiveIntensity={0.8} />
+          <cylinderGeometry args={[0.08, 0.08, 0.64, segments]} />
+          <meshStandardMaterial ref={furnaceGlow} color="#3a3330" emissive="#ff6b2b" emissiveIntensity={annealing ? 1.2 : 0.06} />
         </mesh>
+        {[0.32, -0.32].map((z) => (
+          <mesh key={z} position={[0, 0.2, z]}>
+            <torusGeometry args={[0.081, quality === 2 ? 0.009 : 0.006, quality === 2 ? 10 : 6, segments]} />
+            <meshStandardMaterial color="#7c8589" map={quality > 0 ? steel : undefined} metalness={0.62} roughness={0.42} />
+          </mesh>
+        ))}
       </group>
     </group>
   )
@@ -150,6 +207,46 @@ export function SealexLineRig({ onSelect }: { onSelect: () => void }) {
   )
 }
 
+const relativePhotometerDials = new Map<number, CanvasTexture>()
+
+function createRelativePhotometerDial(size: number) {
+  const cached = relativePhotometerDials.get(size)
+  if (cached) return cached
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  const ctx = canvas.getContext('2d')!
+  const center = size / 2
+  const radius = size * 0.46
+  ctx.fillStyle = '#33291f'
+  ctx.beginPath()
+  ctx.arc(center, center, radius, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.strokeStyle = '#d9c59f'
+  ctx.lineWidth = size * 0.018
+  ctx.stroke()
+  ctx.lineCap = 'round'
+  ctx.strokeStyle = '#f2e5ca'
+  const divisions = size <= 64 ? 4 : size <= 128 ? 8 : 12
+  for (let i = 0; i <= divisions; i++) {
+    const angle = Math.PI + (i / divisions) * Math.PI
+    ctx.beginPath()
+    ctx.moveTo(center + Math.cos(angle) * radius * 0.7, center + Math.sin(angle) * radius * 0.7)
+    ctx.lineTo(center + Math.cos(angle) * radius * 0.9, center + Math.sin(angle) * radius * 0.9)
+    ctx.stroke()
+  }
+  ctx.fillStyle = '#f2e5ca'
+  ctx.font = `bold ${Math.round(size * 0.12)}px sans-serif`
+  ctx.textAlign = 'center'
+  ctx.fillText('REL.', center, center + radius * 0.48)
+  ctx.font = `${Math.round(size * 0.09)}px sans-serif`
+  ctx.fillText('0', center - radius * 0.66, center + radius * 0.7)
+  ctx.fillText('100', center + radius * 0.68, center + radius * 0.7)
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  relativePhotometerDials.set(size, texture)
+  return texture
+}
+
 /** Integrating-Sphere Photometry & 1936 Interactive Specimen Stand (lab bench) */
 export function PhotometryTestRig({
   run,
@@ -166,6 +263,22 @@ export function PhotometryTestRig({
   onTogglePower: () => void
   onSelectBench: () => void
 }) {
+  const quality = useQualityRank()
+  const segments = quality === 2 ? 48 : quality === 1 ? 32 : 18
+  const dial = useMemo(() => createRelativePhotometerDial(quality === 2 ? 256 : quality === 1 ? 128 : 64), [quality])
+  const needle = useRef<Group>(null)
+  const lever = useRef<Group>(null)
+  useFrame((_, delta) => {
+    const heat = run.broken ? 0 : MathUtils.clamp(run.heat / SAFE_OPERATING_HEAT, 0, 1.35)
+    const output = Math.pow(heat, 2.6) * (run.watts / 60) * (1 - run.blackening * 0.55)
+    const meterAngle = MathUtils.lerp(1.05, -1.05, MathUtils.clamp(output / 1.2, 0, 1))
+    const dt = Math.min(delta, 0.08)
+    if (needle.current) needle.current.rotation.z = motionPref.reduced ? meterAngle : MathUtils.damp(needle.current.rotation.z, meterAngle, 11, dt)
+    if (lever.current) {
+      const switchAngle = run.power ? -0.35 : 0.65
+      lever.current.rotation.x = motionPref.reduced ? switchAngle : MathUtils.damp(lever.current.rotation.x, switchAngle, 18, dt)
+    }
+  })
   return (
     <group>
       {/* Porcelain socket & test bulb */}
@@ -179,19 +292,37 @@ export function PhotometryTestRig({
         </group>
       </group>
       {/* Knife switch & dial box */}
-      <group position={[0.18, 1.06, 0.58]} onClick={(e) => { e.stopPropagation(); onTogglePower() }}>
-        <RoundedBox args={[0.26, 0.08, 0.28]} position-y={0.04} radius={0.012}>
-          <meshStandardMaterial color="#3c2f25" roughness={0.7} />
-        </RoundedBox>
-        <group position={[0, 0.1, 0]} rotation-x={run.power ? -0.35 : 0.65}>
-          <Block at={[0, 0.07, 0]} size={[0.025, 0.14, 0.018]} color="#d0a452" />
-          <Block at={[0, 0.14, 0]} size={[0.045, 0.045, 0.045]} color="#2b211b" />
+      <group position={[0.18, 1.06, 0.58]}>
+        <group onClick={(e) => { e.stopPropagation(); onTogglePower() }}>
+          <RoundedBox args={[0.26, 0.08, 0.28]} position-y={0.04} radius={0.012}>
+            <meshStandardMaterial color="#3c2f25" roughness={0.7} />
+          </RoundedBox>
+          <group ref={lever} position={[0.075, 0.1, 0]}>
+            <Block at={[0, 0.07, 0]} size={[0.025, 0.14, 0.018]} color="#d0a452" />
+            <Block at={[0, 0.14, 0]} size={[0.045, 0.045, 0.045]} color="#2b211b" />
+          </group>
+        </group>
+        <group position={[-0.075, 0.095, 0.148]} onClick={(e) => { e.stopPropagation(); onSelectBench() }}>
+          <mesh>
+            <planeGeometry args={[0.12, 0.12]} />
+            <meshBasicMaterial map={dial} transparent toneMapped={false} />
+          </mesh>
+          <group ref={needle} position-z={0.003}>
+            <mesh position-y={0.021}>
+              <boxGeometry args={[0.0035, 0.045, 0.002]} />
+              <meshBasicMaterial color="#d8603b" toneMapped={false} />
+            </mesh>
+            <mesh position-y={-0.002}>
+              <circleGeometry args={[0.006, quality === 2 ? 16 : 8]} />
+              <meshBasicMaterial color="#e7d8bd" toneMapped={false} />
+            </mesh>
+          </group>
         </group>
       </group>
       {/* Open half-shell integrating dome behind test holder */}
       <mesh position={[-0.28, 1.38, -0.48]} rotation-y={Math.PI * 0.5}>
-        <sphereGeometry args={[0.34, 24, 16, 0, Math.PI]} />
-        <meshStandardMaterial color="#dedbd2" roughness={0.62} side={DoubleSide} />
+        <sphereGeometry args={[0.34, segments, Math.round(segments * 0.67), 0, Math.PI]} />
+        <meshStandardMaterial color="#dedbd2" roughness={0.88} side={DoubleSide} />
       </mesh>
     </group>
   )
