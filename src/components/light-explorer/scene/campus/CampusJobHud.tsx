@@ -106,12 +106,12 @@ export function CampusJobHud({ scenario, job, area, workLocation, stationHere, o
       ) : (
         <section aria-label="Free roam and practice" className="pointer-events-auto mx-auto max-w-3xl rounded-xl border border-[#c49b63]/65 bg-[#272017]/95 px-3.5 py-2.5 shadow-xl sm:px-5 sm:py-3">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <h2 className="font-serif text-lg">{selected ? stations[selected].name : area === 'yard' ? 'Explore the campus' : era === 'hid' || era === 'cfl' ? 'Visit a station' : 'Practice at a bench'}</h2>
+            <h2 className="font-serif text-lg">{selected ? stations[selected].name : area === 'yard' ? 'Explore the campus' : era === 'hid' || era === 'cfl' || era === 'incandescent-era' ? 'Visit a station' : 'Practice at a bench'}</h2>
             {carried && <span className="inline-flex items-center gap-1 text-xs text-[#ffd48d]"><Hand className="size-3" aria-hidden="true" />Carrying {carried.toLowerCase()}</span>}
             {selected && <button className="min-h-8 px-1 text-xs underline underline-offset-2" type="button" onClick={() => setSelected(null)}>All benches</button>}
           </div>
-          <p role="status" className="mt-0.5 text-[11px] text-[#efcd9c]">{message || (animation ? 'Working…' : area === 'yard' ? 'Walk to any door or choose a building on the map.' : era === 'hid' || era === 'cfl' ? 'Choose a station to inspect its equipment.' : 'Tap a bench or choose a tool to practice.')}</p>
-          {(onYard || tongs === 'hand' || ((era === 'langmuir' || era === 'hid' || era === 'cfl') && children)) && (
+          <p role="status" className="mt-0.5 text-[11px] text-[#efcd9c]">{message || (animation ? 'Working…' : area === 'yard' ? 'Walk to any door or choose a building on the map.' : era === 'hid' || era === 'cfl' || era === 'incandescent-era' ? 'Choose a station to inspect its equipment.' : 'Tap a bench or choose a tool to practice.')}</p>
+          {(onYard || tongs === 'hand' || ((era === 'langmuir' || era === 'hid' || era === 'cfl' || era === 'incandescent-era') && children)) && (
             <div className="mt-2 flex max-h-[26dvh] flex-wrap gap-1.5 overflow-y-auto">
               {children}
               {practice.map(({ action: demo }) => <button key={demo.label} type="button" className={STATUS_BUTTON} disabled={disabled} onClick={() => queue(demo)}>{demo.label}</button>)}

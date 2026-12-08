@@ -116,7 +116,7 @@ export const SCHENECTADY_APPARATUS: Claim[] = [
   {
     title: 'Works Yard · Mazda C',
     evidence: 'Documented',
-    text: 'The 750 W and 1,000 W Mazda C lamps of 1913 were nitrogen-filled. The display models the early spherical glass globe with a long neck and a single tungsten helix. The pole and mounting are reconstructed.',
-    refs: [['Smithsonian · Nitrogen-filled standard tungsten lamp', MAZDA_C_SPECIMEN], ['US 1,180,159 · Spherical figure 3', LANGMUIR_PATENT]],
+    text: 'The 750 W and 1,000 W Mazda C lamps of 1913 were nitrogen-filled. The display models the early spherical glass globe with a long neck and a single tungsten helix after US 1,180,159 Figure 3; Smithsonian object nmah_995747 (c. 1925 NBS standard tungsten lamp) serves only as a later gas-filled comparator.',
+    refs: [['US 1,180,159 · Spherical figure 3', LANGMUIR_PATENT], ['Smithsonian · c. 1925 Standard tungsten lamp (comparator)', MAZDA_C_SPECIMEN]],
   },
 ]

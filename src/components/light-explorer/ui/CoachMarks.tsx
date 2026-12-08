@@ -59,9 +59,9 @@ const COACHES_1913: Coach[] = [
 ]
 
 const COACHES_1936: Coach[] = [
-  { id: 'look', text: 'Use Cutaway to see the tungsten windings through the glass.' },
-  { id: 'power', text: 'Open Coil comparison to record both filaments at the same voltage and fill.', done: (st) => st.powered },
-  { id: 'travel', text: 'Return to campus to try the two-pass winding bench or build the whole lamp.' },
+  { id: 'look', text: 'Walk the four 1936 wings with WASD or click any station on the Campus Map.' },
+  { id: 'power', text: 'At the South Photometry Bench, compare Single Coil vs. Double Coil across 50, 60, and 100 W.' },
+  { id: 'travel', text: 'Click Build 1936 lamp to follow mandrel winding, H₂ heat-set, acid etch, inside frost, Sealex, and aging.' },
 ]
 
 const COACHES_1938: Coach[] = [

@@ -108,6 +108,20 @@ export const SLOTS = {
   cflCapJig: slot('assembly', -0.45, 0.76),
   cflTestHolder: slot('test', 0.16, -0.48, 1.13),
   cflTestSwitch: slot('test', -0.38, 0.58, 1.21),
+  incWireStock: slot('filament', -0.15, -0.78),
+  incWinderJig: slot('filament', -0.15, -0.02, 1.13),
+  incFurnaceJig: slot('filament', -0.15, 0.74, 1.18),
+  incAcidJig: slot('stores', -0.15, 0.0, 1.13),
+  incBlankStock: slot('glass', 0.18, -0.72),
+  incFrostJig: slot('glass', 0.18, 0.45, 1.13),
+  incFlareStock: slot('stem', 0.18, -0.72),
+  incStemJig: slot('stem', 0.18, 0.45, 1.13),
+  incMountJig: slot('assembly', 0.18, -0.78, 1.13),
+  incSealexJig: slot('assembly', 0.18, 0.02, 1.13),
+  incBaseStock: slot('assembly', -0.38, 0.72),
+  incBasingJig: slot('assembly', 0.18, 0.78, 1.13),
+  incTestHolder: slot('test', 0.18, -0.48, 1.13),
+  incTestSwitch: slot('test', 0.18, 0.58, 1.21),
 } as const
 
 export type SlotId = keyof typeof SLOTS
@@ -168,6 +182,17 @@ export const PARTS = {
   cflHousing: 'Diffuser bulb & housing',
   cflCap: 'E27 screw cap',
   cflSubassembly: 'Tube & control-gear core',
+  incWireSpool: 'Pacz non-sag tungsten wire',
+  incWoundCoil: 'Double coil on molybdenum mandrels',
+  incAnnealedCoil: 'Hydrogen heat-set coiled-coil',
+  incEtchedCoil: 'Acid-etched double-helical filament',
+  incClearBlank: 'Ribbon-blown clear A-19 blank',
+  incFrostedBulb: 'Pipkin inside-frosted A-19 bulb',
+  incFlareStock: 'Glass flare, exhaust tube & Dumet leads',
+  incFlareStem: 'Tipless pinch stem with Dumet leads',
+  incMount: 'Automount stem with coiled-coil & getter',
+  incSealedBulb: 'Sealex argon-filled tipless bulb',
+  incBrassBase: 'Edison brass screw cap & cement collar',
   platinumSpiral: 'Platinum spiral',
   platinumIridium: 'Platinum-iridium spiral',
   platinumWire: 'Platinum wire',
@@ -191,7 +216,7 @@ export type PartId = keyof typeof PARTS
 export type Portable = PartId | 'tongs'
 export type Inventory = Partial<Record<PartId, SlotId>>
 type Phase = string
-export type Effect = 'heat' | 'cut' | 'bake' | 'blow' | 'pump' | 'seal' | 'light' | 'fit' | 'solder' | 'mix' | 'press' | 'sinter' | 'wind' | 'rewind' | 'mount' | 'dry' | 'fill' | 'coat' | 'preheat' | 'mercury' | 'dose'
+export type Effect = 'heat' | 'cut' | 'bake' | 'blow' | 'pump' | 'seal' | 'light' | 'fit' | 'solder' | 'mix' | 'press' | 'sinter' | 'wind' | 'rewind' | 'mount' | 'dry' | 'fill' | 'coat' | 'preheat' | 'mercury' | 'dose' | 'etch'
 export type PrototypeEffect = 'melt' | 'shunt-melt' | 'chatter' | 'regulator' | 'flake' | 'soot' | 'steady' | 'cotton' | 'carbon'
 type Move = { kind: 'move'; phase: Phase; part: PartId; destination: SlotId; placement: string; after?: number[] }
 type Work = {

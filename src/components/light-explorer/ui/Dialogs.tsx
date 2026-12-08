@@ -534,8 +534,8 @@ export default function Dialogs() {
   // Era-aware dialogs: each laboratory has its own welcome / help /
   // notebook; Sources and About are shared (registry-driven).
   const view = useExplorer((s) => s.view)
-  if (view === 'hid' || view === 'cfl' || view === 'led') return <><SourcesDialog /><AboutDialog /></>
-  if (view === 'incandescent-era' || view === 'fluorescent' || view === 'halogen') return <><LampWorksDialog era={view} /><SourcesDialog /><AboutDialog /></>
+  if (view === 'incandescent-era' || view === 'hid' || view === 'cfl' || view === 'led') return <><SourcesDialog /><AboutDialog /></>
+  if (view === 'fluorescent' || view === 'halogen') return <><LampWorksDialog era={view} /><SourcesDialog /><AboutDialog /></>
   if (view === 'tungsten') {
     return (
       <>

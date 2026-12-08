@@ -26,6 +26,7 @@ import type { LightEra } from '@/data/types'
 import { LIGHT_EXPLORER_SEO } from '@/data/seo'
 
 const MenloParkCampus = lazy(() => import('@/components/light-explorer/scene/menlo/MenloParkCampus'))
+const IncandescentCampus = lazy(() => import('@/components/light-explorer/scene/incandescent/IncandescentCampus'))
 const HidCampus = lazy(() => import('@/components/light-explorer/scene/hid/HidCampus'))
 const CflCampus = lazy(() => import('@/components/light-explorer/scene/cfl/CflCampus'))
 const LedCampus = lazy(() => import('@/components/light-explorer/scene/led/LedCampus'))
@@ -127,14 +128,13 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
 
   // Offer the first-visit briefing when the player chooses free exploration.
   useEffect(() => {
-    if (view === 'gateway' || view === 'hid' || view === 'cfl' || view === 'led' || !entered || useExplorer.getState().buildActive) return
+    if (view === 'gateway' || view === 'incandescent-era' || view === 'hid' || view === 'cfl' || view === 'led' || !entered || useExplorer.getState().buildActive) return
     if (view === 'tungsten' && useExplorer.getState().benchFocus !== 0) return
     const key =
       view === 'tungsten'
         ? 'le-tw-briefing-seen'
         : view === 'langmuir'
           ? 'le-lm-briefing-seen'
-          : view === 'incandescent-era' ? 'le-incandescent-briefing-seen'
           : view === 'fluorescent' ? 'le-fluorescent-briefing-seen'
           : view === 'halogen' ? 'le-halogen-briefing-seen' : 'le-menlo-briefing-seen'
     let seen = false
@@ -263,7 +263,7 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
           else st.startVacuum()
         }
       } else if (e.key === ' ') {
-        if (st.view === 'hid' || st.view === 'cfl' || st.view === 'led' || (st.view === 'lab' && st.menloFocus !== 'test')) return
+        if (st.view === 'incandescent-era' || st.view === 'hid' || st.view === 'cfl' || st.view === 'led' || (st.view === 'lab' && st.menloFocus !== 'test')) return
         if (target?.closest('button, a, [role="button"]')) return
         // Space also drives the mini games' hold-to-feed buttons (and the
         // tour card is a modal story), so the knife switch must not throw
@@ -331,6 +331,7 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
           <motion.div key={view} className="fixed inset-0" initial={{ opacity: 1 }}>
             <Suspense fallback={<LoadingScreen onReadHistory={onReadHistory} />}>
               {view === 'lab' ? <MenloParkCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
+                : view === 'incandescent-era' ? <IncandescentCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
                 : view === 'hid' ? <HidCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
                 : view === 'cfl' ? <CflCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
                 : view === 'led' ? <LedCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />

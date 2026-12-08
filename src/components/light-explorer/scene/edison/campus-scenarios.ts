@@ -161,7 +161,7 @@ function modern(era: 'tungsten' | 'langmuir' | 'incandescent-era'): CampusScenar
       input: 'globe', output: 'globe', note: 'Grip the neck of the glass envelope with the tool you carried over.',
     },
     practices, orders, initial: { index: 0, held: null, inventory },
-    artifact: gas ? 'https://americanhistory.si.edu/collections/object/nmah_995747?form=FUNPYRYGFFP' : 'https://americanhistory.si.edu/collections/object/nmah_751122',
+    artifact: gas ? 'https://patents.google.com/patent/US1180159A/en' : 'https://americanhistory.si.edu/collections/object/nmah_751122',
     notebook: gas ? '1913 · Schenectady, New York · General Electric Research Laboratory' : 'Váci út, Újpest · Patent and production records, 1900–1912',
     notes: gas ? [
       'Langmuir filed for his gas-filled lamp in April 1913. Figure 3 shows a spherical bulb with a single V-shaped helix near the center on long tungsten leads. The job uses drawn tungsten wire and the early nitrogen fill.',
@@ -176,7 +176,7 @@ function modern(era: 'tungsten' | 'langmuir' | 'incandescent-era'): CampusScenar
     ],
     sources: gas ? [
       ['Langmuir · 1913 patent application and drawings', 'https://patents.google.com/patent/US1180159A/en'],
-      ['Smithsonian · Nitrogen-filled Standard Tungsten Lamp', 'https://americanhistory.si.edu/collections/object/nmah_995747?form=FUNPYRYGFFP'],
+      ['Smithsonian · c. 1925 Standard Tungsten Lamp (NBS comparator)', 'https://americanhistory.si.edu/collections/object/nmah_995747?form=FUNPYRYGFFP'],
       ['Smithsonian · 1913 lamp photograph', 'https://repository.si.edu/server/api/core/bitstreams/e978b3b5-b4b9-4e4f-9fc5-7a37334a9189/content'],
       ['Library of Congress · 1907 Schenectady Works panorama', 'https://www.loc.gov/item/2007661113/'],
       ['miSci · General Electric Research Laboratory photographs', 'https://ftp.nyheritage.org/node/16526'],
@@ -211,8 +211,8 @@ const incandescent: CampusScenario = {
     'Period patents describe argon-rich gas and coiled-coil filaments in the same lamp. A later drawing shows a glass stem, lead wires and supports holding a double coil inside the bulb.',
     'The lamp works is an interpretive setting. The sequence compresses time and simplifies mandrel removal, heat treatment, and factory equipment for play.',
   ],
-  sources: getSources(['patent-us2034540a', 'patent-us2049338a', 'patent-us2145105a', 'philips-1941-efficacy']).map(({ title, url }) => [title, url]),
-  artifact: 'https://patents.google.com/patent/US2145105A/en',
+  sources: getSources(['patent-us2034540a', 'patent-us2067746a', 'patent-us1410499a', 'patent-us1687510a', 'philips-1941-efficacy']).map(({ title, url }) => [title, url]),
+  artifact: 'https://patents.google.com/patent/US2034540A/en',
 }
 
 const fluorescentOrders = [
