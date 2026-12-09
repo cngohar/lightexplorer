@@ -4,9 +4,9 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { DAVY_INTERPRETATION, DAVY_REFERENCES, INSPECTIONS, SPECIMENS, SPECIMEN_IDS, type Inspection } from '@/data/davy-era'
 import { useUnlockedAchievements } from '@/lib/achievements'
 import { recordLabMilestone, useLabMilestones } from '@/lib/lab-milestones'
-import { AISLES, DESTINATIONS, GALLERY_INNER, LEVEL_NAMES, nearestLevel, R, ROOMS, STAIRCASES, STATIONS, THEATRE, type Level, type Position, type StationId } from './davy-layout'
+import { AISLES, DESTINATIONS, GALLERY_INNER, LEVEL_NAMES, nearestLevel, R, ROOMS, STAIRCASES, STATIONS, STREET_FRONT, STREET_PLAN, THEATRE, type Destination, type Level, type Position, type StationId } from './davy-layout'
 import { CLAMPS, LINKS, TROUGHS, batteryReady, chargedCount, currentAmps, luminousFlux, trialResult, type DavyControls, type DavyRun } from './davy-simulation'
-import { WALK_TARGETS, walkingRoute, type WalkTarget } from './davy-route'
+import { HOUSE_ROUTES, type HouseRoutes, type WalkTarget } from './davy-route'
 import styles from './DavyCampus.module.css'
 
 const inspectionNotes: Record<Inspection, string> = {
@@ -138,19 +138,22 @@ export function DavyArchive({ open, close }: { open: boolean; close: () => void 
   </DialogContent></Dialog>
 }
 
-export function HouseMap({ close, position, target }: { close: () => void; position: Position; target?: WalkTarget }) {
+export function HouseMap({ close, position, target, places = DESTINATIONS, routes = HOUSE_ROUTES }: {
+  close: () => void; position: Position; target?: WalkTarget; places?: readonly Destination[]; routes?: HouseRoutes
+}) {
   const [level, setLevel] = useState<Level>(() => nearestLevel(position.y))
-  const destinations = DESTINATIONS.filter((p) => p.level === level)
+  const destinations = places.filter((p) => p.level === level)
   const currentLevel = nearestLevel(position.y)
-  const turns = useMemo(() => target ? walkingRoute(position, target) : [], [position, target])
+  const halfWidth = level === -1 ? Math.max(19, Math.abs(position.x) + 2) : 19
+  const turns = useMemo(() => target ? routes.walkingRoute(position, target) : [], [position, target, routes])
   const route = [position, ...turns]
-  const goal = turns.at(-1) ?? (target && WALK_TARGETS[target])
+  const goal = turns.at(-1) ?? (target && routes.targets[target])
   return <Dialog open onOpenChange={(v) => { if (!v) close() }}><DialogContent className={styles.dialog}>
     <DialogTitle>Plan of the Institution</DialogTitle><DialogDescription>{goal ? 'Walking route to ' + goal.label + ' · ' + LEVEL_NAMES[nearestLevel(goal.y) + 2] : '21 Albemarle Street · Explore the four floors.'}</DialogDescription>
     <div className={styles.choices}>{LEVEL_NAMES.map((n, i) => <button key={n} aria-pressed={level === i - 2} onClick={() => setLevel((i - 2) as Level)}>{n}</button>)}</div>
-    <svg viewBox="-19 -3 38 48" className={styles.floorPlan} role="img" aria-label={'Floor plan of the ' + LEVEL_NAMES[level + 2]}>
+    <svg viewBox={`${-halfWidth} -3 ${2*halfWidth} ${level === -1 ? 52 : 48}`} className={styles.floorPlan} role="img" aria-label={'Floor plan of the ' + LEVEL_NAMES[level + 2]}>
       <g transform="translate(0,9) scale(1,-1)" stroke="#7d725b" strokeWidth=".12">
-        {level === -1 && <path d="M-18.6 -20.15H17V-34.5H-18.6Z" fill="#cfccbc" />}
+        {level === -1 && <rect x={-STREET_PLAN.walkEnd} y={STREET_PLAN.opposite} width={2*STREET_PLAN.walkEnd} height={STREET_FRONT-STREET_PLAN.opposite} fill="#cfccbc" />}
         {ROOMS.filter((r) => r.level === level).map((r) => <rect key={r.id} x={r.x0} y={r.z0} width={r.x1-r.x0} height={r.z1-r.z0} fill="#e7dcc5" />)}
         {STAIRCASES.filter((s) => level >= s.bottom && level <= s.top).map((s) => <g key={s.name}><rect x={s.left} y="-12.8" width="4.2" height="8.68" fill="#d2c9b6" />{Array.from({length: 11}, (_,i) => <path key={i} d={'M' + s.left + ' ' + (-10.5 + i * 0.46) + 'h4.2'} />)}</g>)}
         {level >= 0 && <g>

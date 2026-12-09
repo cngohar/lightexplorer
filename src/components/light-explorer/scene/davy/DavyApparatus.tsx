@@ -3,10 +3,10 @@ import { useFrame } from '@react-three/fiber'
 import { CatmullRomCurve3, Group, Vector3 } from 'three'
 import type { Inspection } from '@/data/davy-era'
 import type { EffectiveQuality } from '@/lib/explorer-store'
-import { RISE } from './davy-layout'
+import { DavyFolio } from './DavyFolio'
 import { hotColor, type DavyControls, type DavyRun } from './davy-simulation'
 import type { WalkInput } from './DavyNavigation'
-import { Piece, Pick, type Vec } from './DavyParts'
+import { type Vec } from './DavyParts'
 import { DavyBattery } from './DavyBattery'
 import { DavyBench } from './DavyBench'
 import { SpecimenTray } from './DavySpecimen'
@@ -48,14 +48,7 @@ export function DavyApparatus({ run, inspection, quality, reduced, input, contro
     <Plaque text="Galvanic electricity" width={0.85} at={[0, 0.87, -1.55]} />
     {moving && spark && <Particles at={[sparkX, sampleY, sparkZ]} color={run.specimen === 'copper' ? '#94e774' : '#fff1c2'} count={quality === 'high' ? 12 : 5} />}
     {run.temperature > 900 && <pointLight position={[sparkX, sampleY + 0.035, sparkZ]} color={hotColor(run.temperature)} intensity={(run.temperature - 900) / 9000} distance={0.6} />}
-    <group position={[-3.7, -RISE + 1.0, -16.6]}>
-      <Piece at={[0, 0, 0]} size={[0.59, 0.055, 0.41]} color="#664732" />
-      {[-1, 1].map((s) => <group key={s} position={[s * 0.138, 0.052, 0]} rotation={[0, 0, s * -0.08]}>
-        <Piece at={[0, 0, 0]} size={[0.275, 0.027, 0.38]} color="#edddb5" />
-        {Array.from({ length: 8 }, (_, i) => <Piece key={i} at={[0, 0.015, -0.12 + 0.031 * i]} size={[0.195, 0.002, 0.004]} color="#806c56" />)}
-      </group>)}
-      <Pick name="Lecture folio" at={[0, 0.06, 0]} size={[0.62, 0.12, 0.44]} operate={onFolio} />
-    </group>
+    <DavyFolio open={onFolio} />
     {leads.map((curve, i) => <mesh key={i}><tubeGeometry args={[curve, curve.points.length * 7, 0.0055, 7, false]} />
       <meshStandardMaterial color={i === 1 ? '#987153' : '#795642'} metalness={0.44} roughness={0.46} /></mesh>)}
   </>

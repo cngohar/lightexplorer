@@ -109,7 +109,7 @@ function collectGatingAncestors(target: TechNode, seen = new Set<TechNodeId>()):
     seen.add(parentId)
     const parent = TECH_NODE_MAP[parentId]
     if (!parent) continue
-    if (parent.buildState === 'not-built') {
+    if (parent.buildState === 'not-built' || parent.optionalResearch) {
       gates.push(...collectGatingAncestors(parent, seen))
       continue
     }
@@ -151,7 +151,7 @@ export function resolveTechTreeStatuses(
     }
     const gates = collectGatingAncestors(node)
     const prereqsMet = gates.every((id) => researched[id] ||
-      (legacyMenloAccess && id === 'davy-1802'))
+      (legacyMenloAccess && id === 'davy-1802' && node.branch !== 'precursor'))
     statuses[node.id] = prereqsMet || freeRoam ? 'available' : 'locked'
   }
   return statuses
@@ -169,6 +169,10 @@ export function isEraAccessible(
       node.buildState !== 'not-built' &&
       statuses[node.id] !== 'locked',
   )
+}
+
+export function unlockedResearchPreview(node: TechNode, statuses: Record<TechNodeId, TechNodeStatus>, freeRoam: boolean) {
+  if (freeRoam || node.prerequisites.every((id) => statuses[id] === 'researched')) return node.researchPreview
 }
 
 export function countBuiltNodes(): number {

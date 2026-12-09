@@ -14,6 +14,8 @@ const INITIAL_QUALITY = resolveInitialEffectiveQuality()
 
 const AIR_TINT: Record<Exclude<AppView, 'gateway'>, string> = {
   'davy-1802': '#c4b69a',
+  'lindsay-1835': '#d9c098',
+  'davy-1808': '#c4b69a',
   lab: '#e7b76f',
   tungsten: '#f2c77e',
   langmuir: '#d6e5e9',
@@ -76,7 +78,7 @@ export default function CampusCanvas({ place, date, onRendererError, onSceneRead
           aria-label={atBench ? 'Interactive 3D Free Lab at ' + place : 'Walkable 3D ' + place + ' campus'}
         >
           <LaboratoryRuntime />
-          {view !== 'gateway' && <EraAtmosphere view={view} />}
+          {view !== 'gateway' && view !== 'lindsay-1835' && <EraAtmosphere view={view} />}
           {scene}
         </Canvas>
       </div>

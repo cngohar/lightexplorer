@@ -1,4 +1,6 @@
 import type { LightEra } from './types'
+import { LINDSAY_SOURCES, LINDSAY_SUMMARY } from './lindsay-era'
+import { ARC_SOURCES, ARC_SUMMARY } from './davy-arc-era'
 import { DAVY_SOURCES } from './davy-era'
 import { FLUORESCENT_SOURCES } from './fluorescent-era'
 import { HALOGEN_SOURCES } from './halogen-era'
@@ -16,6 +18,18 @@ export const LIGHT_ERAS: LightEra[] = [
     shortLabel: 'Davy 1802', bulbType: 'Open-air incandescence', status: 'available',
     historicalSummary: 'Inside the Royal Institution, four trough batteries drove a thin platinum slip to white heat and fusion.',
     visual: 'davy-1802', route: null, sceneId: 'davy-1802-royal-institution', sourceRefs: DAVY_SOURCES,
+  },
+  {
+    id: 'davy-1808', year: 1808, period: '1808–10', title: 'Davy Carbon-Arc Demonstration',
+    shortLabel: 'Davy Carbon Arc', bulbType: 'Continuous carbon arc', status: 'available',
+    historicalSummary: ARC_SUMMARY, visual: 'davy-1808', route: null,
+    sceneId: 'davy-1808-royal-institution', sourceRefs: ARC_SOURCES,
+  },
+  {
+    id: 'lindsay-1835', year: 1835, period: '1835', title: 'Lindsay Constant Electric Light',
+    shortLabel: 'Lindsay 1835', bulbType: 'Constant electric light', status: 'available',
+    historicalSummary: LINDSAY_SUMMARY, visual: 'lindsay-1835', route: null,
+    sceneId: 'lindsay-1835-thistle-hall', sourceRefs: LINDSAY_SOURCES,
   },
   {
     id: 'edison-1879',

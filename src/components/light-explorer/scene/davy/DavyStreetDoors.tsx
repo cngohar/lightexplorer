@@ -26,7 +26,7 @@ function StreetDoorLeaf({ id, input, reduced }: DoorProps & { id: StreetDoor }) 
       </group>)}</group>)}
       <mesh position={[w - 0.14, 1.03, -0.095]}><sphereGeometry args={[0.055, 12, 8]} /><meshStandardMaterial color="#c8aa68" roughness={0.27} metalness={0.45} /></mesh>
     </group>
-    <Plaque text={id === 'main' ? '21  ·  ROYAL INSTITUTION' : 'GALLERY ENTRANCE'} at={[0, 2.71, -0.145]} width={id === 'main' ? 2.15 : 1.69} yaw={Math.PI} />
+    <Plaque text={id === 'main' ? '21  ·  ROYAL INSTITUTION' : 'GALLERY ENTRANCE'} at={[0, 3.78, -0.10]} width={id === 'main' ? 2.15 : 1.69} yaw={Math.PI} />
   </group>
 }
 

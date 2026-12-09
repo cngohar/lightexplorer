@@ -96,3 +96,10 @@
  .objective p {font-size:11px}.location {margin-bottom:4px; padding-bottom:3px}.routeCue,.objectiveProgress {margin-top:5px}
  .walkPad {bottom:8px; right:11px}
 }
+
+@media(max-height:600px) and (orientation:landscape) {
+ .handling {display:grid;grid-template-columns:36vw 1fr;grid-template-rows:auto minmax(0,1fr);gap:5px;padding:57px 10px 8px}
+ .handling .objective {position:static;grid-area:1 / 1;width:100%}
+ .handling .stationArea {position:static;grid-area:2 / 1;min-height:0}
+ .handling .card {width:100%;max-height:100%}
+}

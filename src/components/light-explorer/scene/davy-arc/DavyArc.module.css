@@ -1,0 +1,4 @@
+.meters {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 9px;margin:6px 0;padding:7px 0;border-block:1px solid #c4b89c;font-variant-numeric:tabular-nums}
+.meters dt {font-size:10px;color:#655c49}
+.meters dd {margin:0;font-size:13px;font-weight:600;white-space:nowrap;color:#362f24}
+.gap input {display:block;width:100%;margin:0 0 5px;min-height:23px;accent-color:#45614c;cursor:pointer}

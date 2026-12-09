@@ -55,6 +55,8 @@ const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1]
  */
 const STAGE_BULB: Record<LightEra['visual'], { mobile: string; desktop: string }> = {
   'davy-1802': { mobile: 'w-[clamp(130px,24vh,180px)]', desktop: 'md:w-[clamp(170px,32vh,270px)]' },
+  'davy-1808': { mobile: 'w-[clamp(130px,24vh,180px)]', desktop: 'md:w-[clamp(170px,32vh,270px)]' },
+  'lindsay-1835': { mobile: 'w-[clamp(120px,24vh,180px)]', desktop: 'md:w-[clamp(170px,32vh,270px)]' },
   'edison-1879': { mobile: 'w-[clamp(100px,17vh,128px)]', desktop: 'md:w-[clamp(148px,23vh,200px)]' },
   tungsten: { mobile: 'w-[clamp(96px,16vh,124px)]', desktop: 'md:w-[clamp(142px,22vh,196px)]' },
   langmuir: { mobile: 'w-[clamp(96px,16vh,124px)]', desktop: 'md:w-[clamp(142px,22vh,196px)]' },
@@ -73,6 +75,8 @@ const STAGE_BULB: Record<LightEra['visual'], { mobile: string; desktop: string }
  */
 const ERA_TINT: Record<LightEra['visual'], string> = {
   'davy-1802': 'radial-gradient(900px 500px at 50% 34%, rgba(100,132,98,0.13), transparent 70%)',
+  'davy-1808': 'radial-gradient(900px 500px at 50% 34%, rgba(154,107,68,0.13), transparent 70%)',
+  'lindsay-1835': 'radial-gradient(900px 500px at 50% 34%, rgba(112,139,124,0.18), transparent 70%)',
   'edison-1879': 'radial-gradient(1000px 560px at 50% 34%, rgba(214,150,42,0.10), transparent 70%)',
   tungsten: 'radial-gradient(1000px 560px at 50% 30%, rgba(236,190,120,0.10), transparent 70%)',
   langmuir: 'radial-gradient(1000px 560px at 50% 30%, rgba(125,152,168,0.12), transparent 70%)',

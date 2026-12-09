@@ -15,7 +15,7 @@
 
 import { useSyncExternalStore } from 'react'
 
-export type AchievementEra = '1802' | '1879' | '1904' | '1913' | '1936' | '1938' | '1959' | '1962' | '1980' | '2000' | 'timeline'
+export type AchievementEra = '1802' | '1808' | '1835' | '1879' | '1904' | '1913' | '1936' | '1938' | '1959' | '1962' | '1980' | '2000' | 'timeline'
 
 export interface Achievement {
   id: string
@@ -31,6 +31,10 @@ export interface Achievement {
 export const ACHIEVEMENTS: Achievement[] = [
   { id: 'davy-platinum-fusion', era: '1802', title: 'White heat and fusion', detail: 'Repeated Davy’s observation of a thin platinum slip becoming white-hot and fusing.', hint: 'Fill and link the four troughs, place the platinum slip, fasten both clamps and close the contact.' },
   { id: 'charcoal-spark-observed', era: '1802', title: 'The charcoal contact', detail: 'Saw a white contact spark followed by red embers.', hint: 'Bring two charcoal contacts together on the charged circuit.' },
+  { id: 'davy-carbon-arc-1808', era: '1808', title: 'An ascending arch', detail: 'Sustained a four-inch charcoal arc in open air.', hint: 'Strike the points together, then withdraw them to four inches and hold the gap.' },
+  { id: 'lindsay-reading-1835', era: '1835', title: 'A book at a foot and a half', detail: 'Sustained a readable page at Lindsay’s reported distance of 18 inches.', hint: 'Hold a steady light on the book at the 18-inch mark.' },
+  { id: 'lindsay-split-lights', era: '1835', title: 'Two or three lights', detail: 'Read at 18 inches with both two and three branches on the model battery.', hint: 'Take a steady reading with each split-light setting.' },
+  { id: 'lindsay-ledger-note', era: '1835', title: 'A Dundee ledger entry', detail: 'Filed a measured reading beside Lindsay’s letter.', hint: 'Carry a reading from the rail to the ledger desk.' },
   // ── Menlo Park · 1879 ────────────────────────────────────────
   {
     id: 'first-light',
@@ -279,6 +283,8 @@ export const ACHIEVEMENTS: Achievement[] = [
 
 const ERA_LABEL: Record<AchievementEra, string> = {
   '1802': 'Royal Institution · 1802',
+  '1808': 'Royal Institution · 1808–10',
+  '1835': 'Dundee · 1835',
   '1879': 'Menlo Park · 1879',
   '1904': 'Budapest · 1904',
   '1913': 'Schenectady · 1913',
@@ -303,6 +309,8 @@ const ENTRY_PREFIX = `${LEGACY_KEY}:`
 // Visit entries contribute to the timeline achievement without appearing in the cabinet.
 const VISIT_FOR_VIEW: Record<string, string> = {
   'davy-1802': 'visit-davy-1802',
+  'davy-1808': 'visit-davy-1808',
+  'lindsay-1835': 'visit-lindsay-1835',
   lab: 'visit-1879',
   tungsten: 'visit-1904',
   langmuir: 'visit-1913',

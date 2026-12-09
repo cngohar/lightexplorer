@@ -4,7 +4,7 @@ import { Group } from 'three'
 import { ArrowUp, Check, Compass, MapPin } from 'lucide-react'
 import type { WalkInput } from './DavyNavigation'
 import { objectiveAchieved, type DavyObjective, type VisitProgress } from './davy-objectives'
-import { walkingRoute, type Landmark, type WalkTarget } from './davy-route'
+import { HOUSE_ROUTES, type HouseRoutes, type Landmark, type WalkTarget } from './davy-route'
 import type { StationId } from './davy-layout'
 import type { DavyRun } from './davy-simulation'
 import styles from './DavyCampus.module.css'
@@ -26,7 +26,7 @@ export function WalkingMarker({ waypoint, reduced }: { waypoint: RefObject<Landm
 
 type RouteProps = { input: RefObject<WalkInput>; waypoint: RefObject<Landmark | null> }
 const bearings = ['Ahead', 'Ahead to the right', 'Right', 'Behind to the right', 'Behind you', 'Behind to the left', 'Left', 'Ahead to the left']
-function WalkingDirections({ target, input, waypoint }: RouteProps & { target: WalkTarget }) {
+export function WalkingDirections({ target, input, waypoint, routes = HOUSE_ROUTES }: RouteProps & { target: WalkTarget; routes?: HouseRoutes }) {
   const [cue, setCue] = useState<{ angle: number; metres: number; label: string } | null>(null)
   useEffect(() => {
     let last = { x: Infinity, y: Infinity, z: Infinity }, yaw = Infinity
@@ -35,7 +35,7 @@ function WalkingDirections({ target, input, waypoint }: RouteProps & { target: W
       const moved = Math.hypot(p.x - last.x, p.y - last.y, p.z - last.z) >= 0.24
       if (!moved && view.yaw === yaw) return
       if (moved) {
-        waypoint.current = walkingRoute(p, target)[0] ?? null
+        waypoint.current = routes.walkingRoute(p, target)[0] ?? null
         last = { ...p }
       }
       yaw = view.yaw
@@ -47,7 +47,7 @@ function WalkingDirections({ target, input, waypoint }: RouteProps & { target: W
     update()
     const timer = window.setInterval(update, 125)
     return () => { window.clearInterval(timer); waypoint.current = null }
-  }, [target, input, waypoint])
+  }, [target, input, waypoint, routes])
   return <div className={styles.routeCue}>{cue ? <>
     <ArrowUp size={15} aria-hidden="true" style={{ transform: 'rotate(' + cue.angle + 'deg)' }} />
     <span><span className={styles.srOnly}>{bearings[(Math.round(cue.angle / 45) % 8 + 8) % 8]}. </span>{cue.label}</span><strong>{cue.metres} m</strong>

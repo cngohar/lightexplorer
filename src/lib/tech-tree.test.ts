@@ -8,6 +8,7 @@ import {
   isEraAccessible,
   migrateOriginAccess,
   resolveTechTreeStatuses,
+  unlockedResearchPreview,
 } from './tech-tree'
 
 describe('grand tech-tree graph and progression', () => {
@@ -33,6 +34,8 @@ describe('grand tech-tree graph and progression', () => {
   test('the new campaign begins at Davy and requires the platinum trial before Menlo Park', () => {
     const statuses = resolveTechTreeStatuses({}, [], false, {})
     assert.equal(statuses['davy-1802'], 'available')
+    assert.equal(statuses['arc-1809'], 'locked')
+    assert.equal(isEraAccessible('davy-1808', statuses, false), false)
     assert.equal(statuses['swan-1878'], 'not-built')
     assert.equal(statuses['copper-leads-1879'], 'locked')
     assert.equal(statuses['edison-1879'], 'locked')
@@ -45,7 +48,34 @@ describe('grand tech-tree graph and progression', () => {
     const earned = resolveTechTreeStatuses({ 'davy-platinum-fusion': 10 }, [], false)
     assert.equal(earned['davy-1802'], 'researched')
     assert.equal(earned['edison-1879'], 'available')
+    assert.equal(earned['arc-1809'], 'available')
+    assert.equal(isEraAccessible('davy-1808', earned, false), true)
+    for (const researched of [
+      resolveTechTreeStatuses({ 'davy-carbon-arc-1808': 1 }, [], false),
+      resolveTechTreeStatuses({}, [], false, { 'davy-carbon-arc': 1 }),
+    ]) assert.equal(researched['arc-1809'], 'researched')
     assert.equal(earned['tungsten-1904'], 'locked')
+  })
+
+  test('Davy opens the Dundee study and Menlo independently; an 18-inch reading opens the 1840 comparison', () => {
+    const fresh = resolveTechTreeStatuses({}, [], false)
+    const legacy = resolveTechTreeStatuses({}, [], false, {}, true)
+    assert.equal(isEraAccessible('lindsay-1835', fresh, false), false)
+    assert.equal(legacy['lindsay-1835'], 'locked')
+    const davy = resolveTechTreeStatuses({}, [], false, { 'davy-platinum-fusion': 1 })
+    assert.equal(isEraAccessible('lindsay-1835', davy, false), true)
+    assert.equal(isEraAccessible('edison-1879', davy, false), true)
+    const next = TECH_NODE_MAP['delarue-1840']
+    assert.deepEqual(next.prerequisites, ['lindsay-1835'])
+    assert.equal(unlockedResearchPreview(next, davy, false), undefined)
+    for (const complete of [
+      resolveTechTreeStatuses({ 'lindsay-reading-1835': 1 }, [], false),
+      resolveTechTreeStatuses({}, [], false, { 'lindsay-reading-test': 1 }),
+    ]) {
+      assert.equal(complete['lindsay-1835'], 'researched')
+      assert.ok(unlockedResearchPreview(next, complete, false))
+      assert.equal(complete['delarue-1840'], 'not-built')
+    }
   })
 
   test('legacy entitlement is stable across reloads and Free Roam visits', () => {
@@ -61,6 +91,7 @@ describe('grand tech-tree graph and progression', () => {
     const old = resolveTechTreeStatuses({}, [], false, {}, true)
     assert.equal(old['edison-1879'], 'available')
     assert.equal(old['davy-1802'], 'available')
+    assert.equal(old['arc-1809'], 'locked')
     assert.equal(countResearchedNodes(old), 0)
     const returning = resolveTechTreeStatuses({ 'shift-1879': 1, 'sinter-won': 2, 'gas-recipe-win': 3, 'shift-1938': 4 }, [], false, {}, true)
     assert.equal(returning['hid-1962'], 'available')

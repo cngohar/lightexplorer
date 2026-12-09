@@ -3,9 +3,10 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { PerspectiveCamera } from 'three'
 import { hasOpenDialog } from '@/components/ui/dialog'
 import { useExplorer } from '@/lib/explorer-store'
-import { STATIONS, STREET, elevation, stationInReach, walkSurface, type Position, type StationId } from './davy-layout'
+import { NO_FURNITURE, STATIONS, STREET, elevation, stationInReach, walkSurface, type Footprint, type Position, type Station, type StationId } from './davy-layout'
 
 export type WalkInput = {
+  stations: readonly Station[]; furniture: readonly Footprint[]
   position: Position; yaw: number; pitch: number; room: string; keys: Set<string>; blocked: boolean
   station: StationId | null; focus: StationId | null; tap: { key: string; time: number } | null; cancelTool: (() => void) | null
 }
@@ -14,16 +15,16 @@ function face(view: WalkInput, look: readonly number[]) {
   view.yaw = Math.atan2(-dx, -dz)
   view.pitch = Math.atan2(look[1] - p.y - 1.62, Math.hypot(dx, dz))
 }
-export function streetArrival(): WalkInput {
+export function streetArrival(stations: readonly Station[] = STATIONS, furniture: readonly Footprint[] = NO_FURNITURE): WalkInput {
   const view: WalkInput = {
     position: { x: STREET.x, y: elevation(STREET.level), z: STREET.z }, yaw: 0, pitch: 0, room: STREET.label,
-    keys: new Set(), blocked: false, station: null, focus: null, tap: null, cancelTool: null,
+    stations, furniture, keys: new Set(), blocked: false, station: null, focus: null, tap: null, cancelTool: null,
   }
   face(view, STREET.look)
   return view
 }
 export function faceStation(view: WalkInput) {
-  const station = STATIONS.find((s) => s.id === view.station)
+  const station = view.stations.find((s) => s.id === view.station)
   if (!station || view.blocked) return
   face(view, station.look)
   view.focus = station.id
@@ -92,14 +93,14 @@ export function DavyNavigation({ input, onLocation }: {
         // Slide along walls when only one axis is blocked.
         for (const [sx, sz] of [[dx / n, 0], [0, dz / n]]) {
           if (sx === 0 && sz === 0) continue
-          const p = v.position, x = p.x + sx, z = p.z + sz, next = walkSurface(x, z, p.y)
+          const p = v.position, x = p.x + sx, z = p.z + sz, next = walkSurface(x, z, p.y, v.furniture)
           if (!next) continue
           v.position = { x, z, y: next.y }
           room = next.room
         }
       }
       v.focus = null
-      const station = stationInReach(v.position, room)
+      const station = stationInReach(v.position, room, v.stations)
       if (room !== v.room || station !== v.station) {
         v.room = room
         v.station = station
@@ -108,12 +109,13 @@ export function DavyNavigation({ input, onLocation }: {
     }
     const last = projection.current
     if (camera instanceof PerspectiveCamera && (!last || last.focus !== v.focus || last.width !== size.width || last.height !== size.height)) {
-      const to = STATIONS.find((s) => s.id === v.focus)
-      const width = v.focus === 'stage' ? 1.06 : v.focus === 'battery' ? 3.05 : v.focus === 'tray' ? 2.05 : 0
+      const to = v.stations.find((s) => s.id === v.focus)
+      const width = to?.focusWidth ?? (v.focus === 'stage' ? 1.06 : v.focus === 'battery' ? 3.05 : v.focus === 'tray' ? 2.05 : 0)
       const distance = to ? Math.hypot(to.look[0] - v.position.x, to.look[1] - v.position.y - 1.62, to.look[2] - v.position.z) : 1
       const side = width && size.height <= 600 && size.width > size.height ? size.width * 0.36 + 28 : 0
       const lift = width && size.width <= 800 && size.height > size.width ? size.height * 0.04 : 0
-      camera.fov = width ? Math.min(105, Math.max(31, 2 * Math.atan(width * size.height / (2 * distance * (size.width - side))) * 180 / Math.PI)) : 64
+      camera.far = 165
+      camera.fov = width ? Math.min(105, Math.max(to?.focusWidth ? 12 : 31, 2 * Math.atan(width * size.height / (2 * distance * (size.width - side))) * 180 / Math.PI)) : 64
       if (side || lift) camera.setViewOffset(size.width, size.height, -side / 2, lift, size.width, size.height)
       else camera.clearViewOffset()
       camera.updateProjectionMatrix()

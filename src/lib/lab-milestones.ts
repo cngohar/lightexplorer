@@ -4,6 +4,8 @@ import { useSyncExternalStore } from 'react'
 
 export type LabMilestoneId =
   | 'davy-platinum-fusion' | 'davy-steel-contact' | 'davy-copper-edges' | 'davy-lecture-note'
+  | 'lindsay-reading-test' | 'lindsay-split-lights' | 'lindsay-ledger-note'
+  | 'davy-carbon-arc' | 'davy-vacuum-arc' | 'davy-arc-note'
   | 'copper-leads-1879'
   | 'cotton-thread-1879'
   | 'bamboo-1880'

@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { getSources } from '@/data/sources'
 import { TECH_BRANCHES, TECH_NODES, TECH_NODE_MAP, type TechNode, type TechNodeId } from '@/data/tech-tree'
-import type { TechNodeStatus } from '@/lib/tech-tree'
+import { unlockedResearchPreview, type TechNodeStatus } from '@/lib/tech-tree'
 import { BranchMedallion, TechNodeIcon } from './TechNodeIcon'
 
 export function TechNodeDrawer({
@@ -53,6 +53,7 @@ export function TechNodeDrawer({
   const isNotBuilt = node.buildState === 'not-built'
   const lockedInCampaign = status === 'locked' && !freeRoam && !isNotBuilt
   const sources = getSources(node.sourceRefs)
+  const preview = unlockedResearchPreview(node, statuses, freeRoam)
 
   const launchLabel = node.ledChapter
     ? node.id === 'led-2000'
@@ -176,6 +177,11 @@ export function TechNodeDrawer({
             {node.parallelNote}
           </div>
         )}
+
+        {node.researchPreview && <div className="rounded-xl border border-[#a8b09c] bg-[#edf0e5] px-3 py-2 text-[12px]">
+          {preview ? <><h3 className="font-semibold">{preview.title}</h3><p className="mt-1">{preview.text}</p></> :
+            <p>Complete the preceding workshop to open the comparative reading.</p>}
+        </div>}
 
         {/* prerequisites & unlocks */}
         {(prereqs.length > 0 || children.length > 0) && (

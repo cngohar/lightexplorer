@@ -469,6 +469,31 @@ function CflBulbSvg({ className, live }: { className?: string; live?: boolean })
 
 export function BulbSilhouette({ visual, className, live }: { visual: LightEra['visual']; className?: string; live?: boolean }) {
   switch (visual) {
+    case 'lindsay-1835':
+      return <svg viewBox="0 0 120 96" className={className} aria-hidden="true" focusable="false">
+        <path d="m19 70 7-6h69l7 6v8H19z" fill="#896344" stroke={INK} strokeWidth="1.7" />
+        <path d="M19 70h83M26 75h68" stroke={BRASS} strokeWidth="1.5" />
+        {[37, 83].map((x) => <g key={x} fill={BRASS} stroke={BRASS_DEEP} strokeWidth="1.4">
+          <rect x={x-2.8} y="36" width="5.6" height="28" rx="1.4" />
+          <rect x={x-5} y="60" width="10" height="5" rx="1" />
+          <circle cx={x} cy="35" r="4" />
+        </g>)}
+        {live && <path d="M37 35q22-25 46 0" fill="none" stroke="#efb34e" strokeWidth="7" style={{ filter: 'blur(3px)' }} />}
+        <path d="M37 35q22-25 46 0" fill="none" stroke={live ? '#e3a037' : INK_SOFT} strokeWidth="2.3" />
+      </svg>
+    case 'davy-1808':
+      return <svg viewBox="0 0 120 100" className={className} aria-hidden="true" focusable="false">
+        <path d="M9 75h103l-5 8H14Z" fill="#866448" stroke={INK} strokeWidth="1.8" />
+        <path d="M19 71h82v5H19z" fill={BRASS} stroke={BRASS_DEEP} />
+        {[29, 91].map((x) => <g key={x}>
+          <path d={`M${x - 5} 68v-28h10v28Z`} fill="#b5c6b6" stroke={INK_SOFT} strokeWidth="1.6" />
+          <path d={`M${x - 8} 68h16v4h-16z M${x - 7} 37h14v8h-14z`} fill={BRASS} stroke={INK} strokeWidth="1.4" />
+        </g>)}
+        <path d="M30 40h16m28 0h16" stroke="#39322c" strokeWidth="5" />
+        {live && <path d="M46 40 Q60 12 74 40" fill="none" stroke="#f1be67" opacity=".65" strokeWidth="8" style={{ filter: 'blur(3px)' }} />}
+        <path d="M46 40 Q60 14 74 40 Q61 24 46 40Z" fill="#fff1bf" stroke="#ad7d3c" strokeWidth="1.3" />
+        <path d="M92 63h15m0-5v10" fill="none" stroke={BRASS_DEEP} strokeWidth="3" />
+      </svg>
     case 'davy-1802':
       return <svg viewBox="0 0 120 100" className={className} aria-hidden="true">
         {[0, 1, 2, 3].map((bank) => <g key={bank} transform={'translate(' + bank * 5 + ',' + (-bank * 6) + ')'}>

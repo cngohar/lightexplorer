@@ -27,6 +27,8 @@ export interface LightEra {
   /** Silhouette key used by the gateway to draw the bulb visual. */
   visual:
     | 'davy-1802'
+    | 'davy-1808'
+    | 'lindsay-1835'
     | 'edison-1879'
     | 'tungsten'
     | 'langmuir'

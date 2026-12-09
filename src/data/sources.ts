@@ -1,4 +1,6 @@
 import type { Source } from './types'
+import { LINDSAY_REFERENCES } from './lindsay-era'
+import { ARC_REFERENCES } from './davy-arc-era'
 import { DAVY_REFERENCES } from './davy-era'
 
 /**
@@ -7,6 +9,8 @@ import { DAVY_REFERENCES } from './davy-era'
  */
 export const SOURCES: Source[] = [
   ...DAVY_REFERENCES,
+  ...ARC_REFERENCES,
+  ...LINDSAY_REFERENCES,
   {
     id: 'rutgers-platinum-spiral-paper', organization: 'Rutgers Edison Papers',
     title: 'Edison’s paper on heating platinum, August 1879 · Doc. 1796',
@@ -1067,10 +1071,10 @@ export const SOURCES: Source[] = [
   },
   {
     id: 'hist-lindsay-1835',
-    organization: 'Scottish Lighting History / Dundee Press',
+    organization: 'Wikipedia · secondary overview',
     title: 'James Bowman Lindsay · Constant Electric Light Demonstration (July 1835)',
     url: 'https://en.wikipedia.org/wiki/James_Bowman_Lindsay',
-    notes: 'Reported in the Dundee Advertiser (25 July 1835); technical burner details remain sparsely documented.',
+    notes: 'Biographical overview and Western Cemetery memorial. The experiment took place on 25 July 1835. The press announcement followed on 31 July. Contemporary accounts describe flax houses and spinning mills.',
   },
   {
     id: 'hist-delarue-1840',

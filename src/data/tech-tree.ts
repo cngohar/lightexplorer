@@ -1,3 +1,5 @@
+import { LINDSAY_SOURCES, LINDSAY_SUMMARY } from './lindsay-era'
+import { ARC_SOURCES, ARC_SUMMARY } from './davy-arc-era'
 import type { EraId } from '@/lib/store/types'
 import type { LabMilestoneId } from '@/lib/lab-milestones'
 
@@ -117,11 +119,14 @@ export interface TechNode {
   branch: TechBranchId
   col: number
   row: number
+  /** A side experiment can be researched without becoming a gate for later eras. */
+  optionalResearch?: boolean
   prerequisites: TechNodeId[]
   researchAchievements?: string[]
   researchLabMilestones?: LabMilestoneId[]
   researchLedChapters?: number[]
   researchHint: string
+  researchPreview?: { title: string; text: string }
   bottleneckSolved: string
   summary: string
   parallelNote?: string
@@ -203,8 +208,8 @@ export const TECH_NODES: TechNode[] = [
   },
   {
     id: 'arc-1809',
-    eraId: null,
-    buildState: 'not-built',
+    eraId: 'davy-1808',
+    buildState: 'built-era',
     yearLabel: '1808–10',
     shortLabel: 'Carbon Arc',
     title: 'Davy Carbon-Arc Demonstration',
@@ -212,17 +217,19 @@ export const TECH_NODES: TechNode[] = [
     col: 0,
     row: 2.1,
     prerequisites: ['davy-1802'],
-    researchHint: 'Future precursor exhibit — lore currently appears in History records.',
+    optionalResearch: true,
+    researchAchievements: ['davy-carbon-arc-1808'],
+    researchLabMilestones: ['davy-carbon-arc'],
+    researchHint: 'Charge and link the four basement banks. At the lecture bench, touch the charcoal points and sustain a four-inch arc in open air.',
     bottleneckSolved: 'Intense continuous electric arc across two charcoal rods.',
-    summary:
-      'Demonstrated at the Royal Institution (variously dated 1808–1810; commonly cited as 1809), Davy’s arc was blindingly bright for homes and later adapted for outdoor streetlamps.',
-    sourceRefs: ['hist-davy-petrov-1802', 'si-lighting-revolution'],
-    icon: { kind: 'schematic', schematic: 'carbon-arc' },
+    summary: ARC_SUMMARY,
+    sourceRefs: ARC_SOURCES,
+    icon: { kind: 'era', visual: 'davy-1808' },
   },
   {
     id: 'lindsay-1835',
-    eraId: null,
-    buildState: 'not-built',
+    eraId: 'lindsay-1835',
+    buildState: 'built-era',
     yearLabel: '1835',
     shortLabel: 'Lindsay Demo',
     title: 'Lindsay Constant Electric Light',
@@ -230,12 +237,14 @@ export const TECH_NODES: TechNode[] = [
     col: 1,
     row: 0.45,
     prerequisites: ['davy-1802'],
-    researchHint: 'Future precursor exhibit — not yet built in a 3D lab.',
-    bottleneckSolved: 'Early steady electric light demonstration before vacuum bulbs.',
-    summary:
-      'James Bowman Lindsay demonstrated a steady electric light in Dundee (reported 25 July 1835); technical burner details remain sparsely documented.',
-    sourceRefs: ['hist-lindsay-1835'],
-    icon: { kind: 'schematic', schematic: 'lindsay-wire' },
+    optionalResearch: true,
+    researchAchievements: ['lindsay-reading-1835'],
+    researchLabMilestones: ['lindsay-reading-test'],
+    researchHint: 'Enter Thistle Hall from Union Street. Link the model battery, fit a burner and sustain a readable page at 18 inches on the rail.',
+    bottleneckSolved: 'Documented · A small electric model lit a book at reading distance.',
+    summary: LINDSAY_SUMMARY,
+    sourceRefs: LINDSAY_SOURCES,
+    icon: { kind: 'era', visual: 'lindsay-1835' },
   },
   {
     id: 'delarue-1840',
@@ -248,6 +257,10 @@ export const TECH_NODES: TechNode[] = [
     col: 1,
     row: 1.25,
     prerequisites: ['lindsay-1835'],
+    researchPreview: {
+      title: 'From Lindsay’s tube to De la Rue’s coil',
+      text: 'Documented (secondary) · Accounts of De la Rue’s 1840 lamp identify a coiled platinum element in an evacuated tube. Lindsay’s 1835 letter names the tube and the reading distance, while leaving the emitter unidentified. The cost of platinum limited the later lamp.',
+    },
     researchHint: 'Future precursor exhibit — not yet built in a 3D lab.',
     bottleneckSolved: 'Used platinum as a coiled incandescent element.',
     summary:

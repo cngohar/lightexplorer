@@ -1,10 +1,13 @@
+import { LindsayRecords } from "@/components/light-explorer/scene/lindsay/LindsayRecords";
+import { LINDSAY_SUMMARY } from "@/data/lindsay-era";
+import { ARC_EVIDENCE, ARC_INTERPRETATION, ARC_SUMMARY } from "@/data/davy-arc-era";
 import { DAVY_BOOKENDS } from "@/data/davy-bookends";
 import { DAVY_INTERPRETATION, DAVY_REFERENCES, SPECIMENS } from "@/data/davy-era";
 import { LIGHT_ERAS } from "@/data/eras";
 import { BUILD_STEPS, HISTORY_EVENTS, SIMULATION } from "@/data/history";
 import { LAMP_COMPONENTS } from "@/data/lamp-components";
 import { LIGHT_EXPLORER_SEO } from "@/data/seo";
-import { SOURCES } from "@/data/sources";
+import { SOURCES, SOURCE_MAP } from "@/data/sources";
 import type { EraStatus, SimulationNote } from "@/data/types";
 
 /**
@@ -69,7 +72,7 @@ function SemanticContent() {
           <p className={`mt-4 ${BODY_TEXT_CLASS}`}>
             Light Explorer is an interactive historical workspace. Explore 3D
             lamps, inspect components, run period experiments, and follow an
-            illustrated research map. Ten eras are open, beginning with Davy’s 1802 Royal Institution theatre and Edison&apos;s 1879
+            illustrated research map. Twelve eras are open, beginning with Davy’s 1802 platinum experiment, his 1808–10 carbon arc, Lindsay’s Dundee demonstrations and Edison&apos;s 1879
             Menlo Park bench, the 1904 Just &amp;
             Hanaman patent and tungsten lamp works in Újpest, Langmuir&apos;s 1913
             gas-filled lamp laboratory in Schenectady, the 1936 lamp works
@@ -114,6 +117,24 @@ function SemanticContent() {
           <ul className="my-3 list-disc space-y-1 pl-6">{Object.values(SPECIMENS).map((s) => <li key={s.name}><strong>{s.name}.</strong> {s.observation}</li>)}</ul>
           <p className={BODY_TEXT_CLASS}>Enter No. 21 from Albemarle Street and walk to the sixty-foot semicircular theatre. At the rack, pour into four troughs and join the three copper links. Choose a platinum slip at the tray. At the lecture bench, drag the tongs between the brass posts or use the placement button, fasten the left and right clamps, then close the contact. Open it to observe cooling, or leave it closed to see white heat and fusion. {DAVY_BOOKENDS['davy-1802'].epilogue.unsolved} The handling sequence is reconstructed. The readings and playback speeds belong to the simulation.</p>
           <p className="mt-2 text-sm">{DAVY_REFERENCES.slice(0, 3).map((s) => <a key={s.id} className="mr-3 underline" href={s.url} target="_blank" rel="noreferrer">{s.title}</a>)}</p>
+        </section>
+
+        <section className="mt-12" aria-labelledby="davy-arc-heading">
+          <h2 id="davy-arc-heading" className={SECTION_HEADING_CLASS}>1808–10 · Davy’s carbon arc</h2>
+          <p className={BODY_TEXT_CLASS}>{ARC_SUMMARY}</p>
+          <p className={BODY_TEXT_CLASS}>Charge and link the four basement banks. At the lecture bench, fit the charcoal, close the contact and touch the points. Draw them apart to keep an arch of light in the gap. Compare the two atmospheres and save a reading in the folio on the street floor.</p>
+          {ARC_EVIDENCE.map((entry) => <details key={entry.title} className="mt-3">
+            <summary>{entry.label} · {entry.title}</summary><p className={BODY_TEXT_CLASS}>{entry.text}</p>
+            <p className="text-sm">{entry.sources.map((id) => <a key={id} className="mr-3 underline" href={SOURCE_MAP[id].url} target="_blank" rel="noreferrer">{SOURCE_MAP[id].title}</a>)}</p>
+          </details>)}
+          <p className={BODY_TEXT_CLASS}>{ARC_INTERPRETATION}</p>
+        </section>
+
+        <section className="mt-12" aria-labelledby="lindsay-text-heading">
+          <h2 id="lindsay-text-heading" className={SECTION_HEADING_CLASS}>1835 · Lindsay’s constant electric light</h2>
+          <p className={BODY_TEXT_CLASS}>{LINDSAY_SUMMARY}</p>
+          <p className={BODY_TEXT_CLASS}>Walk in from Union Street at Thistle Hall, where Lindsay exhibited in 1836 and 1837. The four numbered exhibit stops revisit his 1835 model along the floor plan surveyed in 1857–58. Charge the one-inch plates in the south rear bay, test a burner beside the south windows, and cross the assembly hall to the graduated reading rail. Carry the 18-inch reading through the rear passage to the ledger, then walk back to the street.</p>
+          <LindsayRecords />
         </section>
 
         <section aria-labelledby="about-heading" className="mt-14">

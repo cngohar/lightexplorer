@@ -30,6 +30,8 @@ import { LIGHT_EXPLORER_SEO } from '@/data/seo'
 
 const preloadDavyCampus = () => import('@/components/light-explorer/scene/davy/DavyCampus')
 const DavyCampus = lazy(preloadDavyCampus)
+const LindsayCampus = lazy(() => import('@/components/light-explorer/scene/lindsay/LindsayCampus'))
+const DavyArcCampus = lazy(() => import('@/components/light-explorer/scene/davy-arc/DavyArcCampus'))
 const MenloParkCampus = lazy(() => import('@/components/light-explorer/scene/menlo/MenloParkCampus'))
 const IncandescentCampus = lazy(() => import('@/components/light-explorer/scene/incandescent/IncandescentCampus'))
 const HidCampus = lazy(() => import('@/components/light-explorer/scene/hid/HidCampus'))
@@ -49,6 +51,8 @@ function TransitionOverlay() {
   const returning = target === 'gateway'
   const label =
     target === 'davy-1802' ? '1802 — Royal Institution, London'
+      : target === 'lindsay-1835' ? 'Thistle Hall, Dundee · 1836–37 demonstrations'
+      : target === 'davy-1808' ? '1808–10 — Royal Institution, London'
       : target === 'tungsten'
       ? '1904 — Budapest Tungsten Workshop'
       : target === 'langmuir'
@@ -110,6 +114,8 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
   useEffect(() => {
     const base =
       view === 'davy-1802' ? 'Davy’s Platinum Experiment 1802 · Light Explorer'
+        : view === 'lindsay-1835' ? 'Lindsay’s Constant Electric Light 1835 · Light Explorer'
+        : view === 'davy-1808' ? 'Davy Carbon Arc 1808–10 · Light Explorer'
         : view === 'tungsten'
         ? 'Just & Hanaman Tungsten Lamp 1904 · Light Explorer'
         : view === 'langmuir'
@@ -141,7 +147,7 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
 
   // Offer the first-visit briefing when the player chooses free exploration.
   useEffect(() => {
-    if (view === 'gateway' || view === 'davy-1802' || view === 'incandescent-era' || view === 'hid' || view === 'cfl' || view === 'led' || !entered || useExplorer.getState().buildActive) return
+    if (view === 'gateway' || view === 'davy-1802' || view === 'davy-1808' || view === 'lindsay-1835' || view === 'incandescent-era' || view === 'hid' || view === 'cfl' || view === 'led' || !entered || useExplorer.getState().buildActive) return
     if (view === 'tungsten' && useExplorer.getState().benchFocus !== 0) return
     const key =
       view === 'tungsten'
@@ -276,7 +282,7 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
           else st.startVacuum()
         }
       } else if (e.key === ' ') {
-        if (st.view === 'davy-1802' || st.view === 'incandescent-era' || st.view === 'hid' || st.view === 'cfl' || st.view === 'led' || (st.view === 'lab' && st.menloFocus !== 'test')) return
+        if (st.view === 'davy-1802' || st.view === 'davy-1808' || st.view === 'lindsay-1835' || st.view === 'incandescent-era' || st.view === 'hid' || st.view === 'cfl' || st.view === 'led' || (st.view === 'lab' && st.menloFocus !== 'test')) return
         if (target?.closest('button, a, [role="button"]')) return
         // Space also drives the mini games' hold-to-feed buttons (and the
         // tour card is a modal story), so the knife switch must not throw
@@ -377,6 +383,8 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
                   }}
                 />
               )
+                : view === 'lindsay-1835' ? <LindsayCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
+                : view === 'davy-1808' ? <DavyArcCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
                 : view === 'lab' ? <MenloParkCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
                 : view === 'incandescent-era' ? <IncandescentCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
                 : view === 'hid' ? <HidCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />

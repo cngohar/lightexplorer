@@ -1,3 +1,4 @@
+import { thermalLumens } from '@/lib/thermal-light'
 import type { Specimen } from '@/data/davy-era'
 
 export const TROUGHS = ['I', 'II', 'III', 'IV'] as const
@@ -149,16 +150,9 @@ export function advanceDavy(run: DavyRun, seconds: number, observationRate = 1):
   return next
 }
 
-// Planck spectral exitance integrated at 20 nm intervals using sampled
-// photopic sensitivities. Excludes the non-thermal charcoal contact flash.
-const V_LAMBDA = [0.0004, 0.004, 0.023, 0.06, 0.139, 0.323, 0.71, 0.954, 0.995, 0.87, 0.631, 0.381, 0.175, 0.061, 0.017, 0.0041, 0.00105, 0.00025, 0.00006]
 export function luminousFlux(run: DavyRun) {
   if (!run.specimen || run.specimen === 'charcoal') return null
-  const temp = run.temperature
-  return 683 * METALS[run.specimen].emittingArea * V_LAMBDA.reduce((sum, sensitivity, i) => {
-    const wavelength = (400 + 20 * i) * 1e-9
-    return sum + sensitivity * 3.74177e-16 * 2e-8 / (wavelength ** 5 * Math.expm1(0.0143878 / (wavelength * temp)))
-  }, 0)
+  return thermalLumens(run.temperature, METALS[run.specimen].emittingArea)
 }
 export function hotColor(kelvin: number) {
   if (kelvin < 780) return '#392b26'
