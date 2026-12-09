@@ -1,4 +1,5 @@
 import type { LightEra } from './types'
+import { DAVY_SOURCES } from './davy-era'
 import { FLUORESCENT_SOURCES } from './fluorescent-era'
 import { HALOGEN_SOURCES } from './halogen-era'
 import { HID_SOURCES } from './hid-era'
@@ -10,6 +11,12 @@ import { LED_SOURCES } from './led-era'
  * The timeline separates playable workshops from roadmap entries.
  */
 export const LIGHT_ERAS: LightEra[] = [
+  {
+    id: 'davy-1802', year: 1802, period: '1802', title: 'Davy’s Platinum-Strip Experiment',
+    shortLabel: 'Davy 1802', bulbType: 'Open-air incandescence', status: 'available',
+    historicalSummary: 'Inside the Royal Institution, four trough batteries drove a thin platinum slip to white heat and fusion.',
+    visual: 'davy-1802', route: null, sceneId: 'davy-1802-royal-institution', sourceRefs: DAVY_SOURCES,
+  },
   {
     id: 'edison-1879',
     year: 1879,
@@ -147,4 +154,4 @@ export const LIGHT_ERAS: LightEra[] = [
   },
 ]
 
-export const EDISON_ERA = LIGHT_ERAS[0]
+export const EDISON_ERA = LIGHT_ERAS.find((era) => era.id === 'edison-1879')!

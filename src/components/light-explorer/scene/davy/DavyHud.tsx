@@ -1,0 +1,178 @@
+import { useMemo, useState } from 'react'
+import { BookOpen, Check, ExternalLink, Focus, Hand } from 'lucide-react'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { DAVY_INTERPRETATION, DAVY_REFERENCES, INSPECTIONS, SPECIMENS, SPECIMEN_IDS, type Inspection } from '@/data/davy-era'
+import { useUnlockedAchievements } from '@/lib/achievements'
+import { recordLabMilestone, useLabMilestones } from '@/lib/lab-milestones'
+import { AISLES, DESTINATIONS, GALLERY_INNER, LEVEL_NAMES, nearestLevel, R, ROOMS, STAIRCASES, STATIONS, THEATRE, type Level, type Position, type StationId } from './davy-layout'
+import { CLAMPS, LINKS, TROUGHS, batteryReady, chargedCount, currentAmps, luminousFlux, trialResult, type DavyControls, type DavyRun } from './davy-simulation'
+import { WALK_TARGETS, walkingRoute, type WalkTarget } from './davy-route'
+import styles from './DavyCampus.module.css'
+
+const inspectionNotes: Record<Inspection, string> = {
+  Assembly: 'The specimen bridges two brass contact posts. Four boxes supply the circuit.',
+  Cutaway: 'The front wall lifts away to reveal the liquid level and the faces of the metal plates.',
+  Disassemble: 'The paired plates lift from the electrolyte. The posts, jaws, insulator and specimen separate at the desk.',
+  'Thermal view': 'Cool regions appear blue or violet. Hot areas turn red, orange and ivory. Assembly shows the green light Davy saw at the edges of copper leaf.',
+}
+function BatteryPanel({ run, controls }: { run: DavyRun; controls: DavyControls }) {
+  const count = chargedCount(run)
+  return <>
+    <p className={styles.instruction}><Hand size={14} />{count < 4 ? 'Select a trough to pour electrolyte between the plates. Select it again to pause, or choose another box to move the jug.' : 'Lower each copper link onto the next terminal to join all 200 plate pairs.'}</p>
+    <fieldset><legend role="status">{count} of 4 troughs full</legend><div className={styles.boxControls}>{TROUGHS.map((id) => {
+      const level = run.levels[id], full = level >= 1, pouring = run.pouring === id
+      const action = full ? 'Trough ' + id + ' full' : (pouring ? 'Pause' : level > 0 ? 'Resume' : 'Fill') + ' trough ' + id
+      return <button key={id} aria-label={action} title={action} aria-pressed={pouring} disabled={full} onClick={() => controls.pour(id)}>
+        <span>{pouring ? 'Pause' : full ? <Check size={12} /> : level > 0 ? 'Resume' : 'Fill'} {id}</span>
+        <small>{full ? 'Full' : Math.floor(level * 100) + '%'}</small><i aria-hidden="true" style={{ width: level * 100 + '%' }} />
+      </button>
+    })}</div></fieldset>
+    <fieldset><legend role="status">{run.links.length} of 3 links joined</legend><div className={styles.choices}>{LINKS.map((id) => {
+      const joined = run.links.includes(id)
+      return <button key={id} aria-pressed={joined} onClick={() => controls.link(id)}>{joined ? 'Lift ' : 'Join '}{id}</button>
+    })}</div></fieldset>
+  </>
+}
+type StationProps = {
+  station: StationId | null; run: DavyRun; inspect: Inspection; onInspect: (mode: Inspection) => void
+  controls: DavyControls; face: () => void; openArchive: () => void
+  missedPosts: boolean; slowMotion: boolean; changeSpeed: () => void
+}
+function BenchPanel({ run, controls, missedPosts, slowMotion, changeSpeed }: StationProps) {
+  const charged = batteryReady(run), secured = run.clamps.length === CLAMPS.length
+  const result = trialResult(run), specimen = run.specimen && SPECIMENS[run.specimen]
+  const flux = luminousFlux(run)
+  return <>
+    {specimen && <div className={styles.specimenName}>{specimen.name}</div>}
+    {run.spent ? <>
+      <p className={styles.result} role="status"><Check size={15} />{result}</p>
+      <p>{specimen?.observation}</p>
+    </> : <>
+      {!charged && <p>The bench draws its current from the four troughs in the apparatus room.</p>}
+      {!specimen ? <p>Bring a specimen from the tray through the door beside the fireplace.</p>
+        : !run.seated ? <>
+          <p className={styles.instruction} role="status"><Hand size={14} />{missedPosts ? 'The tongs returned to their rest. Release the specimen between the two brass jaws.' : 'Drag the tongs from the green rest to the gap between the brass posts. You can also tap the jaws.'}</p>
+          <button className={styles.primary} onClick={controls.place}>Place specimen in jaws</button>
+        </> : <>
+          {!secured && <p className={styles.instruction}><Hand size={14} />Turn the screw on each brass post to grip the specimen.</p>}
+          <fieldset className={styles.clampControls}><legend className={styles.srOnly}>Specimen clamps</legend><div className={styles.choices}>{CLAMPS.map((side) => {
+            const tight = run.clamps.includes(side)
+            return <button key={side} aria-pressed={tight} onClick={() => controls.clamp(side)}>{(tight ? 'Loosen ' : 'Fasten ') + side.toLowerCase() + ' clamp'}</button>
+          })}</div></fieldset>
+          <p role="status" className={styles.benchStatus}>{result}</p>
+          {secured && charged && <>
+            <p className={styles.instruction}><Hand size={14} />{run.closed ? 'Open the lever to interrupt heating and watch the specimen cool.' : 'Close the brass lever. ' + specimen.lookFor}</p>
+            <button className={styles.primary} onClick={controls.contact}>{run.closed ? 'Open contact' : 'Close contact'}</button>
+          </>}
+        </>}
+    </>}
+    {run.seated && (secured || run.peakTemperature > 293) && <>
+      <div className={styles.readoutHeading}><span className={styles.eyebrow}>Simulated readings</span>
+        <button className={styles.speed} aria-label="Slow motion" aria-pressed={slowMotion} onClick={changeSpeed}>{slowMotion ? '¼× slow motion' : '1× speed'}</button></div>
+      <div className={styles.meters}>
+        <span>Temperature<strong>{Math.round(run.temperature)} K</strong></span>
+        <span>Peak<strong>{Math.round(run.peakTemperature)} K</strong></span>
+        <span>Current<strong>{currentAmps(run).toFixed(1)} A</strong></span>
+        <span>Light output<strong>{flux === null ? '—' : flux.toFixed(2) + ' lm'}</strong></span>
+        <span>Integrity<strong>{Math.round(100 * run.integrity)}%</strong></span>
+      </div>
+    </>}
+    {run.spent && <p className={styles.note}>Pick up a fresh specimen at the tray to use the prepared battery again.</p>}
+  </>
+}
+export function StationPanel(props: StationProps) {
+  const { station, run, inspect, onInspect, controls, face, openArchive } = props
+  const [showInspect, setShowInspect] = useState(false)
+  if (!station) return null
+  const heading = STATIONS.find((s) => s.id === station)!.label
+  return <section className={styles.card} aria-label={heading}>
+    <div className={styles.stationHeading}><h2>{station === 'overview' ? 'Davy’s platinum experiment' : heading}</h2>
+      <button onClick={face} title="Face this station (E)" aria-label={'Face ' + heading.toLowerCase()}><Focus size={15} /></button>
+    </div>
+    {station === 'overview' && <>
+      <p>In 1802 Davy brought a thin platinum slip to white heat and fusion. His battery held 150 copper–zinc and 50 silver–zinc pairs. Each plate measured four inches square.</p>
+    </>}
+    {station === 'battery' && <BatteryPanel run={run} controls={controls} />}
+    {station === 'tray' && <>
+      <p className={styles.instruction}><Hand size={14} />Select a specimen to lift it with the tongs. Use the platinum slip to reproduce Davy’s fusion experiment.</p>
+      <div className={styles.choices}>{SPECIMEN_IDS.map((id) => <button key={id} aria-label={'Choose ' + SPECIMENS[id].name} aria-pressed={run.specimen === id} onClick={() => controls.choose(id)}>{SPECIMENS[id].name}</button>)}</div>
+      {run.specimen && <>
+        <p role="status" className={styles.benchStatus}>{run.seated ? 'At the bench' : 'On the tongs'} · {SPECIMENS[run.specimen].name}</p>
+        <p className={styles.note}>{SPECIMENS[run.specimen].lookFor}</p>
+      </>}
+    </>}
+    {station === 'stage' && <BenchPanel {...props} />}
+    {station === 'folio' && <>
+      <p>Read Davy’s observations beside your own lecture record. The curator’s notes trace the later work of Petrov, Davy and Edison.</p>
+      <button className={styles.primary} onClick={openArchive}><BookOpen size={15} /> Open lecture ledger</button>
+    </>}
+    {(station === 'battery' || station === 'stage') && <>
+      <button className={styles.textButton} onClick={() => setShowInspect(!showInspect)} aria-expanded={showInspect}>Inspect apparatus · {inspect}</button>
+      {showInspect && <><div className={styles.choices}>{INSPECTIONS.map((v) => <button key={v} aria-pressed={inspect === v} onClick={() => onInspect(v)}>{v}</button>)}</div><p className={styles.note}>{inspectionNotes[inspect]}</p></>}
+    </>}
+  </section>
+}
+
+export function DavyArchive({ open, close }: { open: boolean; close: () => void }) {
+  const discoveries = useUnlockedAchievements(), milestones = useLabMilestones()
+  const fused = discoveries['davy-platinum-fusion'] || milestones['davy-platinum-fusion']
+  const entries = [
+    ['Platinum fusion', fused],
+    ['Steel burned at the contact', milestones['davy-steel-contact']], ['Copper leaf burned at the edges', milestones['davy-copper-edges']],
+    ['Charcoal contact spark', discoveries['charcoal-spark-observed']],
+  ] as const
+  return <Dialog open={open} onOpenChange={(v) => { if (!v) close() }}><DialogContent className={styles.dialog}>
+    <DialogTitle>Lecture ledger</DialogTitle><DialogDescription>Royal Institution of Great Britain · London, 1802</DialogDescription>
+    <section><h3>Your observations</h3><ul className={styles.observations}>{entries.map(([name, seen]) => <li key={name}><span>{name}</span><strong>{seen ? 'Recorded' : 'Open'}</strong></li>)}</ul></section>
+    <section><h3>From the theatre report</h3><blockquote>“Platina in thin slips, when made to complete the circuit, became white hot and entered into fusion”</blockquote>
+      <p>Davy saw scintillations at the edges and could not establish whether oxide had formed. His charcoal contacts gave a separate white flash followed by red embers.</p>
+      <p>Davy recorded the plates, electrolyte, brass contacts and what happened to each material. The pouring jug, hinged links, tongs, screw clamps and lever reconstruct how a visitor can handle the exhibit. His four-inch steel wire was 1/170 inch in diameter. The model thickens it for visibility. The readings, heating times, colours and shape of the fused ends are simulated.</p>
+      <p>The four theatre troughs held four-inch plates. In a separate laboratory trial, 20 pairs of thirteen-inch plates heated three inches of iron wire to white heat.</p>
+      <a href={DAVY_REFERENCES[1].url} target="_blank" rel="noreferrer">Read Davy’s page 166 <ExternalLink size={12} /></a></section>
+    <section><h3>Curator’s note</h3><p>{DAVY_INTERPRETATION}</p>
+      <p>Petrov produced a continuous carbon arc in 1802 and published in 1803. Davy’s larger arc demonstrations followed after 1808. Secondary histories date De la Rue’s platinum coil to 1840. Batchelor recorded the carbonized cotton-thread experiment at Menlo Park in 1879.</p>
+      <button className={styles.primary} disabled={!fused || Boolean(milestones['davy-lecture-note'])} onClick={() => recordLabMilestone('davy-lecture-note')}>{milestones['davy-lecture-note'] ? 'Lecture note saved' : 'Save platinum fusion note'}</button></section>
+    <section><h3>Building evidence</h3><p>Rumford recorded the sixty-foot semicircle, fifteen-foot extension and roof lantern, green cushions, covered passage, four entrances and the apparatus-room door beside the fireplace. The repository lay under the theatre, with the chemical laboratory below.</p>
+      <p>The model reconstructs storey heights, access routes, the street frontage and the furniture. The present-day façade dates to 1837.</p></section>
+    <details><summary>Sources and facsimiles</summary><ul className={styles.sources}>{DAVY_REFERENCES.map((s) => <li key={s.id}><a href={s.url} target="_blank" rel="noreferrer">{s.title} <ExternalLink size={12} /></a><p>{s.notes}</p></li>)}</ul></details>
+  </DialogContent></Dialog>
+}
+
+export function HouseMap({ close, position, target }: { close: () => void; position: Position; target?: WalkTarget }) {
+  const [level, setLevel] = useState<Level>(() => nearestLevel(position.y))
+  const destinations = DESTINATIONS.filter((p) => p.level === level)
+  const currentLevel = nearestLevel(position.y)
+  const turns = useMemo(() => target ? walkingRoute(position, target) : [], [position, target])
+  const route = [position, ...turns]
+  const goal = turns.at(-1) ?? (target && WALK_TARGETS[target])
+  return <Dialog open onOpenChange={(v) => { if (!v) close() }}><DialogContent className={styles.dialog}>
+    <DialogTitle>Plan of the Institution</DialogTitle><DialogDescription>{goal ? 'Walking route to ' + goal.label + ' · ' + LEVEL_NAMES[nearestLevel(goal.y) + 2] : '21 Albemarle Street · Explore the four floors.'}</DialogDescription>
+    <div className={styles.choices}>{LEVEL_NAMES.map((n, i) => <button key={n} aria-pressed={level === i - 2} onClick={() => setLevel((i - 2) as Level)}>{n}</button>)}</div>
+    <svg viewBox="-19 -3 38 48" className={styles.floorPlan} role="img" aria-label={'Floor plan of the ' + LEVEL_NAMES[level + 2]}>
+      <g transform="translate(0,9) scale(1,-1)" stroke="#7d725b" strokeWidth=".12">
+        {level === -1 && <path d="M-18.6 -20.15H17V-34.5H-18.6Z" fill="#cfccbc" />}
+        {ROOMS.filter((r) => r.level === level).map((r) => <rect key={r.id} x={r.x0} y={r.z0} width={r.x1-r.x0} height={r.z1-r.z0} fill="#e7dcc5" />)}
+        {STAIRCASES.filter((s) => level >= s.bottom && level <= s.top).map((s) => <g key={s.name}><rect x={s.left} y="-12.8" width="4.2" height="8.68" fill="#d2c9b6" />{Array.from({length: 11}, (_,i) => <path key={i} d={'M' + s.left + ' ' + (-10.5 + i * 0.46) + 'h4.2'} />)}</g>)}
+        {level >= 0 && <g>
+          <path d={'M' + -R + ' 0 A' + R + ' ' + R + ' 0 0 0 ' + R + ' 0V' + -THEATRE.apron + 'H' + -R + 'Z'} fill="#c3d0bb" />
+          {Array.from({ length: level === 0 ? 11 : 3 }, (_, i) => {
+            const r = level === 0 ? 2.45 + (i + 0.5) * (R - 2.45) / 11 : GALLERY_INNER + 0.9 + i * 0.66
+            return <path key={i} d={'M' + -r + ' 0 A' + r + ' ' + r + ' 0 0 0 ' + r + ' 0'} fill="none" />
+          })}
+          {AISLES.map((a) => <path key={a} d={'M' + 2.45*Math.cos(a) + ' ' + 2.45*Math.sin(a) + ' L' + R*Math.cos(a) + ' ' + R*Math.sin(a)} stroke="#e4ddc8" strokeWidth=".55" />)}
+        </g>}
+        {route.slice(1).map((b, i) => {
+          const a = route[i]
+          return (nearestLevel(a.y) === level || nearestLevel(b.y) === level) && <line key={i} x1={a.x} y1={a.z} x2={b.x} y2={b.z} stroke="#596d4e" strokeWidth=".22" strokeDasharray=".46 .23" />
+        })}
+        {destinations.map((p, i) => <g key={p.id} transform={'translate(' + p.x + ',' + p.z + ') scale(1,-1)'}><title>{p.label}</title>
+          <circle r=".62" fill="#655336" stroke="none" /><text y=".24" textAnchor="middle" fontSize=".73" fill="#fff7e4" stroke="none">{i + 1}</text>
+        </g>)}
+        {goal && nearestLevel(goal.y) === level && <path transform={'translate(' + goal.x + ',' + goal.z + ')'} d="M0 -.86 .62 0 0 .86 -.62 0Z" fill="#efbd60" stroke="#594625" />}
+        {level === currentLevel && <circle cx={position.x} cy={position.z} r=".43" fill="#215952" stroke="#fff8dc" strokeWidth=".15" />}
+      </g>
+    </svg>
+    <p className={styles.note}>The green dot marks your position.{goal && ' Follow the dashed path to the gold diamond.'}</p>
+    <ol className={styles.mapKey}>{destinations.map((p) => <li key={p.id}>{p.label}</li>)}</ol>
+  </DialogContent></Dialog>
+}

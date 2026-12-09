@@ -69,7 +69,7 @@ export function TechNodeDrawer({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: rm ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
       aria-label={`${node.title} technology dossier`}
-      className="pointer-events-auto flex max-h-[62dvh] w-full flex-col overflow-hidden rounded-2xl border-2 border-[#b08d57]/75 bg-[#fcf7eb]/96 text-[#3a2f21] shadow-[0_22px_50px_rgba(58,47,33,0.28)] backdrop-blur-sm md:h-full md:max-h-none md:w-[350px] lg:w-[370px]"
+      className="pointer-events-auto flex max-h-[62dvh] w-full flex-col overflow-hidden rounded-2xl border-2 border-[#b08d57]/75 bg-[#fcf7eb]/96 text-[#3a2f21] shadow-[0_22px_50px_rgba(58,47,33,0.28)] backdrop-blur-sm md:h-full md:max-h-full md:min-h-0 md:w-[350px] lg:w-[370px]"
     >
       {/* brass header strip */}
       <div className="flex items-start justify-between gap-3 border-b border-[#b08d57]/35 bg-[linear-gradient(180deg,rgba(235,219,185,0.55),rgba(248,241,225,0.3))] px-4 py-3">

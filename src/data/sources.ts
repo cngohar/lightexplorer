@@ -1,10 +1,12 @@
 import type { Source } from './types'
+import { DAVY_REFERENCES } from './davy-era'
 
 /**
  * Source registry — every historical claim in Light Explorer
  * must trace back to one of these entries.
  */
 export const SOURCES: Source[] = [
+  ...DAVY_REFERENCES,
   {
     id: 'rutgers-platinum-spiral-paper', organization: 'Rutgers Edison Papers',
     title: 'Edison’s paper on heating platinum, August 1879 · Doc. 1796',
@@ -1058,10 +1060,10 @@ export const SOURCES: Source[] = [
   },
   {
     id: 'hist-davy-petrov-1802',
-    organization: 'Royal Institution / Electrochemical Society History',
-    title: 'Humphry Davy (1802 platinum, c. 1808–1810 arc) & Vasily Petrov (1802 arc)',
-    url: 'https://www.britannica.com/biography/Sir-Humphry-Davy-Baronet',
-    notes: 'Davy demonstrated resistive heating of a platinum strip in 1802 and popularized the carbon-arc discharge around 1808–1810; Vasily Petrov independently demonstrated a continuous electric arc in 1802.',
+    organization: 'IEEE Transactions on Plasma Science',
+    title: 'André Anders · Early continuous discharges',
+    url: 'https://www.osti.gov/servlets/purl/823202',
+    notes: 'Petrov demonstrated continuous arcs in 1802 and published in 1803, predating Davy’s later arc experiments.',
   },
   {
     id: 'hist-lindsay-1835',
@@ -1072,10 +1074,10 @@ export const SOURCES: Source[] = [
   },
   {
     id: 'hist-delarue-1840',
-    organization: 'Engineering & Technology History Wiki (ETHW)',
-    title: 'Warren de la Rue · Evacuated Platinum-Coil Lamp (1840)',
-    url: 'https://ethw.org/Incandescent_Lamp',
-    notes: 'Enclosed a coiled platinum filament inside an evacuated glass tube in 1840; commercially impractical due to platinum cost.',
+    organization: 'BBC Science Focus · secondary account',
+    title: 'Warren de la Rue · Platinum-Coil Lamp (1840)',
+    url: 'https://www.sciencefocus.com/science/who-really-invented-the-light-bulb',
+    notes: 'Secondary attribution of a coiled platinum filament to Warren de la Rue in 1840. Platinum cost limited its practicality.',
   },
   {
     id: 'hist-demoleyns-1841',

@@ -13,6 +13,7 @@ import AudioDirector from '../AudioDirector'
 const INITIAL_QUALITY = resolveInitialEffectiveQuality()
 
 const AIR_TINT: Record<Exclude<AppView, 'gateway'>, string> = {
+  'davy-1802': '#c4b69a',
   lab: '#e7b76f',
   tungsten: '#f2c77e',
   langmuir: '#d6e5e9',
@@ -39,10 +40,11 @@ function EraAtmosphere({ view }: { view: Exclude<AppView, 'gateway'> }) {
   </group>
 }
 
-export default function CampusCanvas({ place, date, onRendererError, atBench, scene, children }: {
+export default function CampusCanvas({ place, date, onRendererError, onSceneReady, atBench, scene, children }: {
   place: string
   date: string
   onRendererError: () => void
+  onSceneReady?: () => void
   atBench?: boolean
   scene: ReactNode
   children: ReactNode
@@ -65,7 +67,10 @@ export default function CampusCanvas({ place, date, onRendererError, atBench, sc
           camera={{ fov: 43, near: 0.05, far: 125 }}
           gl={{ antialias: INITIAL_QUALITY !== 'low', alpha: false, stencil: false, powerPreference: 'high-performance' }}
           events={createSafePointerEvents}
-          onCreated={configureCampusCanvas}
+          onCreated={(state) => {
+            configureCampusCanvas(state)
+            onSceneReady?.()
+          }}
           onPointerMissed={clearBenchSelection}
           role="img"
           aria-label={atBench ? 'Interactive 3D Free Lab at ' + place : 'Walkable 3D ' + place + ' campus'}

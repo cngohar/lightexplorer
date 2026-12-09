@@ -388,7 +388,7 @@ const halogen: CampusScenario = {
   artifact: 'https://patents.google.com/patent/US2883571A/en',
 }
 
-export const CAMPUS_SCENARIOS: Record<Exclude<EraId, 'edison-1879' | 'hid' | 'cfl' | 'led'>, CampusScenario> = {
+export const CAMPUS_SCENARIOS: Record<Exclude<EraId, 'davy-1802' | 'edison-1879' | 'hid' | 'cfl' | 'led'>, CampusScenario> = {
   tungsten: modern('tungsten'),
   langmuir: modern('langmuir'),
   'incandescent-era': incandescent,

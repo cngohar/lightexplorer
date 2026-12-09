@@ -45,7 +45,7 @@ import { CardHeader, CardProse, FillMeter, MeterRow, PeriodCard } from './card-k
 
 // ── The cabinet card ─────────────────────────────────────────
 
-const ERA_ORDER: AchievementEra[] = ['1879', '1904', '1913', '1936', '1938', '1959', '1962', '1980', '2000', 'timeline']
+const ERA_ORDER: AchievementEra[] = ['1802', '1879', '1904', '1913', '1936', '1938', '1959', '1962', '1980', '2000', 'timeline']
 
 /** Per-achievement icon — shown lit once unlocked, as a dim silhouette
  *  while locked (the row keeps its title, never its how-to). */

@@ -26,6 +26,7 @@ export interface LightEra {
   historicalSummary: string
   /** Silhouette key used by the gateway to draw the bulb visual. */
   visual:
+    | 'davy-1802'
     | 'edison-1879'
     | 'tungsten'
     | 'langmuir'

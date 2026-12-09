@@ -56,9 +56,10 @@ export type TechNodeId =
   | 'led-2000'
 
 export type TechSchematicKey =
-  | 'platinum-strip'
+  | 'lindsay-wire'
   | 'carbon-arc'
   | 'vacuum-coil'
+  | 'demoleyns-powder'
   | 'geissler'
   | 'swan-bulb'
   | 'copper-leads'
@@ -67,7 +68,9 @@ export type TechSchematicKey =
   | 'screw-base'
   | 'power-grid'
   | 'nernst-glower'
-  | 'metal-filament'
+  | 'osmium-filament'
+  | 'tantalum-filament'
+  | 'gem-filament'
   | 'mercury-tube'
   | 'sic-crystal'
   | 'drawn-die'
@@ -75,6 +78,7 @@ export type TechSchematicKey =
   | 'halide-arc'
   | 'dumet-wire'
   | 'nonsag-coil'
+  | 'miura-coil'
   | 'tipless-stem'
   | 'inside-frost'
   | 'ribbon-vapor'
@@ -180,8 +184,8 @@ export const TECH_NODES: TechNode[] = [
   // ── Era 0 · Pre-1879 Precursors ──────────────────────────────────────────────
   {
     id: 'davy-1802',
-    eraId: null,
-    buildState: 'not-built',
+    eraId: 'davy-1802',
+    buildState: 'built-era',
     yearLabel: '1802',
     shortLabel: 'Davy Platinum',
     title: 'Davy Platinum-Strip Incandescence',
@@ -189,12 +193,13 @@ export const TECH_NODES: TechNode[] = [
     col: 0,
     row: 0.9,
     prerequisites: [],
-    researchHint: 'Future precursor exhibit — not yet built in a 3D lab.',
-    bottleneckSolved: 'Proved electric current heats a conductor to visible incandescence.',
-    summary:
-      'Humphry Davy passed current from a voltaic pile through a thin platinum strip in 1802 (the same year Vasily Petrov independently produced a continuous electric arc).',
-    sourceRefs: ['hist-davy-petrov-1802', 'doe-history'],
-    icon: { kind: 'schematic', schematic: 'platinum-strip' },
+    researchAchievements: ['davy-platinum-fusion'],
+    researchLabMilestones: ['davy-platinum-fusion'],
+    researchHint: 'Enter No. 21, fill and link the four troughs, then place a platinum slip between the posts. Fasten both clamps and close the contact until the slip fuses.',
+    bottleneckSolved: 'Galvanic current heats a thin metal strip to visible incandescence.',
+    summary: 'Davy reported white heat and fusion in thin platinum slips, and a white contact spark from charcoal. The Royal Institution theatre report describes four wooden boxes with 200 plate pairs.',
+    sourceRefs: ['davy-battery-1802', 'davy-specimens-1802', 'rumford-theatre', 'davy-petrov-arcs'],
+    icon: { kind: 'era', visual: 'davy-1802' },
   },
   {
     id: 'arc-1809',
@@ -230,7 +235,7 @@ export const TECH_NODES: TechNode[] = [
     summary:
       'James Bowman Lindsay demonstrated a steady electric light in Dundee (reported 25 July 1835); technical burner details remain sparsely documented.',
     sourceRefs: ['hist-lindsay-1835'],
-    icon: { kind: 'schematic', schematic: 'platinum-strip' },
+    icon: { kind: 'schematic', schematic: 'lindsay-wire' },
   },
   {
     id: 'delarue-1840',
@@ -238,15 +243,15 @@ export const TECH_NODES: TechNode[] = [
     buildState: 'not-built',
     yearLabel: '1840',
     shortLabel: 'De la Rue Coil',
-    title: 'De la Rue Evacuated Platinum Lamp',
+    title: 'De la Rue Platinum-Coil Lamp',
     branch: 'precursor',
     col: 1,
     row: 1.25,
     prerequisites: ['lindsay-1835'],
     researchHint: 'Future precursor exhibit — not yet built in a 3D lab.',
-    bottleneckSolved: 'Placed a coiled platinum burner inside an evacuated glass tube.',
+    bottleneckSolved: 'Used platinum as a coiled incandescent element.',
     summary:
-      'Warren de la Rue enclosed a platinum coil in a vacuum tube in 1840 to curb oxidation, proving the enclosure concept though platinum cost barred adoption.',
+      'Secondary histories date Warren de la Rue’s coiled platinum lamp to 1840. The expense of platinum limited its practicality.',
     sourceRefs: ['hist-delarue-1840'],
     icon: { kind: 'schematic', schematic: 'vacuum-coil' },
   },
@@ -266,7 +271,7 @@ export const TECH_NODES: TechNode[] = [
     summary:
       'Frederick de Moleyns received British Patent No. 9053 in 1841 for heating powdered charcoal between platinum wires inside an evacuated glass globe.',
     sourceRefs: ['hist-demoleyns-1841'],
-    icon: { kind: 'schematic', schematic: 'vacuum-coil' },
+    icon: { kind: 'schematic', schematic: 'demoleyns-powder' },
   },
   {
     id: 'geissler-1850s',
@@ -456,7 +461,7 @@ export const TECH_NODES: TechNode[] = [
     summary:
       'Carl Auer von Welsbach patented osmium filaments in 1898–99 and sold the Auer-Oslicht commercially in 1902, proving metals could outperform carbon despite osmium’s rarity.',
     sourceRefs: ['hist-welsbach-osmium-1898', 'ujpest-works-1900'],
-    icon: { kind: 'schematic', schematic: 'metal-filament' },
+    icon: { kind: 'schematic', schematic: 'osmium-filament' },
   },
   {
     id: 'mercury-1901',
@@ -510,7 +515,7 @@ export const TECH_NODES: TechNode[] = [
     summary:
       'Willis R. Whitney developed GE’s GEM filament in 1904 (~1905–07 commercial rollout), bridging carbon lamps and the metal-filament wave.',
     sourceRefs: ['hist-gem-1904'],
-    icon: { kind: 'schematic', schematic: 'cotton-filament' },
+    icon: { kind: 'schematic', schematic: 'gem-filament' },
   },
   {
     id: 'tantalum-1902',
@@ -528,7 +533,7 @@ export const TECH_NODES: TechNode[] = [
     summary:
       'Invented by Werner von Bolton in 1902 and commercialized in 1905, rugged drawn tantalum wire dominated until tungsten took over.',
     sourceRefs: ['hist-tantalum-1902'],
-    icon: { kind: 'schematic', schematic: 'metal-filament' },
+    icon: { kind: 'schematic', schematic: 'tantalum-filament' },
   },
   {
     id: 'tungsten-1904',
@@ -722,7 +727,7 @@ export const TECH_NODES: TechNode[] = [
     summary:
       'Junichi Miura created the first coiled-coil tungsten filament at Hakunetsusha (Toshiba predecessor) in 1921 before commercial coiled-coil lines scaled in the 1930s.',
     sourceRefs: ['hist-miura-1921'],
-    icon: { kind: 'schematic', schematic: 'nonsag-coil' },
+    icon: { kind: 'schematic', schematic: 'miura-coil' },
   },
   {
     id: 'incandescent-1936',

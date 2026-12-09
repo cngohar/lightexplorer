@@ -469,6 +469,17 @@ function CflBulbSvg({ className, live }: { className?: string; live?: boolean })
 
 export function BulbSilhouette({ visual, className, live }: { visual: LightEra['visual']; className?: string; live?: boolean }) {
   switch (visual) {
+    case 'davy-1802':
+      return <svg viewBox="0 0 120 100" className={className} aria-hidden="true">
+        {[0, 1, 2, 3].map((bank) => <g key={bank} transform={'translate(' + bank * 5 + ',' + (-bank * 6) + ')'}>
+          <path d="M10 64h45v14H10z" fill="#795137" stroke={INK} strokeWidth="1.5" />
+          {Array.from({ length: 9 }, (_, i) => <path key={i} d={'M' + (13 + 4.6 * i) + ' 65v-7'} stroke={bank === 3 ? PLATINUM : '#bf835e'} strokeWidth="2.6" />)}
+        </g>)}
+        <path d="M10 78v7h95V44M67 47h5v-3" fill="none" stroke={INK} strokeWidth="2.2" />
+        <path d="M68 46v-9m37 9v-9" stroke={BRASS_DEEP} strokeWidth="4" />
+        <path d="M69 40q18 2 35 0" fill="none" stroke={live ? '#faba47' : PLATINUM} strokeWidth="3.5" />
+        {live && <path d="M76 40.5q11 1 22 0" fill="none" stroke="#fff7d4" strokeWidth="1.8" />}
+      </svg>
     case 'edison-1879':
       return <EdisonBulbSvg className={className} live={live} />
     case 'tungsten':

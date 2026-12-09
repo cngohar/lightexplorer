@@ -34,6 +34,23 @@ export function readTechTreePrefs(): TechTreePreferences {
   }
 }
 
+// Freeze the pre-Davy entitlement before a new visitor can enter a lab in Free Roam.
+export function migrateOriginAccess(storage: Pick<Storage, 'getItem' | 'setItem'>): boolean {
+  const key = 'le-davy-campaign-origin-v1'
+  const saved = storage.getItem(key)
+  if (saved === 'davy-start' && Number(storage.getItem('le-achievements:davy-steady-glow')) > 0) {
+    storage.setItem(key, 'menlo-access')
+    return true
+  }
+  if (saved !== null) return saved === 'menlo-access'
+  const legacyKeys = [PREFS_KEY, 'le-menlo-campaign', 'le-menlo-1879-runs', 'le-achievements', 'le-lab-milestones-v1',
+    'le-achievements:shift-1879', 'le-menlo-briefing-seen',
+    ...['1879', '1904', '1913', '1936', '1938', '1959', '1962', '1980', '2000'].map((year) => 'le-achievements:visit-' + year)]
+  const legacy = legacyKeys.some((entry) => storage.getItem(entry) !== null)
+  storage.setItem(key, legacy ? 'menlo-access' : 'davy-start')
+  return legacy
+}
+
 export function saveTechTreePrefs(prefs: TechTreePreferences): void {
   if (typeof window === 'undefined') return
   try {
@@ -115,6 +132,7 @@ export function resolveTechTreeStatuses(
   ledCompletedChapters: readonly number[],
   freeRoam: boolean,
   labMilestones: LabMilestoneMap = {},
+  legacyMenloAccess = false,
 ): Record<TechNodeId, TechNodeStatus> {
   const researched = {} as Record<TechNodeId, boolean>
   for (const node of TECH_NODES) {
@@ -132,7 +150,8 @@ export function resolveTechTreeStatuses(
       continue
     }
     const gates = collectGatingAncestors(node)
-    const prereqsMet = gates.length === 0 || gates.every((id) => researched[id])
+    const prereqsMet = gates.every((id) => researched[id] ||
+      (legacyMenloAccess && id === 'davy-1802'))
     statuses[node.id] = prereqsMet || freeRoam ? 'available' : 'locked'
   }
   return statuses

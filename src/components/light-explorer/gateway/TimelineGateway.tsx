@@ -25,6 +25,7 @@ import {
   countBuiltNodes,
   countResearchedNodes,
   isEraAccessible,
+  migrateOriginAccess,
   readTechTreePrefs,
   resolveTechTreeStatuses,
   saveTechTreePrefs,
@@ -53,6 +54,7 @@ const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1]
  * fills the screen and never breaks on short viewports).
  */
 const STAGE_BULB: Record<LightEra['visual'], { mobile: string; desktop: string }> = {
+  'davy-1802': { mobile: 'w-[clamp(130px,24vh,180px)]', desktop: 'md:w-[clamp(170px,32vh,270px)]' },
   'edison-1879': { mobile: 'w-[clamp(100px,17vh,128px)]', desktop: 'md:w-[clamp(148px,23vh,200px)]' },
   tungsten: { mobile: 'w-[clamp(96px,16vh,124px)]', desktop: 'md:w-[clamp(142px,22vh,196px)]' },
   langmuir: { mobile: 'w-[clamp(96px,16vh,124px)]', desktop: 'md:w-[clamp(142px,22vh,196px)]' },
@@ -70,6 +72,7 @@ const STAGE_BULB: Record<LightEra['visual'], { mobile: string; desktop: string }
  * all at whisper opacity over the parchment base.
  */
 const ERA_TINT: Record<LightEra['visual'], string> = {
+  'davy-1802': 'radial-gradient(900px 500px at 50% 34%, rgba(100,132,98,0.13), transparent 70%)',
   'edison-1879': 'radial-gradient(1000px 560px at 50% 34%, rgba(214,150,42,0.10), transparent 70%)',
   tungsten: 'radial-gradient(1000px 560px at 50% 30%, rgba(236,190,120,0.10), transparent 70%)',
   langmuir: 'radial-gradient(1000px 560px at 50% 30%, rgba(125,152,168,0.12), transparent 70%)',
@@ -149,6 +152,7 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
   const labMilestones = useLabMilestones()
   const [ledCompleted, setLedCompleted] = useState<number[]>([])
   const [gatewayView, setGatewayView] = useState<GatewayViewMode>('tree')
+  const [legacyMenloAccess, setLegacyMenloAccess] = useState(false)
   const [freeRoam, setFreeRoam] = useState(false)
   const [selectedNodeId, setSelectedNodeId] = useState<TechNodeId | null>(() => {
     if (!initialEraId) return null
@@ -167,6 +171,7 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
   const dragMoved = useRef(false)
 
   useEffect(() => {
+    try { setLegacyMenloAccess(migrateOriginAccess(window.localStorage)) } catch { /* storage may be unavailable */ }
     const prefs = readTechTreePrefs()
     setGatewayView(prefs.gatewayView)
     setFreeRoam(prefs.freeRoam)
@@ -177,8 +182,8 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
   }, [initialEraId])
 
   const statuses = useMemo(
-    () => resolveTechTreeStatuses(unlocked, ledCompleted, freeRoam, labMilestones),
-    [freeRoam, labMilestones, ledCompleted, unlocked],
+    () => resolveTechTreeStatuses(unlocked, ledCompleted, freeRoam, labMilestones, legacyMenloAccess),
+    [freeRoam, labMilestones, ledCompleted, unlocked, legacyMenloAccess],
   )
   const builtTotal = useMemo(() => countBuiltNodes(), [])
   const researchedCount = useMemo(() => countResearchedNodes(statuses), [statuses])
@@ -495,7 +500,7 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
             onLaunchNode={handleLaunchNode}
             drawerSlot={
               selectedNode ? (
-                <div className="pointer-events-none fixed inset-x-3 bottom-12 z-30 flex justify-end md:static md:inset-auto md:z-auto md:h-full md:shrink-0">
+                <div className="pointer-events-none flex justify-end max-md:fixed max-md:inset-x-3 max-md:bottom-12 max-md:z-30 md:h-full md:min-h-0 md:shrink-0">
                   <TechNodeDrawer
                     node={selectedNode}
                     statuses={statuses}
@@ -742,7 +747,9 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
         <p className="flex items-center justify-center gap-2 text-[9px] uppercase tracking-[0.24em] text-[#6b5942] md:text-[10px]">
           <MousePointerClick className="h-3.5 w-3.5 shrink-0 text-[#3f6e8c]" aria-hidden="true" />
           {gatewayView === 'tree' ? (
-            <span>Select a tech node to inspect &amp; enter its laboratory</span>
+            !freeRoam && !legacyMenloAccess && !unlocked['visit-davy-1802']
+              ? <button type="button" className="underline underline-offset-2" onClick={() => setSelectedNodeId('davy-1802')}>Begin in 1802 · Davy’s Royal Institution</button>
+              : <span>Select a tech node to inspect &amp; enter its laboratory</span>
           ) : (
             <>
               <span className="sm:hidden">Tap a bulb to travel to its era</span>

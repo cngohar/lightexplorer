@@ -1,3 +1,5 @@
+import { DAVY_BOOKENDS } from "@/data/davy-bookends";
+import { DAVY_INTERPRETATION, DAVY_REFERENCES, SPECIMENS } from "@/data/davy-era";
 import { LIGHT_ERAS } from "@/data/eras";
 import { BUILD_STEPS, HISTORY_EVENTS, SIMULATION } from "@/data/history";
 import { LAMP_COMPONENTS } from "@/data/lamp-components";
@@ -67,7 +69,7 @@ function SemanticContent() {
           <p className={`mt-4 ${BODY_TEXT_CLASS}`}>
             Light Explorer is an interactive historical workspace. Explore 3D
             lamps, inspect components, run period experiments, and follow an
-            illustrated research map. Nine eras are open, including Edison&apos;s 1879
+            illustrated research map. Ten eras are open, beginning with Davy’s 1802 Royal Institution theatre and Edison&apos;s 1879
             Menlo Park bench, the 1904 Just &amp;
             Hanaman patent and tungsten lamp works in Újpest, Langmuir&apos;s 1913
             gas-filled lamp laboratory in Schenectady, the 1936 lamp works
@@ -104,6 +106,15 @@ function SemanticContent() {
             </ol>
           </nav>
         </header>
+
+        <section className="mt-12" aria-labelledby="davy-text-heading">
+          <h2 id="davy-text-heading" className="font-serif text-3xl text-[#3b3226]">1802 · Davy at the Royal Institution</h2>
+          <p className={BODY_TEXT_CLASS}>{DAVY_BOOKENDS['davy-1802'].prologue.lines.join(' ')}</p>
+          <p className={`mt-2 ${BODY_TEXT_CLASS}`}>{DAVY_REFERENCES[0].notes} {DAVY_INTERPRETATION}</p>
+          <ul className="my-3 list-disc space-y-1 pl-6">{Object.values(SPECIMENS).map((s) => <li key={s.name}><strong>{s.name}.</strong> {s.observation}</li>)}</ul>
+          <p className={BODY_TEXT_CLASS}>Enter No. 21 from Albemarle Street and walk to the sixty-foot semicircular theatre. At the rack, pour into four troughs and join the three copper links. Choose a platinum slip at the tray. At the lecture bench, drag the tongs between the brass posts or use the placement button, fasten the left and right clamps, then close the contact. Open it to observe cooling, or leave it closed to see white heat and fusion. {DAVY_BOOKENDS['davy-1802'].epilogue.unsolved} The handling sequence is reconstructed. The readings and playback speeds belong to the simulation.</p>
+          <p className="mt-2 text-sm">{DAVY_REFERENCES.slice(0, 3).map((s) => <a key={s.id} className="mr-3 underline" href={s.url} target="_blank" rel="noreferrer">{s.title}</a>)}</p>
+        </section>
 
         <section aria-labelledby="about-heading" className="mt-14">
           <h2 id="about-heading" className={SECTION_HEADING_CLASS}>

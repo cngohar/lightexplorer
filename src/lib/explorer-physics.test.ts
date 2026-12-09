@@ -301,6 +301,7 @@ describe('achievements', () => {
     }
     assert.equal(recordEraVisit('hid'), false)
     assert.equal(recordEraVisit('cfl'), false)
-    assert.equal(recordEraVisit('led'), true)
+    assert.equal(recordEraVisit('led'), false)
+    assert.equal(recordEraVisit('davy-1802'), true)
   })
 })

@@ -23,8 +23,13 @@ import { hasOpenDialog } from '@/components/ui/dialog'
 import { useExplorer } from '@/lib/explorer-store'
 import type { EraId } from '@/lib/store/types'
 import type { LightEra } from '@/data/types'
+import { DAVY_BOOKENDS, type DavyEraKey } from '@/data/davy-bookends'
+import { DavyBookendCurtain } from '@/components/light-explorer/scene/davy/DavyBookendCurtain'
+import { markPrologueSeen, prologueSeen } from '@/components/light-explorer/scene/davy/davy-bookends'
 import { LIGHT_EXPLORER_SEO } from '@/data/seo'
 
+const preloadDavyCampus = () => import('@/components/light-explorer/scene/davy/DavyCampus')
+const DavyCampus = lazy(preloadDavyCampus)
 const MenloParkCampus = lazy(() => import('@/components/light-explorer/scene/menlo/MenloParkCampus'))
 const IncandescentCampus = lazy(() => import('@/components/light-explorer/scene/incandescent/IncandescentCampus'))
 const HidCampus = lazy(() => import('@/components/light-explorer/scene/hid/HidCampus'))
@@ -43,7 +48,8 @@ function TransitionOverlay() {
   const target = transitionTarget ?? view
   const returning = target === 'gateway'
   const label =
-    target === 'tungsten'
+    target === 'davy-1802' ? '1802 — Royal Institution, London'
+      : target === 'tungsten'
       ? '1904 — Budapest Tungsten Workshop'
       : target === 'langmuir'
         ? '1913 — Schenectady Research Laboratory'
@@ -89,15 +95,22 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
   const powered = useExplorer((s) => s.powered)
   const brokenLamp = useExplorer((s) => s.broken)
   const [lastEraId, setLastEraId] = useState<string>()
+  const [davyPrologue, setDavyPrologue] = useState<DavyEraKey | null>(null)
+  const [davySceneReady, setDavySceneReady] = useState(false)
   const entryTimer = useRef<number | undefined>(undefined)
 
   useEffect(() => () => window.clearTimeout(entryTimer.current), [])
+
+  useEffect(() => {
+    if (view === 'gateway' && davyPrologue) setDavyPrologue(null)
+  }, [view, davyPrologue])
 
   // Micro-detail: the tab title mirrors the lamp's state so a background
   // tab still tells the story (lit marker while powered, note on failure).
   useEffect(() => {
     const base =
-      view === 'tungsten'
+      view === 'davy-1802' ? 'Davy’s Platinum Experiment 1802 · Light Explorer'
+        : view === 'tungsten'
         ? 'Just & Hanaman Tungsten Lamp 1904 · Light Explorer'
         : view === 'langmuir'
           ? 'Langmuir Gas-Filled Lamp 1913 · Light Explorer'
@@ -128,7 +141,7 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
 
   // Offer the first-visit briefing when the player chooses free exploration.
   useEffect(() => {
-    if (view === 'gateway' || view === 'incandescent-era' || view === 'hid' || view === 'cfl' || view === 'led' || !entered || useExplorer.getState().buildActive) return
+    if (view === 'gateway' || view === 'davy-1802' || view === 'incandescent-era' || view === 'hid' || view === 'cfl' || view === 'led' || !entered || useExplorer.getState().buildActive) return
     if (view === 'tungsten' && useExplorer.getState().benchFocus !== 0) return
     const key =
       view === 'tungsten'
@@ -263,7 +276,7 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
           else st.startVacuum()
         }
       } else if (e.key === ' ') {
-        if (st.view === 'incandescent-era' || st.view === 'hid' || st.view === 'cfl' || st.view === 'led' || (st.view === 'lab' && st.menloFocus !== 'test')) return
+        if (st.view === 'davy-1802' || st.view === 'incandescent-era' || st.view === 'hid' || st.view === 'cfl' || st.view === 'led' || (st.view === 'lab' && st.menloFocus !== 'test')) return
         if (target?.closest('button, a, [role="button"]')) return
         // Space also drives the mini games' hold-to-feed buttons (and the
         // tour card is a modal story), so the knife switch must not throw
@@ -307,11 +320,33 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
 
   const enterWorkshop = (eraId: EraId) => {
     const st = useExplorer.getState()
-    if (st.transitioning || st.view !== 'gateway') return
+    if (st.transitioning || st.view !== 'gateway' || davyPrologue) return
+    if (eraId === 'davy-1802' && !prologueSeen(DAVY_BOOKENDS['davy-1802'].prologue.storageKey)) {
+      void preloadDavyCampus()
+      setDavySceneReady(false)
+      setDavyPrologue('davy-1802')
+      entryTimer.current = window.setTimeout(() => {
+        st.enterEra(eraId)
+      }, 320)
+      return
+    }
     st.startTransition(WORKSHOPS[eraId].view)
     entryTimer.current = window.setTimeout(() => {
       st.enterEra(eraId)
     }, 650)
+  }
+
+  const completeDavyPrologue = () => {
+    if (davyPrologue) {
+      const script = DAVY_BOOKENDS[davyPrologue]
+      if (script) markPrologueSeen(script.prologue.storageKey)
+    }
+    setDavyPrologue(null)
+  }
+
+  const handleRendererFallback = () => {
+    setDavyPrologue(null)
+    onReadHistory()
   }
 
   return (
@@ -330,7 +365,19 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
         ) : (
           <motion.div key={view} className="fixed inset-0" initial={{ opacity: 1 }}>
             <Suspense fallback={<LoadingScreen onReadHistory={onReadHistory} />}>
-              {view === 'lab' ? <MenloParkCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
+              {view === 'davy-1802' ? (
+                <DavyCampus
+                  onRendererError={handleRendererFallback}
+                  onOpenTextGuide={onOpenTextGuide}
+                  externalOverlay={Boolean(davyPrologue)}
+                  onSceneReady={() => setDavySceneReady(true)}
+                  onReplayPrologue={() => {
+                    setDavySceneReady(true)
+                    setDavyPrologue('davy-1802')
+                  }}
+                />
+              )
+                : view === 'lab' ? <MenloParkCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
                 : view === 'incandescent-era' ? <IncandescentCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
                 : view === 'hid' ? <HidCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
                 : view === 'cfl' ? <CflCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
@@ -341,6 +388,17 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
         )}
       </AnimatePresence>
       <TransitionOverlay />
+      <DavyBookendCurtain
+        eraId={davyPrologue ?? 'davy-1802'}
+        mode={davyPrologue ? 'prologue' : null}
+        sceneReady={davySceneReady}
+        onCompletePrologue={completeDavyPrologue}
+        onCloseEpilogue={() => setDavyPrologue(null)}
+        onReturnToGateway={() => {
+          setDavyPrologue(null)
+          useExplorer.getState().returnToGateway()
+        }}
+      />
       <Dialogs />
       {/* one-time first-visit hints for both eras (localStorage-gated;
           waits for the briefing, tours, photo mode and the games) */}

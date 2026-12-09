@@ -1,0 +1,98 @@
+.hud { position:absolute; inset:0; pointer-events:none; font-family:inherit; color:#fbf2df }
+.hud button,.dialog button { cursor:pointer; touch-action:manipulation }
+.hud :is(button,summary):focus-visible,.dialog :is(button,a,summary):focus-visible { outline:3px solid #dcaa55; outline-offset:3px }
+.header { position:absolute; inset:0 0 auto; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:clamp(12px,2.2vw,30px); background:linear-gradient(#211e1abb,transparent); }
+.identity,.tools { display:flex; align-items:center; gap:12px }
+.identity>button,.tools button,.walkPad button { pointer-events:auto; background:#273c34f0; color:#fff2da; border:1px solid #b9a783; display:inline-flex; align-items:center; justify-content:center; gap:.45rem; border-radius:5px; min-width:40px; min-height:40px }
+.identity p,.eyebrow,.location { text-transform:uppercase; letter-spacing:.13em; font-size:10px; font-weight:650 }
+.identity h1 { font:clamp(21px,3vw,33px)/1.1 Georgia,serif; margin:.12em 0 0; text-shadow:0 1px 3px #332d25 }
+.tools {gap:6px}.tools button { padding:0 11px; font-size:12px }
+.stationArea {position:absolute; left:clamp(12px,2.2vw,30px); bottom:max(14px,env(safe-area-inset-bottom))}
+.card {color:#362f24; border:1px solid #b3a385; border-radius:5px; pointer-events:auto; backdrop-filter:blur(9px)}
+.stationHeading {display:flex; align-items:center; justify-content:space-between; gap:10px}
+.card .stationHeading button {padding:3px 5px; min-height:26px; color:#415c49}
+.card { width: min(405px,46vw); max-height:53dvh; overflow:auto; padding:14px 17px; background:#f7efdeed; border-top:3px solid #536d58 }
+.card h2,.dialog h3 { font:normal 22px/1.16 Georgia,serif; margin:0 0 6px }
+.instruction {display:flex; align-items:center; gap:7px}
+.specimenName {text-transform:uppercase; font-size:10px; font-weight:650; letter-spacing:.06em}
+.boxControls {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px}
+.card .boxControls button {position:relative; overflow:hidden; padding:4px 2px 6px; flex-direction:column; gap:1px; line-height:1.15; font-variant-numeric:tabular-nums}
+.boxControls button span {display:inline-flex; align-items:center; gap:3px}
+.boxControls small {font-size:10px}
+.boxControls i {position:absolute; bottom:0; left:0; height:3px; background:#668774}
+.specimenName {color:#645b49; margin:.25em 0}
+.benchStatus,.result {font-weight:650; color:#3c5944}
+.result,.readoutHeading {display:flex; align-items:center; gap:6px}
+.readoutHeading {justify-content:space-between; margin-top:6px}
+.card .speed {min-height:24px; padding:1px 6px; font-size:10px}
+.srOnly {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+.instruction svg {flex-shrink:0; color:#57714e}
+.card p,.dialog p { font-size:13px; line-height:1.45; margin:.45em 0 }
+.card fieldset,.dialog fieldset { border:0; padding:0; margin:8px 0 }
+.card legend,.dialog legend { font-size:11px; font-weight:600; margin-bottom:5px }
+.choices,.actions { display:flex; flex-wrap:wrap; gap:5px; align-items:center }
+.card button,.dialog .choices button,.dialog .primary { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:30px; font-size:12px; padding:4px 9px; border:1px solid #ad9e82; background:#fcf6e8; color:#433b2e; border-radius:3px }
+.card button[aria-pressed=true],.dialog button[aria-pressed=true] { background:#dee6d5; color:#274133; border-color:#60785a }
+.card .primary,.dialog .primary { background:#304d3e; border-color:#304d3e; color:#fff5e0; margin:4px 0; padding:6px 12px; font-weight:600 }
+.card .textButton { display:block; border:0; border-bottom:1px solid #ac9d80; background:transparent; padding:2px 0; margin-top:6px; font-size:11px }
+.card .note,.dialog .note { color:#625a49; font-size:11.5px }
+.eyebrow { color:#6d624d; margin:.7em 0 }
+.meters { display:grid; grid-template-columns:1.22fr repeat(4,1fr); border-block:1px solid #c3b89e; padding:5px 0; margin:4px 0 7px }
+.meters span { font-size:10px; color:#6d624d }.meters strong { display:block; font-size:14px; font-variant-numeric:tabular-nums; color:#302c25 }
+.card button:disabled {color:#466044; border-color:#a5b39a; background:#e3ead9; cursor:default}
+.objective {position:absolute; top:clamp(80px,6.7vw,104px); right:clamp(12px,2.2vw,30px); width:min(315px,39vw); padding:12px 15px 13px; background:#20372ff5; border:1px solid #a58e63; border-inline-start:3px solid #d3af6d; border-radius:4px; box-shadow:0 3px 15px #201a1333; color:#fbf3e1}
+.location,.objectiveLabel,.routeCue {display:flex; align-items:center; gap:6px}
+.location {font-size:9px; letter-spacing:.1em; color:#ddd2ba; padding-bottom:7px; border-bottom:1px solid #92a49055; margin-bottom:8px}
+.objectiveLabel {font-size:10px; font-weight:650; letter-spacing:.12em; text-transform:uppercase; color:#f2cf88}
+.objective h2 {margin:4px 0; font:normal 21px/1.16 Georgia,serif; text-wrap:pretty}
+.objective p {font-size:12px; line-height:1.45; color:#e7e2d3; margin:3px 0 0}
+.objectiveBody {animation:objectiveAppear .28s ease-out both}
+.completed {animation:objectiveComplete .35s ease-out both}
+.completed .objectiveLabel {color:#bde4b2}.completed svg {stroke-dasharray:32; animation:drawCheck .4s ease-out both}
+.objectiveProgress,.routeCue {margin-top:9px; font-size:11px; color:#f1dab0}
+.objectiveProgress>div {display:flex; gap:4px; margin-top:5px}
+.objectiveProgress i {height:3px; flex:1; background:#647268; overflow:hidden}
+.objectiveProgress b {display:block; height:100%; background:#ecc783; transform-origin:left center; transition:transform .14s linear}
+.routeCue {border-top:1px solid #92a49055; padding-top:7px}.routeCue svg {color:#f2ce86; flex:none}
+.routeCue strong {margin-left:auto; font-weight:600; font-variant-numeric:tabular-nums}
+.epilogueButton {margin-top:9px; pointer-events:auto; background:#304d3e; color:#fff5e0; border:1px solid #c9a768; border-radius:4px; padding:5px 10px; font-size:11.5px; font-weight:600}
+.epilogueButton:hover {background:#395b49}
+.walkPad {position:absolute; right:clamp(12px,2.2vw,30px); bottom:max(14px,env(safe-area-inset-bottom)); display:flex; gap:4px; pointer-events:auto}
+.walkPad button {min-width:40px; min-height:40px; touch-action:none; user-select:none}
+.walkPad button:active {background:#e1ca9a; color:#263c32}
+@keyframes objectiveAppear {from {opacity:0; transform:translateY(5px)} to {opacity:1; transform:translateY(0)}}
+@keyframes objectiveComplete {from {opacity:.4; transform:translateY(-3px)} to {opacity:1; transform:translateY(0)}}
+@keyframes drawCheck {from {stroke-dashoffset:32} to {stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce) {
+ .objectiveBody,.completed,.completed svg {animation:none}.objectiveProgress b {transition:none}
+}
+.dialog { color:#392f26; background:#f7f0e1; border:1px solid #afa084; max-height:86dvh; overflow:auto; gap:10px }
+.dialog :global([data-slot=dialog-title]) { font:normal 26px/1.15 Georgia,serif }
+.dialog :global([data-slot=dialog-description]) {color:#645b49; margin:0}
+.dialog h3 {font-size:18px}.dialog section {border-top:1px solid #ccbea1;padding-top:10px}
+.dialog blockquote {font:italic 17px/1.4 Georgia,serif;margin:.45em 0}
+.dialog a {display:inline;color:#395c47;text-decoration:underline;text-underline-offset:2px;font-size:12px}.dialog a svg {display:inline}
+.dialog details summary {cursor:pointer;font-weight:600;font-size:13px}.sources li {margin:9px 0}.sources p {font-size:12px}
+.dialog button:disabled {opacity:.6;cursor:default}.observations li {display:flex;justify-content:space-between;gap:14px;font-size:12px;padding:4px 0}.observations strong {color:#516546}
+.floorPlan {width:100%;height:min(37dvh,320px);background:#eee6d3;border:1px solid #c9bda2}
+.mapKey {margin:0; padding-inline-start:1.35em; list-style:decimal; columns:2; font-size:12px; color:#504735}.mapKey li {break-inside:avoid; padding:2px 0}
+@media(max-width:800px) {
+ .card h2 {font-size:19px}.card p {font-size:12px}.tools span {display:none}
+ .header {padding:10px}.identity p {font-size:8px}.identity {gap:7px}
+ .objective {top:61px; right:10px; padding:8px 11px 9px}.objective h2 {font-size:18px}
+ .objective p {font-size:11.5px}.location {font-size:8px; margin-bottom:5px; padding-bottom:4px}
+}
+@media(max-width:800px) and (orientation:portrait) {
+ .objective {width:min(320px,calc(100% - 20px))}
+ .stationArea {left:10px; right:10px; bottom:calc(max(10px,env(safe-area-inset-bottom)) + 48px)}
+ .card {width:min(430px,100%); max-height:29dvh; padding:9px 12px}
+ .walkPad {right:10px; bottom:max(7px,env(safe-area-inset-bottom))}
+ .walkPad button {min-width:44px; min-height:42px}
+}
+@media(max-height:600px) and (orientation:landscape) {
+ .stationArea {left:10px; bottom:8px}.card {width:36vw; max-height:calc(100dvh - 77px); padding:8px 10px}.card h2 {font-size:17px}
+ .header {padding:9px 11px}.identity h1 {font-size:21px}
+ .objective {top:57px; right:11px; padding:7px 10px; width:min(290px,39vw)}.objective h2 {font-size:17px}
+ .objective p {font-size:11px}.location {margin-bottom:4px; padding-bottom:3px}.routeCue,.objectiveProgress {margin-top:5px}
+ .walkPad {bottom:8px; right:11px}
+}
