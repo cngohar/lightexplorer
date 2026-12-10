@@ -467,6 +467,18 @@ function CflBulbSvg({ className, live }: { className?: string; live?: boolean })
   )
 }
 
+export function GeisslerArtwork({ live }: { live?: boolean }) {
+  return <g strokeLinecap="round" strokeLinejoin="round" transform="rotate(-24 50 50)">
+    <path d="M8 46q5 0 9-6c4-5 14-5 19 0l5 6h18l5-6c5-5 15-5 19 0q4 6 9 6v8q-5 0-9 6c-4 5-14 5-19 0l-5-6H41l-5 6c-5 5-15 5-19 0q-4-6-9-6z" fill="#d7dee4" stroke={INK} strokeWidth="1.85" />
+    {live && <g fill="#be86b5">
+      {[25, 29, 33, 39, 46, 53, 60, 66, 70].map(x => <ellipse key={x} cx={x} cy="50" rx="1.4" ry={x < 35 || x > 64 ? 5.1 : 2.25} />)}
+      <ellipse cx="77" cy="50" rx="3" ry="6.3" fill="#958abf" />
+    </g>}
+    <path d="M2 50h21m54 0h21" stroke={PLATINUM} strokeWidth="2" />
+    <path d="M18 43q7-7 15-2m33 1q7-6 14 0" stroke="#fffbe9" strokeWidth="1.8" fill="none" />
+  </g>
+}
+
 export function DeMoleynsArtwork({ live }: { live?: boolean }) {
   return <g strokeLinecap="round" strokeLinejoin="round">
     <circle cx="50" cy="53" r="26.5" fill="#c5d5c9" fillOpacity=".42" stroke={INK} strokeWidth="1.9" />
@@ -486,6 +498,8 @@ export function DeMoleynsArtwork({ live }: { live?: boolean }) {
 
 export function BulbSilhouette({ visual, className, live }: { visual: LightEra['visual']; className?: string; live?: boolean }) {
   switch (visual) {
+    case 'geissler-1850s':
+      return <svg viewBox="0 17 100 64" className={className} aria-hidden="true" focusable="false"><GeisslerArtwork live={live} /></svg>
     case 'demoleyns-1841':
       return <svg viewBox="12 2 76 95" className={className} aria-hidden="true" focusable="false"><DeMoleynsArtwork live={live} /></svg>
     case 'delarue-1840':

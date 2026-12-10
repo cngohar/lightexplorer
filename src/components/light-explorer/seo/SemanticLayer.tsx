@@ -1,3 +1,5 @@
+import { GeisslerRecords } from "@/components/light-explorer/scene/geissler/GeisslerRecords";
+import { GEISSLER_SUMMARY } from "@/data/geissler-era";
 import { DeMoleynsRecords } from "@/components/light-explorer/scene/demoleyns/DeMoleynsRecords";
 import { DEMOLEYNS_SUMMARY } from "@/data/demoleyns-era";
 import { EvidenceAudit } from "@/components/light-explorer/scene/delarue/DeLaRueRecords";
@@ -76,7 +78,7 @@ function SemanticContent() {
           <p className={`mt-4 ${BODY_TEXT_CLASS}`}>
             Light Explorer is an interactive historical workspace. Explore 3D
             lamps, inspect components, run period experiments, and follow an
-            illustrated research map. Fourteen eras are open, beginning with Davy’s 1802 platinum experiment, his 1808–10 carbon arc, Lindsay’s Dundee demonstrations, De la Rue’s London experiments, de Moleyns’ Cheltenham patent and Edison&apos;s 1879
+            illustrated research map. Fifteen eras are open, beginning with Davy’s 1802 platinum experiment, his 1808–10 carbon arc, Lindsay’s Dundee demonstrations, De la Rue’s London experiments, de Moleyns’ Cheltenham patent, Geissler and Plücker’s Bonn discharge tubes and Edison&apos;s 1879
             Menlo Park bench, the 1904 Just &amp;
             Hanaman patent and tungsten lamp works in Újpest, Langmuir&apos;s 1913
             gas-filled lamp laboratory in Schenectady, the 1936 lamp works
@@ -153,6 +155,13 @@ function SemanticContent() {
           <p className={BODY_TEXT_CLASS}>{DEMOLEYNS_SUMMARY}</p>
           <p className={BODY_TEXT_CLASS}>Walk through the Cheltenham terrace entrance to the battery bench. Seat the partitions and insulated leads, select a series bank, and fit both platinum spirals. Load the feed tube and compare an open-air trial with a pumped globe. A trickle of carbon can carry current across the gap. The simulated trial records ten continuous seconds at or above 1800 K in the patent ledger.</p>
           <DeMoleynsRecords />
+        </section>
+
+        <section className="mt-12" aria-labelledby="geissler-text-heading">
+          <h2 id="geissler-text-heading" className={SECTION_HEADING_CLASS}>1855–59 · Geissler and Plücker in Bonn</h2>
+          <p className={BODY_TEXT_CLASS}>{GEISSLER_SUMMARY}</p>
+          <p className={BODY_TEXT_CLASS}>In the workshop, fit the platinum leads, pump a capillary below one Torr and seal the gas inside. At the university cabinet, connect the coil, darken the room and compare the light through a prism. The notebook records a steady striated glow, two different gas spectra and a magnetic trial.</p>
+          <GeisslerRecords />
         </section>
 
         <section aria-labelledby="about-heading" className="mt-14">

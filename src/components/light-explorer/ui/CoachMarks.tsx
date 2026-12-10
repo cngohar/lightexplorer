@@ -125,7 +125,7 @@ export default function CoachMarks() {
   const [seen, setSeen] = useState(true)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
 
-  const inLab = view !== 'davy-1802' && view !== 'davy-1808' && view !== 'lindsay-1835' && view !== 'delarue-1840' && view !== 'demoleyns-1841' && view !== 'gateway' && view !== 'hid' && view !== 'cfl'
+  const inLab = view !== 'davy-1802' && view !== 'davy-1808' && view !== 'lindsay-1835' && view !== 'delarue-1840' && view !== 'demoleyns-1841' && view !== 'geissler-1850s' && view !== 'gateway' && view !== 'hid' && view !== 'cfl'
   const blocked =
     !entered ||
     !!panel ||

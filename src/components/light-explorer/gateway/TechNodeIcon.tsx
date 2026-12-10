@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion'
 import type { TechBranchId, TechIconKind, TechSchematicKey } from '@/data/tech-tree'
-import { BulbSilhouette, DeMoleynsArtwork } from './BulbSilhouette'
+import { BulbSilhouette, DeMoleynsArtwork, GeisslerArtwork } from './BulbSilhouette'
 
 const INK = '#4a3a29'
 const BRASS = '#b08d57'
@@ -145,34 +145,7 @@ function SchematicArtwork({ schematic, live }: { schematic: TechSchematicKey; li
       return <DeMoleynsArtwork live={live} />
 
     case 'geissler':
-      return (
-        <>
-          {/* Ornate blown Geissler serpentine discharge tube */}
-          <path
-            d="M18 50 C18 28 38 28 38 50 C38 72 62 72 62 50 C62 28 82 28 82 50"
-            fill="none"
-            stroke={INK}
-            strokeWidth="12"
-            strokeLinecap="round"
-          />
-          <path
-            d="M18 50 C18 28 38 28 38 50 C38 72 62 72 62 50 C62 28 82 28 82 50"
-            fill="none"
-            stroke="#a5f3fc"
-            strokeWidth="7.5"
-            strokeLinecap="round"
-          />
-          <path
-            d="M18 50 C18 28 38 28 38 50 C38 72 62 72 62 50 C62 28 82 28 82 50"
-            fill="none"
-            stroke="#c084fc"
-            strokeWidth="2.6"
-            strokeLinecap="round"
-          />
-          <circle cx="16" cy="50" r="4" fill={BRASS} stroke={INK} strokeWidth="1.5" />
-          <circle cx="84" cy="50" r="4" fill={BRASS} stroke={INK} strokeWidth="1.5" />
-        </>
-      )
+      return <GeisslerArtwork live={live} />
 
     case 'swan-bulb':
       return (

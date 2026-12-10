@@ -1,4 +1,5 @@
 import { CONCEPTUAL_LINEAGE, DELARUE_REFS, DELARUE_SUMMARY } from './delarue-era'
+import { GEISSLER_REFS, GEISSLER_SUMMARY } from './geissler-era'
 import { DEMOLEYNS_REFS, DEMOLEYNS_SUMMARY } from './demoleyns-era'
 import { LINDSAY_SOURCES, LINDSAY_SUMMARY } from './lindsay-era'
 import { ARC_SOURCES, ARC_SUMMARY } from './davy-arc-era'
@@ -294,8 +295,11 @@ export const TECH_NODES: TechNode[] = [
   },
   {
     id: 'geissler-1850s',
-    eraId: null,
-    buildState: 'not-built',
+    eraId: 'geissler-1850s',
+    buildState: 'built-era',
+    optionalResearch: true,
+    researchAchievements: ['geissler-discharge-1858'],
+    researchLabMilestones: ['geissler-discharge-1858'],
     yearLabel: '1850s–60s',
     shortLabel: 'Geissler Tube',
     title: 'Geissler Low-Pressure Discharge Tubes',
@@ -303,11 +307,10 @@ export const TECH_NODES: TechNode[] = [
     col: 1,
     row: 2.95,
     prerequisites: ['arc-1809'],
-    researchHint: 'Future discharge precursor — not yet built in a 3D lab.',
-    bottleneckSolved: 'Sealed evacuated glass tubes glowing from high-voltage gas excitation.',
-    summary:
-      'Heinrich Geissler and Julius Plücker built sealed low-pressure gas-discharge tubes in the 1850s–1860s, founding the path to mercury-vapor, neon, and fluorescent lamps.',
-    sourceRefs: ['doe-history'],
+    researchHint: 'In Bonn, sustain a striated glow below one Torr, record two capillary spectra and log a magnetic deflection.',
+    bottleneckSolved: 'Documented (primary) · A sealed rarefied gas could sustain a glow under induction-coil excitation.',
+    summary: GEISSLER_SUMMARY,
+    sourceRefs: GEISSLER_REFS,
     icon: { kind: 'schematic', schematic: 'geissler' },
   },
   {

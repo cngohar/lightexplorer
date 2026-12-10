@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
+import { GEISSLER_EVIDENCE, GEISSLER_SOURCES } from '@/data/geissler-era'
 import { SOURCE_MAP } from '@/data/sources'
 import { TECH_EDGES, TECH_GAP_MARKERS, TECH_NODES, TECH_NODE_MAP } from '@/data/tech-tree'
 import {
@@ -97,6 +98,28 @@ describe('grand tech-tree graph and progression', () => {
     const davy = resolveTechTreeStatuses({ 'davy-platinum-fusion': 1 }, [], false)
     assert.equal(davy[id], 'locked')
     assert.equal(davy['edison-1879'], 'available')
+  })
+
+  test('Bonn follows the carbon arc and stays optional for the fluorescent branch', () => {
+    const id = 'geissler-1850s', target = TECH_NODE_MAP[id]
+    assert.deepEqual(target.prerequisites, ['arc-1809'])
+    assert.equal(target.optionalResearch, true)
+    assert.equal(target.eraId, id)
+    for (const ref of new Set([...GEISSLER_EVIDENCE.flatMap(e => e.sources), ...GEISSLER_SOURCES.map(s => s.id)])) {
+      assert.ok(SOURCE_MAP[ref], ref)
+      assert.ok(target.sourceRefs.includes(ref), ref)
+    }
+    assert.equal(isEraAccessible(id, resolveTechTreeStatuses({ 'davy-platinum-fusion': 1 }, [], false), false), false)
+    for (const statuses of [resolveTechTreeStatuses({ 'davy-carbon-arc-1808': 1 }, [], false),
+      resolveTechTreeStatuses({}, [], false, { 'davy-carbon-arc': 1 }), resolveTechTreeStatuses({}, [], true)]) {
+      assert.equal(statuses[id], 'available')
+      assert.ok(isEraAccessible(id, statuses, false))
+    }
+    const main = resolveTechTreeStatuses({ 'gas-recipe-win': 1, 'davy-platinum-fusion': 1, 'shift-1879': 1 }, [], false, { 'inside-frost-1925': 1 })
+    assert.equal(main[id], 'locked')
+    assert.equal(main['fluorescent-1938'], 'available')
+    for (const statuses of [resolveTechTreeStatuses({ 'geissler-discharge-1858': 1 }, [], false),
+      resolveTechTreeStatuses({}, [], false, { 'geissler-discharge-1858': 1 })]) assert.equal(statuses[id], 'researched')
   })
 
   test('legacy entitlement is stable across reloads and Free Roam visits', () => {

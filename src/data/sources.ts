@@ -1,4 +1,5 @@
 import type { Source } from './types'
+import { GEISSLER_SOURCES } from './geissler-era'
 import { DEMOLEYNS_SOURCES } from './demoleyns-era'
 import { DELARUE_SOURCES } from './delarue-era'
 import { LINDSAY_REFERENCES } from './lindsay-era'
@@ -15,6 +16,7 @@ export const SOURCES: Source[] = [
   ...LINDSAY_REFERENCES,
   ...DELARUE_SOURCES,
   ...DEMOLEYNS_SOURCES,
+  ...GEISSLER_SOURCES,
   {
     id: 'rutgers-platinum-spiral-paper', organization: 'Rutgers Edison Papers',
     title: 'Edison’s paper on heating platinum, August 1879 · Doc. 1796',

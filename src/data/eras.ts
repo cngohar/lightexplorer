@@ -1,5 +1,6 @@
 import type { LightEra } from './types'
 import { DELARUE_REFS, DELARUE_SUMMARY } from './delarue-era'
+import { GEISSLER_REFS, GEISSLER_SUMMARY } from './geissler-era'
 import { DEMOLEYNS_REFS, DEMOLEYNS_SUMMARY } from './demoleyns-era'
 import { LINDSAY_SOURCES, LINDSAY_SUMMARY } from './lindsay-era'
 import { ARC_SOURCES, ARC_SUMMARY } from './davy-arc-era'
@@ -44,6 +45,12 @@ export const LIGHT_ERAS: LightEra[] = [
     shortLabel: 'De Moleyns 1841', bulbType: 'Powdered-carbon incandescence', status: 'available',
     historicalSummary: DEMOLEYNS_SUMMARY, visual: 'demoleyns-1841', route: null,
     sceneId: 'demoleyns-1841-cheltenham', sourceRefs: DEMOLEYNS_REFS,
+  },
+  {
+    id: 'geissler-1850s', year: 1858, period: '1855–59', title: 'Geissler Low-Pressure Discharge Tubes',
+    shortLabel: 'Geissler & Plücker', bulbType: 'Low-pressure gas discharge', status: 'available',
+    historicalSummary: GEISSLER_SUMMARY, visual: 'geissler-1850s', route: null,
+    sceneId: 'geissler-1850s-bonn', sourceRefs: GEISSLER_REFS,
   },
   {
     id: 'edison-1879',
