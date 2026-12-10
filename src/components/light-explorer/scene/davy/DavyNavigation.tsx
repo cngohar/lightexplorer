@@ -1,12 +1,15 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useMemo, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { PerspectiveCamera } from 'three'
+import { walkingGrid } from '../campus/walking-grid'
+import { useVisitorCamera } from '../campus/ThirdPersonVisitor'
+import { VisitorWork, type WorkRoute } from '../campus/visitor-work'
+import type { CampusPoint } from '../campus/campus-position'
 import { hasOpenDialog } from '@/components/ui/dialog'
 import { useExplorer } from '@/lib/explorer-store'
 import { NO_FURNITURE, STATIONS, STREET, elevation, stationInReach, walkSurface, type Footprint, type Position, type Station, type StationId } from './davy-layout'
 
 export type WalkInput = {
-  stations: readonly Station[]; furniture: readonly Footprint[]
+  work: VisitorWork; stations: readonly Station[]; furniture: readonly Footprint[]
   position: Position; yaw: number; pitch: number; room: string; keys: Set<string>; blocked: boolean
   station: StationId | null; focus: StationId | null; tap: { key: string; time: number } | null; cancelTool: (() => void) | null
 }
@@ -18,7 +21,7 @@ function face(view: WalkInput, look: readonly number[]) {
 export function streetArrival(stations: readonly Station[] = STATIONS, furniture: readonly Footprint[] = NO_FURNITURE): WalkInput {
   const view: WalkInput = {
     position: { x: STREET.x, y: elevation(STREET.level), z: STREET.z }, yaw: 0, pitch: 0, room: STREET.label,
-    stations, furniture, keys: new Set(), blocked: false, station: null, focus: null, tap: null, cancelTool: null,
+    work: new VisitorWork(), stations, furniture, keys: new Set(), blocked: false, station: null, focus: null, tap: null, cancelTool: null,
   }
   face(view, STREET.look)
   return view
@@ -29,17 +32,18 @@ export function faceStation(view: WalkInput) {
   face(view, station.look)
   view.focus = station.id
 }
-export function DavyNavigation({ input, onLocation }: {
-  input: RefObject<WalkInput>; onLocation: (room: string, station: StationId | null) => void
+export function DavyNavigation({ input, work, reduced, onLocation }: {
+  input: RefObject<WalkInput>; work: VisitorWork; reduced: boolean; onLocation: (room: string, station: StationId | null) => void
 }) {
-  const { camera, gl, size } = useThree()
-  const projection = useRef<{ focus: StationId | null; width: number; height: number } | null>(null)
+  const { gl, size } = useThree()
+  const { update, visitor } = useVisitorCamera(work, reduced)
+  const grids = useMemo(() => new Map<number, WorkRoute>(), [])
 
   useEffect(() => {
     const canvas = gl.domElement
     let pointer: number | null = null, lastX = 0, lastY = 0
     const down = (e: PointerEvent) => {
-      if (pointer !== null || input.current.cancelTool || input.current.blocked || hasOpenDialog() || e.button !== 0) return
+      if (pointer !== null || work.active || input.current.cancelTool || input.current.blocked || hasOpenDialog() || e.button !== 0) return
       pointer = e.pointerId; lastX = e.clientX; lastY = e.clientY
       canvas.setPointerCapture(e.pointerId)
     }
@@ -65,7 +69,7 @@ export function DavyNavigation({ input, onLocation }: {
       canvas.removeEventListener('lostpointercapture', up); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up)
       window.removeEventListener('blur', reset)
     }
-  }, [gl, input])
+  }, [gl, input, work])
 
   useFrame((_, delta) => {
     const v = input.current, keys = v.keys
@@ -77,6 +81,7 @@ export function DavyNavigation({ input, onLocation }: {
     const held = (key: string) => keys.has(key) || v.tap?.key === key
     const turn = Number(held('arrowleft')) - Number(held('arrowright'))
     const tilt = Number(held('pageup')) - Number(held('pagedown'))
+    if (work.active && (keys.size || v.tap)) work.cancel()
     if (turn || tilt) v.focus = null
     v.yaw += turn * dt * 1.6
     v.pitch = Math.max(-1.35, Math.min(1.35, v.pitch + tilt * dt))
@@ -107,22 +112,25 @@ export function DavyNavigation({ input, onLocation }: {
         onLocation(room, station)
       }
     }
-    const last = projection.current
-    if (camera instanceof PerspectiveCamera && (!last || last.focus !== v.focus || last.width !== size.width || last.height !== size.height)) {
-      const to = v.stations.find((s) => s.id === v.focus)
-      const width = to?.focusWidth ?? (v.focus === 'stage' ? 1.06 : v.focus === 'battery' ? 3.05 : v.focus === 'tray' ? 2.05 : 0)
-      const distance = to ? Math.hypot(to.look[0] - v.position.x, to.look[1] - v.position.y - 1.62, to.look[2] - v.position.z) : 1
-      const side = width && size.height <= 600 && size.width > size.height ? size.width * 0.36 + 28 : 0
-      const lift = width && size.width <= 800 && size.height > size.width ? size.height * 0.04 : 0
-      camera.far = 165
-      camera.fov = width ? Math.min(105, Math.max(to?.focusWidth ? 12 : 31, 2 * Math.atan(width * size.height / (2 * distance * (size.width - side))) * 180 / Math.PI)) : 64
-      if (side || lift) camera.setViewOffset(size.width, size.height, -side / 2, lift, size.width, size.height)
-      else camera.clearViewOffset()
-      camera.updateProjectionMatrix()
-      projection.current = { focus: v.focus, ...size }
+    const clear = (p: CampusPoint) => !!walkSurface(p.x, p.z, v.position.y, v.furniture)
+    if (work.active && !v.blocked && !hasOpenDialog() && !document.hidden) {
+      const floor = v.position.y
+      let grid = grids.get(floor)
+      if (!grid) {
+        const canStand = (p: CampusPoint) => !!walkSurface(p.x, p.z, floor, v.furniture)
+        grid = { canStand, ...walkingGrid(canStand) }
+        grids.set(floor, grid)
+      }
+      work.advance(v.position, floor, grid, dt, reduced)
+      if (!work.active) faceStation(v)
     }
-    camera.position.set(v.position.x, v.position.y + 1.62, v.position.z)
-    camera.rotation.set(v.pitch, v.yaw, 0, 'YXZ')
-  })
-  return null
+    const to = v.stations.find(s => s.id === v.focus)
+    const width = to?.focusWidth ?? (v.focus === 'stage' ? 1.06 : v.focus === 'battery' ? 3.05 : v.focus === 'tray' ? 2.05 : 0)
+    const portrait = size.width <= 800 && size.height > size.width
+    const focus = to && width ? { point: to.look, width, detail: width <= 1.1 } : null
+    update({ position: v.position, floor: v.position.y, yaw: v.yaw, pitch: v.pitch, clear, focus,
+      offsetX: width && !portrait ? -Math.min(202, size.width * 0.18) : 0,
+      offsetY: width && portrait ? size.height * 0.045 : 0 }, dt)
+  }, -3)
+  return visitor
 }

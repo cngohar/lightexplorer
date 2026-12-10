@@ -13,6 +13,8 @@ import { ARC_ROUTES, ARC_STATIONS } from './davy-arc-layout'
 import type { ArcObjective } from './davy-arc-objectives'
 import { bankReady, arcReadings, GAP_STEP, MAX_GAP_IN, type ArcAction, type ArcObservations, type ArcReading, type ArcRun } from './davy-arc-simulation'
 import arcStyles from './DavyArc.module.css'
+import { WorkControls } from '../campus/ThirdPersonVisitor'
+import type { VisitorWork } from '../campus/visitor-work'
 import { ChargePanel } from '../voltaic/ChargePanel'
 import { canPour } from '../voltaic/battery-charge'
 
@@ -100,15 +102,17 @@ function BenchPanel({ run, operate, trace, setTrace }: { run: ArcRun; operate: O
   </>
 }
 
-export function ArcStationPanel({ station, run, operate, view, inspect, face, openArchive, trace, setTrace }: TraceControl & {
-  station: StationId | null; run: ArcRun; operate: Operate; view: BatteryView; inspect: (v: BatteryView) => void; face: () => void; openArchive: () => void
+export function ArcStationPanel({ work, station, run, operate, view, inspect, face, openArchive, trace, setTrace }: TraceControl & {
+  work: VisitorWork; station: StationId | null; run: ArcRun; operate: Operate; view: BatteryView; inspect: (v: BatteryView) => void; face: () => void; openArchive: () => void
 }) {
   const place = ARC_STATIONS.find((s) => s.id === station)
   if (!place) return null
   return <section className={styles.card} aria-label={place.label}>
     <div className={styles.stationHeading}><h2>{place.label}</h2><button onClick={face} aria-label={'Face ' + place.label.toLowerCase()}><Focus size={15} /></button></div>
+    <WorkControls work={work}>
     {station === 'laboratory' && <BankPanel run={run} operate={operate} view={view} setView={inspect} />}
     {station === 'stage' && <BenchPanel {...{ run, operate, trace, setTrace }} />}
+    </WorkControls>
     {station === 'folio' && <><p>Compare your measured span with the two pages Davy published in 1812.</p>
       <button className={styles.primary} onClick={openArchive}><BookOpen size={15} /> Open arc folio</button></>}
   </section>

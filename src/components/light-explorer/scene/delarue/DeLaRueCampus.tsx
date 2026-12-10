@@ -9,13 +9,14 @@ import { useRuntimeReducedMotion } from '@/lib/motion-preference'
 import { PRESSURE, THERMAL } from '@/data/delarue-era'
 import CampusCanvas from '../campus/CampusCanvas'
 import { useCampusControls, useCampusKeys } from '../campus/useCampusControls'
+import { VisitorWork, workSpot } from '../campus/visitor-work'
 import { DeLaRueHud } from './DeLaRueHud'
 import { DeLaRueBunhillBuilding } from './DeLaRueBunhillBuilding'
 import { DeLaRueMaryleboneTheatre } from './DeLaRueMaryleboneTheatre'
 import { LondonStreet } from './LondonStreet'
 import { DeLaRueWalk, ROUTES, VENUES, type Walk } from './DeLaRueWalk'
 import type { Point, Stop, StopId, Venue } from './delarue-layout'
-import type { Inspection } from './DeLaRueTubeRig'
+import { WIRE_TRAY_Y, wireTrayZ, type Inspection } from './DeLaRueTubeRig'
 import {
   advanceLecture,
   LECTURE,
@@ -46,6 +47,7 @@ type SceneProps = {
 function Visit(props: SceneProps) {
   const { venue, run, operate, inspection, single, stage, transfer, onRendererError } = props
   const bunhill = venue.id === 'bunhill-row'
+  const [work] = useState(() => new VisitorWork())
   const [focus, setFocus] = useState<Stop | null>(venue.stops[0])
   const [moving, setMoving] = useState<string | null>(null)
   const [area, setArea] = useState(venue.street)
@@ -55,36 +57,40 @@ function Visit(props: SceneProps) {
   const routes = ROUTES[venue.id]
   const { controls, walkTo, stopWalking } = useCampusControls<Walk>(venue.stops[0].eye, routes.canStand)
   useLayoutEffect(() => {
+    work.cancel()
     const start = venue.stops[0]
     stopWalking()
     controls.current.position = { ...start.eye }
     setFocus(start)
     setMoving(null)
     setArea(venue.street)
-  }, [venue, controls, stopWalking])
+  }, [venue, controls, stopWalking, work])
   const busy = useCallback(() => controls.current.busy || hasOpenDialog(), [controls])
   useEffect(() => {
     controls.current.busy = blocked
     if (blocked) {
+      work.cancel()
       stopWalking()
       setMoving(null)
     }
-  }, [blocked, controls, stopWalking])
+  }, [blocked, controls, stopWalking, work])
   const leave = useCallback(() => {
+    work.cancel()
     stopWalking()
     setFocus(null)
     setMoving(null)
-  }, [stopWalking])
+  }, [stopWalking, work])
   const travel = useCallback(
     (p: Point, stop?: Stop) => {
       if (busy()) return
       const path = routes.walkingRoute(controls.current.position, p)
       if (!path.length) return
+      work.cancel()
       setFocus(null)
       setMoving(stop?.name ?? 'the floor')
       walkTo({ ...p, path, stop })
     },
-    [busy, routes, controls, walkTo],
+    [busy, routes, controls, walkTo, work],
   )
   const go = useCallback(
     (id: StopId) => {
@@ -103,10 +109,36 @@ function Visit(props: SceneProps) {
     if (nearest) go(nearest.id)
   }, [venue, controls, go])
   const manual = useCallback(() => {
+    work.cancel()
     setFocus(null)
     setMoving(null)
-  }, [])
+  }, [work])
   useCampusKeys({ controls, blocked: busy, beforeMove: manual, onInteract: interact, onEscape: leave })
+  const handleTool = (action: Action) => {
+    if (!bunhill || !focus || busy() || work.active || !['battery', 'pump', 'trial'].includes(focus.id)) return
+    const fixture = venue.obstacles[focus.id === 'battery' ? 0 : focus.id === 'pump' ? 1 : 2]
+    let spot = workSpot(fixture.x - (focus.id === 'pump' ? 0.44 : 0.32), 1.12, fixture.z)
+    let follow
+    if (action.type === 'wire' || action.type === 'replace') {
+      const wire = action.type === 'wire' ? action.wire : run.wire
+      if (run.closed || (action.type === 'wire' ? wire === run.wire : !run.fused)) return
+      const tray = workSpot(spot.hand.x, 0.86 + WIRE_TRAY_Y, fixture.z + wireTrayZ(wire))
+      work.fitPart(wire, tray, spot, () => operate(action))
+      return
+    }
+    if (action.type === 'cells') {
+      const terminal = (cells: number) => workSpot(fixture.x + 0.17 + ((cells <= 6 ? cells - 1 : 12 - cells) - 2.5) * 0.136,
+        1.04, fixture.z + (cells <= 6 ? -0.0765 : 0.0765))
+      spot = focus.id === 'battery' ? terminal(run.cells) : workSpot(fixture.x + 0.52, 0.96, fixture.z + 0.22)
+      if (focus.id === 'battery') follow = terminal(action.cells)
+    } else if (action.type === 'stroke') {
+      if (run.vessel !== 'legend' || run.closed) return
+      const handle = (strokes: number) => workSpot(fixture.x + 0.39, 1.26 + strokes % 2 * 0.13, fixture.z)
+      spot = handle(run.strokes)
+      follow = handle(run.strokes + 1)
+    } else if (action.type === 'contact') spot = workSpot(fixture.x + 0.52, 0.96, fixture.z + 0.22)
+    work.handle(spot, () => operate(action), follow)
+  }
   const gas = LECTURE[stage].gas
   const interiorDark = !bunhill && !gas && area === 'Lecture theatre'
   const reflectedArc = interiorDark && LECTURE[stage].arc ? 0.28 : 0
@@ -127,19 +159,19 @@ function Visit(props: SceneProps) {
           <LondonStreet venue={venue} walk={travel} enter={() => go('entry')} />
           {bunhill ? (
             <DeLaRueBunhillBuilding
-              {...{ run, inspection, single, night }}
+              {...{ work, run, inspection, single, night }}
               select={go}
               active={focus?.id ?? null}
-              operate={operate}
+              operate={handleTool}
             />
           ) : (
             <DeLaRueMaryleboneTheatre stage={stage} select={() => go('lecture')} />
           )}
-          <DeLaRueWalk key={venue.id} {...{ venue, controls, focus, reduced, single, arrive }} onArea={setArea} />
+          <DeLaRueWalk key={venue.id} {...{ venue, controls, focus, reduced, single, arrive, work }} onArea={setArea} />
         </>
       }
     >
-      <DeLaRueHud {...props} {...{ area, moving, go, leave, transfer }} station={focus?.id ?? null} />
+      <DeLaRueHud {...props} operate={handleTool} {...{ area, moving, go, leave, transfer, work }} station={focus?.id ?? null} />
     </CampusCanvas>
   )
 }

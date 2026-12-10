@@ -106,8 +106,8 @@ function HouseLighting({ input, night }: { input: Input; night: boolean }) {
   </>
 }
 
-export function HouseScene({ input, waypoint, reduced, onLocation, children }: {
-  input: Input; waypoint: RefObject<Landmark | null>; reduced: boolean
+export function HouseScene({ input, work, waypoint, reduced, onLocation, children }: {
+  input: Input; work: WalkInput['work']; waypoint: RefObject<Landmark | null>; reduced: boolean
   onLocation: (room: string, station: StationId | null) => void; children: ReactNode
 }) {
   const night = useExplorer((s) => s.nightMode)
@@ -120,7 +120,7 @@ export function HouseScene({ input, waypoint, reduced, onLocation, children }: {
     <DavyBuilding night={night} /><DavyStreetDoors input={input} reduced={reduced} />
     <WalkingMarker waypoint={waypoint} reduced={reduced} />
     {children}
-    <DavyNavigation input={input} onLocation={onLocation} />
+    <DavyNavigation {...{ input, work, reduced, onLocation }} />
   </>
 }
 
@@ -130,7 +130,7 @@ export function HouseControls({ close, onOpenTextGuide, onReplayPrologue, openEp
   const night = useExplorer((s) => s.nightMode), muted = useExplorer((s) => s.muted)
   const setting = useExplorer((s) => s.quality)
   return <Dialog open onOpenChange={(v) => { if (!v) close() }}><DialogContent className={styles.dialog}><DialogTitle>Visitor controls</DialogTitle><DialogDescription>Follow the gold diamond through the Royal Institution.</DialogDescription>
-      <p>Walk with WASD or the on-screen arrows. Turn with the left and right arrows or drag to look around. Page Up and Page Down tilt the view. Press G for the floor plan.</p>
+      <p>Walk with WASD or the on-screen arrows. Turn the third-person camera with the left and right arrows or drag to look around. Page Up and Page Down tilt the view. Press G for the floor plan.</p>
       <p>Approach a station to reveal its controls. E faces the apparatus or opens the nearby folio. Use Tab and Enter to handle the equipment. {benchHelp}</p>
       <div className={styles.choices}>
         <button onClick={() => useExplorer.getState().toggleNight()}>{night ? <Sun size={15} /> : <Moon size={15} />}{night ? 'Use daylight' : 'Use candlelight'}</button>

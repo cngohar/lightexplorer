@@ -20,7 +20,7 @@ export const BUNHILL_LAYOUT: Venue = {
     { x: 1.15, z: -9.65, width: 1.3, depth: 0.82 },
   ],
   stops: [
-    stop('street', 'Bunhill Row', 0.65, BUNHILL.streetWidth - 0.65, [0, 2.6, 0]),
+    stop('street', 'Bunhill Row', 0.65, BUNHILL.streetWidth - 2.75, [0, 2.6, 0]),
     stop('entry', 'Workshop threshold', door, -0.55, [-1.2, 1.1, -3]),
     stop('battery', 'Copper-sulphate cells', -1.51, -1.36, [-1.55, 1.05, -2.45]),
     stop('pump', 'Vessel & air pump', -1.85, -5.14, [-1.85, 1.09, -6.4]),

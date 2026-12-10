@@ -1,14 +1,42 @@
-import { useMemo } from 'react'
-import { CatmullRomCurve3, DoubleSide, Vector3 } from 'three'
-import { Piece } from '../davy/DavyParts'
+import { useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { CatmullRomCurve3, DoubleSide, Group, Vector3 } from 'three'
+import { Pick, Piece } from '../davy/DavyParts'
 import { Plaque } from '../davy/DavyPlaque'
 import { Glow } from '../voltaic/VoltaicParts'
 import { THERMAL } from '@/data/delarue-era'
 import { Brass } from './LondonStreet'
-import type { Trial } from './delarue-simulation'
+import type { VisitorWork } from '../campus/visitor-work'
+import type { Trial, Wire } from './delarue-simulation'
 
 export type Inspection = 'Assembly' | 'Cutaway' | 'X-ray'
-export function TubeRig({ run, inspection }: { run: Trial; inspection: Inspection }) {
+export const WIRE_TRAY_Y = 0.065
+export const wireTrayZ = (wire: Wire) => wire === 'helix' ? 0.24 : 0.32
+
+function WireShape({ wire, coil }: { wire: Wire; coil: CatmullRomCurve3 }) {
+  return wire === 'helix' ? <tubeGeometry args={[coil, 120, 0.0042, 6]} /> : <boxGeometry args={[0.34, 0.006, 0.006]} />
+}
+function LooseWire({ wire, coil, run, work, choose }: {
+  wire: Wire; coil: CatmullRomCurve3; run: Trial; work?: VisitorWork; choose?: (wire: Wire) => void
+}) {
+  const sample = useRef<Group>(null)
+  useFrame(() => {
+    const mesh = sample.current
+    if (!mesh || !mesh.parent) return
+    const held = work?.part === wire
+    mesh.visible = held || run.fused || run.wire !== wire
+    if (held) mesh.parent.worldToLocal(mesh.position.copy(work.hand))
+    else mesh.position.set(0, WIRE_TRAY_Y, wireTrayZ(wire))
+  })
+  return <group ref={sample} name={'Loose ' + wire + ' wire'} position={[0, WIRE_TRAY_Y, wireTrayZ(wire)]}>
+    <mesh><WireShape {...{ wire, coil }} /><meshStandardMaterial color="#c3c1b7" metalness={0.46} /></mesh>
+    {choose && !run.closed && (wire !== run.wire || run.fused) && <Pick name={'Pick up ' + wire + ' wire'} at={[0, 0, 0]}
+      size={[0.35, 0.065, 0.065]} operate={() => choose(wire)} />}
+  </group>
+}
+export function TubeRig({ run, inspection, work, choose }: {
+  run: Trial; inspection: Inspection; work?: VisitorWork; choose?: (wire: Wire) => void
+}) {
   const length = 0.58,
     radius = 0.089,
     y = 0.26
@@ -26,6 +54,8 @@ export function TubeRig({ run, inspection }: { run: Trial; inspection: Inspectio
     ghost = inspection === 'X-ray'
   return (
     <group name={run.vessel === 'legend' ? 'Legend-based evacuated tube' : 'Grove luted globe in air'}>
+      <Piece at={[0, 0.015, 0.28]} size={[0.47, 0.029, 0.18]} color="#5d5644" />
+      <LooseWire wire="helix" {...{ coil, run, work, choose }} /><LooseWire wire="straight" {...{ coil, run, work, choose }} />
       <Piece at={[0, 0.024, 0]} size={[0.92, 0.048, 0.32]} color="#584432" />
       {[-1, 1].map((s) => (
         <group key={s} position-x={s * 0.33}>
@@ -87,11 +117,7 @@ export function TubeRig({ run, inspection }: { run: Trial; inspection: Inspectio
       </mesh>
       {!run.fused ? (
         <mesh position-y={y}>
-          {run.wire === 'helix' ? (
-            <tubeGeometry args={[coil, 120, 0.0042, 6, false]} />
-          ) : (
-            <boxGeometry args={[0.34, 0.006, 0.006]} />
-          )}
+          <WireShape wire={run.wire} coil={coil} />
           <meshStandardMaterial
             color={hot ? color : '#c3c1b7'}
             metalness={0.45}

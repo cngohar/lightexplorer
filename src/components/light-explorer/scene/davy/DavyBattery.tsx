@@ -1,16 +1,18 @@
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Group, InstancedMesh, MathUtils, Matrix4, Mesh, Sphere, Vector3 } from 'three'
+import { InstancedMesh, MathUtils, Matrix4, Sphere, Vector3 } from 'three'
 import type { Inspection } from '@/data/davy-era'
 import { PLATE_SIDE } from './davy-layout'
-import { batteryReady, currentAmps, LINKS, TROUGHS, type DavyControls, type DavyRun, type LinkId } from './davy-simulation'
+import { batteryReady, currentAmps, LINKS, TROUGHS, type DavyControls, type DavyRun, type LinkId, type TroughId } from './davy-simulation'
 import { Piece, Pin, Pick, type Vec } from './DavyParts'
 import { Plaque } from './DavyPlaque'
 import { BindingPost, ContactHinge, WoodBlock } from '../voltaic/VoltaicParts'
 import { CellBubbles } from '../voltaic/VoltaicParticles'
 import type { DetailProps } from '../voltaic/apparatus-detail'
 import { canDraw, canPour } from '../voltaic/battery-charge'
-import { ChargingJug, ChargingVessels } from '../voltaic/ChargingVessels'
+import { HandledJug } from '../voltaic/HandledJug'
+import { jugOnBench, jugOverCell, type VisitorWork } from '../campus/visitor-work'
+import { ChargingVessels } from '../voltaic/ChargingVessels'
 
 function PlateRow({ index, stockX, stockZ, installed, quality, reduced }: DetailProps & {
   index: number; stockX: number; stockZ: number; installed: boolean
@@ -118,38 +120,17 @@ function CopperLink({ bridge, joined, quality, reduced, toggle }: DetailProps & 
     <Pin at={[0, 0.016, 0]} radius={0.015} height={0.028} />
   </group>
 }
-function PouringJug({ run, quality, reduced, draw }: DetailProps & { run: DavyRun; draw?: () => void }) {
-  const jug = useRef<Group>(null), stream = useRef<Mesh>(null)
-  useFrame((_, dt) => {
-    const pot = jug.current, water = stream.current
-    if (!pot || !water) return
-    const box = run.pouring === null ? null : boxes[TROUGHS.indexOf(run.pouring)]
-    const ease = reduced ? 1 : 1 - Math.exp(-14 * dt)
-    const x = box ? box[0] - 0.20 : -0.93, y = box ? 0.32 : SHELF_HEIGHT, z = box ? box[2] : -0.45
-    pot.position.x += (x - pot.position.x) * ease
-    pot.position.y += (y - pot.position.y) * ease
-    pot.position.z += (z - pot.position.z) * ease
-    pot.rotation.z += ((box ? -1.08 : 0) - pot.rotation.z) * ease
-    water.visible = box !== null && pot.rotation.z < -0.76 && Math.abs(pot.position.x - x) < 0.08 && Math.abs(pot.position.z - z) < 0.06
-    if (water.visible && run.pouring) {
-      // The stream follows the actual lip as the jug tips.
-      const angle = pot.rotation.z
-      const lipX = pot.position.x + 0.13 * Math.cos(angle) - 0.172 * Math.sin(angle)
-      const lipY = pot.position.y + 0.13 * Math.sin(angle) + 0.172 * Math.cos(angle)
-      const surface = 0.027 + 0.119 * run.levels[run.pouring]
-      water.position.set(lipX, (lipY + surface) / 2, pot.position.z)
-      water.scale.y = Math.max(0.001, lipY - surface)
-    }
-  })
-  return <>
-    <group ref={jug} position={[-0.93, SHELF_HEIGHT, -0.45]}>
-      <ChargingJug level={run.jug} {...{ quality, draw }} />
-    </group>
-    <mesh ref={stream} visible={false}><cylinderGeometry args={[0.008, 0.011, 1, 8]} /><meshStandardMaterial color="#a8d6c7" transparent opacity={0.8} roughness={0.18} /></mesh>
-  </>
+export const DAVY_JUG = jugOnBench(-0.93, 0.986 + SHELF_HEIGHT, -7.64 - 0.45, Math.PI)
+export function troughPourSpot(id: TroughId) {
+  const [x, , z] = boxes[TROUGHS.indexOf(id)]
+  return jugOverCell(x, 0.986 + 0.36, -7.64 + z, z < 0 ? Math.PI : 0)
 }
-export function DavyBattery({ run, inspection, quality, reduced, controls }: DetailProps & { run: DavyRun; inspection: Inspection; controls: DavyControls }) {
-  return <group position={[0, 0.986, -7.64]}>
+export function DavyBattery({ work, run, inspection, quality, reduced, controls }: DetailProps & { work: VisitorWork; run: DavyRun; inspection: Inspection; controls: DavyControls }) {
+  return <>
+    <HandledJug work={work} home={DAVY_JUG} level={run.jug} quality={quality}
+      surface={0.986 + 0.027 + (run.pouring ? 0.119 * run.levels[run.pouring] : 0)}
+      draw={canDraw(run,'wood') ? () => controls.prepare({ type:'draw' }) : undefined} />
+    <group position={[0, 0.986, -7.64]}>
     {TROUGHS.map((id, i) => <Trough key={id} index={i} level={run.levels[id]} installed={run.installed.includes(id)} {...{ inspection, quality, reduced }}
       activity={run.pouring === id ? 0.5 : currentAmps(run) / 12} action={!run.installed.includes(id) ? () => controls.prepare({ type:'plates', bank:id })
         : canPour(run,'wood',id) ? () => controls.pour(id) : undefined} />)}
@@ -159,8 +140,7 @@ export function DavyBattery({ run, inspection, quality, reduced, controls }: Det
       {[-0.53, 0.44].map(x => <Piece key={x} at={[x, -0.132, 0]} size={[0.034, 0.216, 0.21]} color="#725035" />)}
       <ChargingVessels {...{ run, quality, reduced }} design="wood" prepare={controls.prepare} />
     </group>
-    <PouringJug {...{ run, quality, reduced }} draw={canDraw(run,'wood') ? () => controls.prepare({ type:'draw' }) : undefined} />
     <CoatedJar examine={batteryReady(run) ? controls.examineJar : undefined} />
     <Plaque text="Voltaic troughs" width={0.75} at={[0, -0.111, 0.615]} />
-  </group>
+  </group></>
 }

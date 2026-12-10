@@ -9,6 +9,8 @@ import { AISLES, DESTINATIONS, GALLERY_INNER, LEVEL_NAMES, nearestLevel, R, ROOM
 import { CLAMPS, LINKS, TROUGHS, batteryReady, chargedCount, currentAmps, luminousFlux, trialResult, type DavyControls, type DavyRun } from './davy-simulation'
 import { HOUSE_ROUTES, type HouseRoutes, type WalkTarget } from './davy-route'
 import styles from './DavyCampus.module.css'
+import { WorkControls } from '../campus/ThirdPersonVisitor'
+import type { VisitorWork } from '../campus/visitor-work'
 import { ChargePanel } from '../voltaic/ChargePanel'
 import { canPour } from '../voltaic/battery-charge'
 
@@ -22,7 +24,7 @@ function BatteryPanel({ run, controls }: { run: DavyRun; controls: DavyControls 
   const count = chargedCount(run)
   return <>
     <ChargePanel run={run} design="wood" prepare={controls.prepare} />
-    <p className={styles.instruction}><Hand size={14} />{count < 4 ? 'Select a fitted box to pour, or select it again to pause.' : 'Lower each copper link onto the next terminal to join all 200 plate pairs.'}</p>
+    <p className={styles.instruction}><Hand size={14} />{count < 4 ? 'Select a fitted box to pour. Pause pour sets the jug down.' : 'Lower each copper link onto the next terminal to join all 200 plate pairs.'}</p>
     <fieldset><legend role="status">{count} of 4 troughs full</legend><div className={styles.boxControls}>{TROUGHS.map((id) => {
       const level = run.levels[id], full = level >= 1, pouring = run.pouring === id
       const action = full ? 'Trough ' + id + ' full' : (pouring ? 'Pause' : level > 0 ? 'Resume' : 'Fill') + ' trough ' + id
@@ -47,6 +49,7 @@ export function CoatedJarNote({ close }: { close: () => void }) {
   </DialogContent></Dialog>
 }
 type StationProps = {
+  work: VisitorWork
   station: StationId | null; run: DavyRun; inspect: Inspection; onInspect: (mode: Inspection) => void
   controls: DavyControls; face: () => void; openArchive: () => void
   missedPosts: boolean; slowMotion: boolean; changeSpeed: () => void
@@ -105,6 +108,7 @@ export function StationPanel(props: StationProps) {
     {station === 'overview' && <>
       <p>In 1802 Davy brought a thin platinum slip to white heat and fusion. His battery held 150 copper–zinc and 50 silver–zinc pairs. Each plate measured four inches square.</p>
     </>}
+    <WorkControls work={props.work}>
     {station === 'battery' && <BatteryPanel run={run} controls={controls} />}
     {station === 'tray' && <>
       <p className={styles.instruction}><Hand size={14} />Select a specimen to lift it with the tongs. Use the platinum slip to reproduce Davy’s fusion experiment.</p>
@@ -115,6 +119,7 @@ export function StationPanel(props: StationProps) {
       </>}
     </>}
     {station === 'stage' && <BenchPanel {...props} />}
+    </WorkControls>
     {station === 'folio' && <>
       <p>Read Davy’s observations beside your own lecture record. The curator’s notes trace the later work of Petrov, Davy and Edison.</p>
       <button className={styles.primary} onClick={openArchive}><BookOpen size={15} /> Open lecture ledger</button>

@@ -10,7 +10,9 @@ import { ContactHinge, WoodBlock } from '../voltaic/VoltaicParts'
 import { CellBubbles, CurrentTrace } from '../voltaic/VoltaicParticles'
 import type { DetailProps } from '../voltaic/apparatus-detail'
 import { canDraw, canPour } from '../voltaic/battery-charge'
-import { ChargingJug, ChargingVessels } from '../voltaic/ChargingVessels'
+import { jugOnBench, jugOverCell, type VisitorWork } from '../campus/visitor-work'
+import { HandledJug } from '../voltaic/HandledJug'
+import { ChargingVessels } from '../voltaic/ChargingVessels'
 
 export const BATTERY_VIEWS = ['Assembly', 'Cutaway', 'Disassembly'] as const
 export type BatteryView = typeof BATTERY_VIEWS[number]
@@ -82,9 +84,9 @@ function PlateSets({ installed, view, quality, reduced, bank, handleX, lift }: D
   </group>
 }
 
-const Rack = memo(function Rack({ index, bank, level, linked, installed, pouring, readyToPour, jug, amps, view, operate, quality, reduced }: DetailProps & {
+const Rack = memo(function Rack({ index, bank, level, linked, installed, pouring, readyToPour, amps, view, operate, quality, reduced }: DetailProps & {
   index: number; bank: BankId; level: number; linked: boolean; installed: boolean; pouring: boolean; readyToPour: boolean
-  jug: number; amps: number; view: BatteryView; operate: (action: ArcAction) => void
+  amps: number; view: BatteryView; operate: (action: ArcAction) => void
 }) {
   const { x, z, w, d } = RACKS[index]
   const terminal = -Math.sign(x) * (w / 2 - 0.10)
@@ -123,10 +125,7 @@ const Rack = memo(function Rack({ index, bank, level, linked, installed, pouring
     <Plaque text={'Bank ' + bank + '  ·  500 double plates'} at={[0, 0.79, -d / 2 - 0.012]} width={1.10} yaw={Math.PI} />
     {(readyToPour || !installed) && <Pick name={(readyToPour ? 'Pour bank ' : 'Fit carrier in bank ') + bank} at={[0, 1.02, 0]}
       size={[w - 0.32, 0.24, d - 0.06]} operate={() => operate({ type: readyToPour ? 'pour' : 'plates', bank })} />}
-    {pouring && <group position={[0,0.89,-0.855]} name="Pouring electrolyte">
-      <mesh position-y={(0.32+0.18*level)/2} scale-y={0.32-0.18*level}><cylinderGeometry args={[0.009,0.007,1,8]} /><meshStandardMaterial color="#b4d2bd" /></mesh>
-      <group position={[-0.214,0.359,0]} rotation-z={-1.08}><ChargingJug level={jug} quality={quality} /></group>
-    </group>}
+
   </group>
 })
 
@@ -150,19 +149,25 @@ const seriesLeads = [...leads, ...interBank, cable([
   [-0.56, LAB_Y + 1.03, 3.23], [-0.48, LAB_Y + 0.90, 3.28], [-0.45, LAB_Y + 0.04, 3.28],
   [0.45, LAB_Y + 0.04, 3.28], [0.48, LAB_Y + 0.90, 3.28], [0.56, LAB_Y + 1.03, 3.23],
 ])]
-export function DavyArcBattery({ run, view, operate, quality, reduced, trace }: DetailProps & { run: ArcRun; view: BatteryView; operate: (action: ArcAction) => void; trace: boolean }) {
+export const ARC_JUG = jugOnBench(-1.43, LAB_Y + 1.27, 0.52, Math.PI)
+export function bankPourSpot(bank: BankId) {
+  const { x, z } = RACKS[BANK_IDS.indexOf(bank)]
+  return jugOverCell(x, LAB_Y + 1.30, z + frontZ, Math.PI)
+}
+export function DavyArcBattery({ work, run, view, operate, quality, reduced, trace }: DetailProps & { work: VisitorWork; run: ArcRun; view: BatteryView; operate: (action: ArcAction) => void; trace: boolean }) {
   const { amps } = arcLoad(run)
   return <>
     {BANK_IDS.map((bank, index) => <Rack key={bank} index={index} bank={bank} level={run.levels[bank]}
       installed={run.installed.includes(bank)} linked={run.links.includes(bank)} pouring={run.pouring === bank}
-      jug={run.pouring === bank ? run.jug : 0} readyToPour={canPour(run, 'porcelain', bank)} {...{ amps, view, operate, quality, reduced }} />)}
+      readyToPour={canPour(run, 'porcelain', bank)} {...{ amps, view, operate, quality, reduced }} />)}
     <group position={[-1.78,LAB_Y+1.27,0.52]} rotation-y={Math.PI} name="Electrolyte shelf">
       <WoodBlock at={[0,-0.018,0]} size={[1.42,0.036,0.30]} quality={quality} />
       {[-0.55,0.55].map(x => <Piece key={x} at={[x,-0.205,0]} size={[0.036,0.37,0.05]} color="#765639" />)}
       <ChargingVessels run={run} design="porcelain" prepare={operate} {...{ quality, reduced }} />
-      {!run.pouring && <group position-x={-0.35}><ChargingJug level={run.jug} quality={quality}
-        draw={canDraw(run,'porcelain') ? () => operate({ type:'draw' }) : undefined} /></group>}
     </group>
+    <HandledJug work={work} home={ARC_JUG} level={run.jug} quality={quality}
+      surface={LAB_Y + 0.89 + (run.pouring ? 0.18 * run.levels[run.pouring] : 0)}
+      draw={canDraw(run,'porcelain') ? () => operate({ type:'draw' }) : undefined} />
     {seriesLeads.map((curve, i) => <group key={i}><mesh name="Copper battery lead"><tubeGeometry args={[curve, curve.points.length * 8, 0.006, 8, false]} />
       <meshStandardMaterial color="#a16a48" roughness={0.45} metalness={0.55} /></mesh>
       {trace && amps > 0 && <CurrentTrace curve={curve} reverse={i === 1 || i === 2 || i === 4} radius={0.01} {...{ amps, quality, reduced }} />}

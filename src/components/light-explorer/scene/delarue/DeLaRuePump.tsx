@@ -1,5 +1,6 @@
-import { useEffect, useMemo } from 'react'
-import { CanvasTexture, SRGBColorSpace } from 'three'
+import { useEffect, useMemo, useRef } from 'react'
+import { CanvasTexture, Group, MathUtils, SRGBColorSpace } from 'three'
+import { useFrame } from '@react-three/fiber'
 import { Piece, Pin } from '../davy/DavyParts'
 import { Plaque } from '../davy/DavyPlaque'
 import { PRESSURE, fahrenheit } from '@/data/delarue-era'
@@ -8,13 +9,19 @@ import type { Trial } from './delarue-simulation'
 
 export function Pump({ run }: { run: Trial }) {
   const piston = 0.28 + (run.strokes % 2) * 0.13
+  const lever = useRef<Group>(null)
+  useFrame((_, dt) => {
+    if (lever.current) lever.current.position.y = MathUtils.damp(lever.current.position.y, piston, 9, dt)
+  })
   const mercury = (0.13 * run.mmHg) / PRESSURE.air
   return (
     <group name="Piston air-pump and closed-end mercury manometer">
       <Piece at={[0, 0.028, 0]} size={[0.65, 0.056, 0.32]} color="#76593e" />
       <Brass at={[-0.15, 0.177, 0]} radius={0.068} height={0.24} />
-      <Brass at={[-0.15, piston, 0]} radius={0.015} height={0.24} />
-      <Piece at={[-0.15, piston + 0.12, 0]} size={[0.234, 0.029, 0.035]} color="#564332" />
+      <group ref={lever} position-y={0.28} name="Pump handle">
+        <Brass at={[-0.15, 0, 0]} radius={0.015} height={0.24} />
+        <Piece at={[-0.15, 0.12, 0]} size={[0.234, 0.029, 0.035]} color="#564332" />
+      </group>
       <Piece at={[0.115, 0.23, -0.01]} size={[0.18, 0.35, 0.036]} color="#d8cab0" />
       {[-1, 1].map((s) => (
         <group key={s} position={[0.115 + s * 0.04, 0, 0.027]}>

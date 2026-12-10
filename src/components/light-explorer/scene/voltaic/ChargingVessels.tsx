@@ -17,10 +17,12 @@ const bottle = profile([[0,0],[0.037,0],[0.042,0.009],[0.042,0.103],[0.039,0.115
 export function ChargingJug({ level, quality, draw }: { level: number; quality: DetailProps['quality']; draw?: () => void }) {
   const { radial } = APPARATUS_DETAIL[quality]
   return <group name="Earthenware pouring jug">
-    <mesh><latheGeometry args={[jug,radial]} /><meshStandardMaterial color="#dfcfad" roughness={0.34} side={DoubleSide} /></mesh>
-    <mesh position={[-0.078,0.103,0]} scale={[0.72,1,1]}><torusGeometry args={[0.057,0.012,7,radial]} /><meshStandardMaterial color="#cbbb99" /></mesh>
+    <mesh><latheGeometry args={[jug,radial]} /><meshStandardMaterial color="#aa6943" roughness={0.31} side={DoubleSide} /></mesh>
+    <mesh position={[-0.078,0.103,0]} scale={[0.72,1,1]}><torusGeometry args={[0.057,0.012,7,radial]} /><meshStandardMaterial color="#945332" /></mesh>
     <mesh position={[0.089,0.146,0]} rotation-z={-1}><cylinderGeometry args={[0.021,0.030,0.104,radial,1,true]} />
-      <meshStandardMaterial color="#e0d1b4" side={DoubleSide} /></mesh>
+      <meshStandardMaterial color="#b67b51" side={DoubleSide} /></mesh>
+    <mesh position-y={0.182}><cylinderGeometry args={[0.064, 0.061, 0.012, radial, 1, true]} />
+      <meshStandardMaterial color="#70452f" roughness={0.25} /></mesh>
     {level > 0 && <mesh position-y={0.027+0.137*level} rotation-x={-Math.PI/2}>
       <circleGeometry args={[0.055+0.018*Math.sin(Math.PI*level),radial]} /><meshStandardMaterial color="#acc7b7" roughness={0.18} />
     </mesh>}

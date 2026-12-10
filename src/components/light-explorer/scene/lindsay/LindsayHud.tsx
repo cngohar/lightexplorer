@@ -5,6 +5,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { BURNERS, RAIL_STOPS, type Burner } from '@/data/lindsay-era'
 import { useExplorer } from '@/lib/explorer-store'
 import { INSPECTIONS, type Inspection } from './LindsayBattery'
+import { WorkControls } from '../campus/ThirdPersonVisitor'
+import type { VisitorWork } from '../campus/visitor-work'
 import { LindsayRecords } from './LindsayRecords'
 import { AREAS, ENTRY, STATIONS, VISIT_ORDER, onSurveySheet, type Area, type Destination, type StationId } from './lindsay-layout'
 import { BRANCHES } from './lindsay-note'
@@ -36,10 +38,10 @@ function BatteryPanel({ run, operate, view, inspect }: { run: LindsayRun; operat
   return <>
     <p><b>Documented · 1847 letter.</b> Each plate was one inch square.</p>
     <p><b>Reconstructed assumption.</b> Six copper–zinc pairs in a single fluid.</p>
-    <p className={styles.note}>Tap the cells to fit the plates, add the liquid, or agitate a charged chest.</p>
+    <p className={styles.note}>Fit the plates, then select the jug or Charge cells to pour electrolyte into the chest.</p>
     <div className={styles.actions}>
       <Act disabled={run.plates} onClick={() => operate({ type: 'plates' })}>{run.plates ? 'Plate pairs fitted' : 'Fit plate pairs'}</Act>
-      <Act disabled={!run.plates || run.charged} onClick={() => operate({ type: 'charge' })}>{run.charged ? 'Cells charged' : 'Charge cells'}</Act>
+      <Act disabled={!run.plates || run.charged} onClick={() => operate({ type: 'charge' })}>{run.charged ? 'Cells charged' : run.fill > 0 ? 'Resume charging · ' + Math.floor(run.fill * 100) + '%' : 'Charge cells'}</Act>
     </div>
     <Field label="Battery links">{(['series', 'parallel'] as const).map((link) => <Choice key={link} disabled={!run.charged}
       selected={run.link === link} onClick={() => operate({ type: 'link', link })}>{link === 'series' ? 'Series' : 'Parallel'}</Choice>)}</Field>
@@ -142,7 +144,8 @@ function HallPlan({ choose }: { choose: (id: Destination) => void }) {
     <p className={styles.planNote}>Lindsay demonstrated here in 1836 and 1837. The survey supplies the floor plan. The street entrance and five-bay elevation follow the listed building. The walk uses one level and sectioned walls because the original roof, storey heights and stair connections are unverified.</p>
   </>
 }
-export function LindsayHud({ area, near, travelling, visitedHall, cancel, station, go, leave, run, operate, saved, save, view, inspect, pageClose, setPageClose, openGuide }: {
+export function LindsayHud({ work, area, near, travelling, visitedHall, cancel, station, go, leave, run, operate, saved, save, view, inspect, pageClose, setPageClose, openGuide }: {
+  work: VisitorWork
   area: Area; near: StationId | null; travelling: Destination | 'floor' | null; visitedHall: boolean; cancel: () => void
   station: StationId | null; go: (id: Destination) => void; leave: () => void; run: LindsayRun; operate: Operate
   saved: Observations; save: () => void; openGuide: () => void
@@ -186,9 +189,11 @@ export function LindsayHud({ area, near, travelling, visitedHall, cancel, statio
         <button type="button" onClick={leave} aria-label="Step back from the table" title="Step back from the table"><X size={17} /></button>
       </div>
       <div className={styles.panelBody}>
+        <WorkControls work={work}>
         {station === 'battery' && <BatteryPanel {...{ run, operate, view, inspect }} />}
         {station === 'burner' && <BurnerPanel {...{ run, operate, view, inspect }} />}
         {station === 'rail' && <RailPanel {...{ run, operate, pageClose, setPageClose }} />}
+        </WorkControls>
         {station === 'ledger' && <LedgerPanel {...{ run, saved, save }} open={() => setDialog('records')} />}
         <button className={styles.continue} onClick={() => go(next?.id ?? 'street')}>{next ? 'Walk to ' + next.number + ' · ' + next.label : 'Walk back to Union Street'} <ArrowRight size={15} /></button>
       </div>
@@ -203,7 +208,7 @@ export function LindsayHud({ area, near, travelling, visitedHall, cancel, statio
         <DialogTitle className="pr-7 font-serif text-2xl">{dialog === 'records' ? 'The Dundee Advertiser ledger' : dialog === 'map' ? 'Thistle Hall · survey plan' : 'Walking controls'}</DialogTitle>
         <DialogDescription>{dialog === 'map' ? 'Select a numbered station to walk there.' : dialog === 'records' ? 'Newspaper notices, letters and the evidence behind this exhibit.' : 'Walk with W, A, S and D. The arrow keys move and turn. Press E beside a station to inspect it.'}</DialogDescription>
         {dialog === 'map' ? <HallPlan choose={chooseOnPlan} /> : dialog === 'records' ? <LindsayRecords /> : <div className={styles.help}>
-          <p>Drag to look around. Tap paving or floorboards to walk. The numbered stops guide you through the same doorways. Escape steps away from a table or stops a walk.</p>
+          <p>Drag to turn the camera around the visitor. Tap paving or floorboards to walk. The numbered stops guide you through the same doorways. Escape steps away from a table or stops a walk.</p>
           <Field label="Rendering quality">{(['auto', 'low', 'medium', 'high'] as const).map(q =>
             <Choice key={q} selected={quality === q} onClick={() => useExplorer.getState().setQuality(q)}>{q}</Choice>)}</Field>
           <Act onClick={() => { setDialog(null); openGuide() }}>Open text guide</Act>

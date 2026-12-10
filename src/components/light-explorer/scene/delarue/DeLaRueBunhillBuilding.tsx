@@ -1,4 +1,6 @@
-import { memo, useMemo } from 'react'
+import { memo, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { Group, MathUtils } from 'three'
 import { Piece, Pin } from '../davy/DavyParts'
 import { Plaque } from '../davy/DavyPlaque'
 import { OpenVolume } from '../lindsay/LindsayReadingRail'
@@ -7,9 +9,17 @@ import { block, Blocks, Brass, Floor, Worktable, type Block } from './LondonStre
 import { TubeRig, type Inspection } from './DeLaRueTubeRig'
 import { FahrenheitDial, Pump } from './DeLaRuePump'
 import type { StopId } from './delarue-layout'
+import type { VisitorWork } from '../campus/visitor-work'
 import type { Action, Cells, Trial } from './delarue-simulation'
 
 function Troughs({ cells }: { cells: Cells }) {
+  const selector = useRef<Group>(null)
+  useFrame((_, dt) => {
+    if (!selector.current) return
+    const end = selector.current.position
+    end.x = MathUtils.damp(end.x, ((cells <= 6 ? cells - 1 : 12 - cells) - 2.5) * 0.136, 10, dt)
+    end.z = MathUtils.damp(end.z, cells <= 6 ? -0.0765 : 0.0765, 10, dt)
+  })
   const blocks = useMemo(() => {
     const parts: Block[] = []
     for (let i = 0; i < 12; i++) {
@@ -31,7 +41,6 @@ function Troughs({ cells }: { cells: Cells }) {
           block([x + dx / 2, 0.155, z + dz / 2], [Math.hypot(dx, dz), 0.009, 0.016], '#d5b16a', -Math.atan2(dz, dx)),
         )
       }
-      if (i === cells - 1) parts.push(block([x, 0.164, z], [0.045, 0.015, 0.045], '#e3ca83'))
     }
     parts.push(block([0, 0.022, 0.157], [0.86, 0.031, 0.039], '#997550'))
     return parts
@@ -39,6 +48,10 @@ function Troughs({ cells }: { cells: Cells }) {
   return (
     <group name="Twelve five-inch painted copper cells">
       <Blocks blocks={blocks} />
+      <group ref={selector} name="Brass bridge selector" position={[0.068, 0.164, -0.0765]}>
+        <Piece at={[0, 0, 0]} size={[0.055, 0.015, 0.045]} color="#e3ca83" metal={0.55} />
+        <Pin at={[0, 0.020, 0]} height={0.033} radius={0.013} color="#826941" />
+      </group>
       <mesh position={[-0.31, 0.24, -0.081]}>
         <cylinderGeometry args={[0.036, 0.005, 0.048, 16, 1, true]} />
         <meshStandardMaterial color="#a8b9a7" />
@@ -92,6 +105,7 @@ const Books = memo(function Books() {
 })
 export function DeLaRueBunhillBuilding({
   run,
+  work,
   inspection,
   select,
   operate,
@@ -100,6 +114,7 @@ export function DeLaRueBunhillBuilding({
   night,
 }: {
   run: Trial
+  work: VisitorWork
   inspection: Inspection
   select: (s: StopId) => void
   operate: (a: Action) => void
@@ -125,7 +140,8 @@ export function DeLaRueBunhillBuilding({
       </Worktable>
       <Worktable fixture={pump} select={() => select('pump')}>
         <group position-x={-0.44}>
-          <TubeRig run={run} inspection={inspection} />
+          <TubeRig {...{ run, inspection }} work={active === 'pump' ? work : undefined}
+            choose={active === 'pump' ? wire => operate(run.fused && wire === run.wire ? { type: 'replace' } : { type: 'wire', wire }) : undefined} />
         </group>
         <group
           position-x={0.54}
@@ -142,7 +158,7 @@ export function DeLaRueBunhillBuilding({
       </Worktable>
       <Worktable fixture={trial} select={() => select('trial')}>
         <group position-x={-0.32}>
-          <TubeRig run={run} inspection={inspection} />
+          <TubeRig {...{ run, inspection }} work={active === 'trial' ? work : undefined} />
         </group>
         <group position={[0.49, 0.195, -0.05]}>
           <FahrenheitDial kelvin={run.kelvin} />

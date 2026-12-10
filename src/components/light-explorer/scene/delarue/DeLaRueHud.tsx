@@ -14,6 +14,8 @@ import {
 } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useExplorer } from '@/lib/explorer-store'
+import { WorkControls } from '../campus/ThirdPersonVisitor'
+import type { VisitorWork } from '../campus/visitor-work'
 import { CELL_BANKS, LEGEND, PRESSURE, THERMAL, fahrenheit } from '@/data/delarue-era'
 import type { StopId, Venue } from './delarue-layout'
 import { CostLedger, EvidenceAudit, SitePlan } from './DeLaRueRecords'
@@ -291,6 +293,7 @@ function LecturePanel({
   )
 }
 interface Props {
+  work: VisitorWork
   venue: Venue
   station: StopId | null
   moving: string | null
@@ -399,7 +402,7 @@ export function DeLaRueHud(props: Props) {
             </button>
           </div>
           {station === 'battery' || station === 'pump' || station === 'trial' ? (
-            <BenchPanel id={station} {...{ run, operate, inspection, inspect, single, toggleSingle, go }} />
+            <WorkControls work={props.work}><BenchPanel id={station} {...{ run, operate, inspection, inspect, single, toggleSingle, go }} /></WorkControls>
           ) : station === 'lecture' || station === 'gallery' ? (
             <LecturePanel {...{ stage, advance, go }} fromSeats={station === 'gallery'} />
           ) : (
@@ -488,7 +491,7 @@ export function DeLaRueHud(props: Props) {
           ) : dialog === 'help' ? (
             <div className="space-y-3 text-sm leading-relaxed">
               <p>
-                Walk with W, A, S and D. Turn with the left and right arrows or drag the view. Tap a floor or a
+                Walk with W, A, S and D. Turn the third-person camera with the arrow keys or by dragging. Tap a floor or a
                 destination to follow a walking route. Press E near a station to inspect it. Escape steps away.
               </p>
               <p>

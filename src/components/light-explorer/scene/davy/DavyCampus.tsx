@@ -8,7 +8,10 @@ import { leAudio } from '@/lib/explorer-audio'
 import { unlockAchievement } from '@/lib/achievements'
 import { recordLabMilestone } from '@/lib/lab-milestones'
 import { prepareCharge } from '../voltaic/battery-charge'
-import type { Inspection } from '@/data/davy-era'
+import { workSpot } from '../campus/visitor-work'
+import { useBatteryPour } from '../voltaic/HandledJug'
+import { DAVY_JUG, troughPourSpot } from './DavyBattery'
+import { SPECIMEN_IDS, type Inspection } from '@/data/davy-era'
 import CampusCanvas from '../campus/CampusCanvas'
 import { HouseControls, HouseHeader, HouseScene, useHouseKeys, WalkingPad } from './DavyHouse'
 import { DavyApparatus } from './DavyApparatus'
@@ -18,7 +21,7 @@ import { STREET, type StationId } from './davy-layout'
 import { NEW_VISIT, davyObjective } from './davy-objectives'
 import { ObjectiveCard } from './DavyObjective'
 import type { Landmark } from './davy-route'
-import { advanceDavy, chooseSpecimen, closeOrOpen, isActive, newExperiment, seatSpecimen, toggleLink, togglePour, turnClamp, type DavyControls } from './davy-simulation'
+import { advanceDavy, chooseSpecimen, closeOrOpen, isActive, newExperiment, seatSpecimen, toggleLink, togglePour, turnClamp, LINKS, TROUGHS, type DavyControls, type TroughId } from './davy-simulation'
 import { DavyBookendCurtain } from './DavyBookendCurtain'
 import { shouldOpenEpilogueOnExit, shouldPromptEpilogueOnBack } from './davy-bookends'
 import styles from './DavyCampus.module.css'
@@ -94,42 +97,53 @@ export default function DavyCampus({
     faceStation(view)
     return true
   }, [])
+  const work = arrival.work
+  const startPour = useCallback((id: TroughId) => setRun(r => togglePour(r, id)), [])
+  const stopPour = useCallback(() => setRun(r => r.pouring ? { ...r, pouring: null } : r), [])
+  const pour = useBatteryPour(work, run, 'wood', DAVY_JUG, troughPourSpot, startPour, stopPour)
   const operate = useCallback(() => {
     if (!atStation('stage') || closeOrOpen(run) === run) return
-    leAudio.switchClick(!run.closed)
-    setRun(closeOrOpen)
-  }, [atStation, run])
+    work.handle(workSpot(0.28, 1.20, -2.18), () => {
+      leAudio.switchClick(!run.closed)
+      setRun(closeOrOpen)
+    })
+  }, [atStation, run, work])
   const controls: DavyControls = {
     examineJar() {
       if (atStation('battery')) setOverlay('jar')
     },
     prepare(action) {
-      if (atStation('battery')) setRun(r => prepareCharge(r, 'wood', action))
+      if (!atStation('battery')) return
+      const spot = action.type === 'plates' ? workSpot((TROUGHS.indexOf(action.bank) - 1.5) * 0.64, 1.06, -7.175)
+        : action.type === 'draw' ? DAVY_JUG : workSpot(-0.34 + (action.measure === 'nitric' ? 0.157 : 0), 1.33, -8.09, Math.PI)
+      work.handle(spot, () => setRun(r => prepareCharge(r, 'wood', action)))
     },
     pour(id) {
-      if (atStation('battery')) setRun((r) => togglePour(r, id))
+      if (atStation('battery')) pour(id)
     },
     link(id) {
       if (!atStation('battery')) return
-      leAudio.buildTick()
-      setRun((r) => toggleLink(r, id))
+      const index = LINKS.indexOf(id)
+      const spot = index === 1 ? workSpot(1.22, 1.18, -7.57, Math.PI / 2) : workSpot(0, 1.18, index ? -7.34 : -7.79, index ? 0 : Math.PI)
+      work.handle(spot, () => { leAudio.buildTick(); setRun(r => toggleLink(r, id)) })
     },
     choose(id) {
       if (!atStation('tray')) return
       setMissedPosts(false)
-      leAudio.buildTick()
-      setRun((r) => chooseSpecimen(r, id))
+      work.handle(workSpot(4.75 + 0.4 * SPECIMEN_IDS.indexOf(id), 1.08, -7.69), () => {
+        leAudio.buildTick(); setRun(r => chooseSpecimen(r, id))
+      })
     },
     place() {
       if (!atStation('stage') || !run.specimen || run.seated) return
       setMissedPosts(false)
-      leAudio.buildTick()
-      setRun(seatSpecimen)
+      work.handle(workSpot(0, 1.17, -2.12), () => { leAudio.buildTick(); setRun(seatSpecimen) })
     },
     clamp(id) {
       if (!atStation('stage') || !run.seated || run.spent) return
-      leAudio.buildTick()
-      setRun((r) => turnClamp(r, id))
+      work.handle(workSpot(id === 'Left' ? -0.08 : 0.08, 1.22, -2.12), () => {
+        leAudio.buildTick(); setRun(r => turnClamp(r, id))
+      })
     },
     contact: operate,
   }
@@ -155,6 +169,7 @@ export default function DavyCampus({
     v.keys.clear()
     v.tap = null
     if (v.blocked) {
+      v.work.cancel()
       v.cancelTool?.()
       setRun((r) => r.pouring ? { ...r, pouring: null } : r)
     }
@@ -174,8 +189,8 @@ export default function DavyCampus({
     }
     useExplorer.getState().returnToGateway()
   }
-  return <CampusCanvas place="Royal Institution of Great Britain" date="1802" onRendererError={onRendererError} onSceneReady={onSceneReady} scene={<HouseScene input={input} waypoint={waypoint} reduced={reduced} onLocation={onLocation}>
-    <DavyApparatus run={run} inspection={inspection} quality={quality} reduced={reduced} slowMotion={slowMotion} controls={controls} input={input}
+  return <CampusCanvas place="Royal Institution of Great Britain" date="1802" onRendererError={onRendererError} onSceneReady={onSceneReady} scene={<HouseScene input={input} work={arrival.work} waypoint={waypoint} reduced={reduced} onLocation={onLocation}>
+    <DavyApparatus work={work} run={run} inspection={inspection} quality={quality} reduced={reduced} slowMotion={slowMotion} controls={controls} input={input}
       onMiss={() => setMissedPosts(true)}
       onFolio={openArchive} />
   </HouseScene>}>
@@ -183,7 +198,7 @@ export default function DavyCampus({
       <HouseHeader date="1802" title="Royal Institution" back={back} openMap={openMap} openControls={() => setOverlay('controls')} />
       <ObjectiveCard objective={objective} room={room} station={station} run={run} visit={visit} input={input} waypoint={waypoint} onViewEpilogue={openEpilogue} />
       <div className={styles.stationArea}>
-        <StationPanel key={station ?? 'walk'} station={station} run={run} inspect={inspection} onInspect={setInspection} controls={controls}
+        <StationPanel work={work} key={station ?? 'walk'} station={station} run={run} inspect={inspection} onInspect={setInspection} controls={controls}
           missedPosts={missedPosts} face={() => faceStation(input.current)} openArchive={openArchive}
           slowMotion={slowMotion} changeSpeed={() => setSlowMotion((v) => !v)} />
       </div>

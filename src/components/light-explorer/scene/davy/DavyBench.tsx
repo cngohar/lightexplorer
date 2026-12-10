@@ -5,7 +5,7 @@ import type { Inspection } from '@/data/davy-era'
 import { hasOpenDialog } from '@/components/ui/dialog'
 import { CLAMPS, type ClampId, type DavyControls, type DavyRun } from './davy-simulation'
 import type { WalkInput } from './DavyNavigation'
-import { Pick, Piece, Pin, type Vec } from './DavyParts'
+import { inVisitorReach, Pick, Piece, Pin, type Vec } from './DavyParts'
 import { SpecimenBody, Tongs } from './DavySpecimen'
 import { Plaque } from './DavyPlaque'
 import { BindingPost, ContactHinge, WoodBlock } from '../voltaic/VoltaicParts'
@@ -32,7 +32,7 @@ function SpecimenCarrier({ run, inspection, quality, reduced, input, controls, o
 
   const grab = (e: ThreeEvent<PointerEvent>) => {
     const view = input.current
-    if (view.station !== 'stage' || run.seated || !run.specimen || view.blocked || view.cancelTool || hasOpenDialog() || e.distance > 3 || e.button !== 0 || !rig.current) return
+    if (view.station !== 'stage' || run.seated || !run.specimen || view.blocked || view.work.active || view.cancelTool || hasOpenDialog() || !inVisitorReach(e) || e.button !== 0 || !rig.current) return
     e.stopPropagation()
     const canvas = gl.domElement, id = e.pointerId
     const plane = new Plane(new Vector3(0, 1, 0), -(rig.current.getWorldPosition(new Vector3()).y + height))
@@ -115,7 +115,7 @@ function SpecimenCarrier({ run, inspection, quality, reduced, input, controls, o
     <group ref={sample} position={rest}>
       {run.specimen && <SpecimenBody id={run.specimen} heat={run.temperature} spent={run.spent} contactAge={run.contactAge} thermal={inspection === 'Thermal view'} {...{ quality, reduced }} />}
       {run.specimen && !run.seated && <mesh name="Specimen on tongs" position-z={0.018} onPointerDown={grab}
-        onPointerOver={(e) => { if (e.distance <= 3 && !input.current.cancelTool) gl.domElement.style.cursor = 'grab' }}
+        onPointerOver={(e) => { if (inVisitorReach(e) && !input.current.cancelTool) gl.domElement.style.cursor = 'grab' }}
         onPointerOut={() => { if (!input.current.cancelTool) gl.domElement.style.cursor = '' }}>
         <boxGeometry args={[0.18, 0.056, 0.175]} /><meshBasicMaterial transparent opacity={0} colorWrite={false} depthWrite={false} />
       </mesh>}

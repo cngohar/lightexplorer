@@ -24,8 +24,8 @@ export function Timber({ at, size, pale = false, opacity = 1 }: { at: Vec; size:
 const CELL_POSITIONS = Array.from({ length: CELL_COUNT }, (_, i) => (i - (CELL_COUNT - 1) / 2) * 0.07)
 const bubbleSites: Vec[] = CELL_POSITIONS.map(x => [x-0.009,0,0])
 
-export const LindsayBattery = memo(function LindsayBattery({ plates, charged, link, view, amps, agitationSeconds, quality, reduced, operate }:
-  Pick<LindsayRun, 'plates' | 'charged' | 'link' | 'agitationSeconds'> & DetailProps & { view: Inspection; amps: number; operate?: Dispatch<LindsayAction> }) {
+export const LindsayBattery = memo(function LindsayBattery({ plates, charged, fill, link, view, amps, agitationSeconds, quality, reduced, operate }:
+  Pick<LindsayRun, 'plates' | 'charged' | 'fill' | 'link' | 'agitationSeconds'> & DetailProps & { view: Inspection; amps: number; operate?: Dispatch<LindsayAction> }) {
   const exploded = view === 'Disassembly', xray = view === 'X-Ray'
   const shellOpacity = xray ? 0.14 : 1
   const lift = exploded ? 0.1 : 0
@@ -48,14 +48,16 @@ export const LindsayBattery = memo(function LindsayBattery({ plates, charged, li
       {[-0.185, 0.185].map((x) => <Piece key={x} at={[x, 0.025, 0.015]} size={[0.027, 0.052, 0.007]} color="#b69a54" metal={0.5} />)}
     </group>
     {[-1, 1].map(side => <BindingPost key={side} at={[side*0.21,0.089,0]} radius={0.010} height={0.033} quality={quality} />)}
-    {CELL_POSITIONS.map(x => <group key={x} position-x={x}>
+    {CELL_POSITIONS.map((x, i) => {
+      const height = 0.037 * MathUtils.clamp(fill * CELL_COUNT - i, 0, 1)
+      return <group key={x} position-x={x}>
       <mesh position-y={0.071}><cylinderGeometry args={[0.030, 0.027, 0.068, radial, 1, true, 0, view === 'Cutaway' ? Math.PI : Math.PI * 2]} />
         <meshStandardMaterial color="#94b4ac" transparent opacity={xray ? 0.15 : 0.4} depthWrite={false} side={2} /></mesh>
       {quality !== 'low' && <mesh position-y={0.105} rotation-x={Math.PI/2}><torusGeometry args={[0.030,0.0017,5,radial]} />
         <meshStandardMaterial color="#b2c5b5" roughness={0.21} /></mesh>}
-      {charged && <mesh position-y={0.064 + (exploded ? 0.026 : 0)}><cylinderGeometry args={[0.027, 0.024, 0.037, radial]} />
+      {height > 0 && <mesh position-y={0.046 + height / 2 + (exploded ? 0.026 : 0)}><cylinderGeometry args={[0.027, 0.024, height, radial]} />
         <meshStandardMaterial color="#b9b885" transparent opacity={0.47} depthWrite={false} /></mesh>}
-    </group>)}
+    </group>})}
     {charged && !exploded && (amps > 0 || agitationSeconds > 0) && <CellBubbles sites={bubbleSites} bottom={0.056} surface={0.083}
       spread={0.006} radius={0.0017} activity={Math.min(1.6, amps*0.7 + agitationSeconds)} {...{ quality, reduced }} />}
     <group ref={rack} position-y={0.085}>

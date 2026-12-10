@@ -18,9 +18,9 @@ const leads = [
   [[-1.224,1.15,-7.34],[-1.43,1.0,-7.32],[-1.46,0.06,-7.31],[-1.36,0.026,-7.0],[1.73,0.026,-7.0],[2.65,0.026,-7.12],[2.65,0.026,-3.05],[1.72,0.026,-2.85],[1.68,0.15,-2.59],[1.68,0.97,-2.52],[1.49,0.99,-2.4],[0.60,0.99,-2.37],[0.34,1.067,-2.29],[0.28,1.134,-2.18]],
   [[0.28,1.134,-2.015],[0.22,1.068,-1.97],[0.14,1.060,-1.99],[0.074,1.087,-2.12]],
 ].map((points) => new CatmullRomCurve3(points.map(([x, y, z]) => new Vector3(x, y, z))))
-export function DavyApparatus({ run, inspection, quality, reduced, slowMotion, input, controls, onMiss, onFolio }: {
+export function DavyApparatus({ run, inspection, quality, reduced, slowMotion, input, work, controls, onMiss, onFolio }: {
   run: DavyRun; inspection: Inspection; quality: EffectiveQuality; reduced: boolean; input: RefObject<WalkInput>
-  slowMotion: boolean; controls: DavyControls; onMiss: () => void; onFolio: () => void
+  work: WalkInput['work']; slowMotion: boolean; controls: DavyControls; onMiss: () => void; onFolio: () => void
 }) {
   const moving = quality !== 'low' && !reduced
   const amps = currentAmps(run)
@@ -30,7 +30,7 @@ export function DavyApparatus({ run, inspection, quality, reduced, slowMotion, i
   const sparkZ = run.specimen === 'copper' ? -2.092 : -2.12
   const heat = Math.min(1, Math.max(0, (run.temperature - 780) / 1100))
   return <>
-    <DavyBattery {...{ run, controls, inspection, quality, reduced }} />
+    <DavyBattery {...{ work, run, controls, inspection, quality, reduced }} />
     <SpecimenTray specimen={run.specimen && !run.seated ? run.specimen : null} choose={controls.choose} {...{ quality, reduced }} />
     <DavyBench {...{ run, inspection, quality, reduced, controls, input, onMiss }} />
     <Plaque text="Galvanic electricity" width={0.85} at={[0, 0.87, -1.55]} />

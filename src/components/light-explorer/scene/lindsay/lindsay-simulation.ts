@@ -21,6 +21,7 @@ export type Observations = Partial<Record<Branches, Reading>>
 export interface LindsayRun {
   plates: boolean
   charged: boolean
+  fill: number
   link: Link | null
   burner: Burner | null
   closed: boolean
@@ -41,7 +42,8 @@ export interface LindsayRun {
 }
 
 export type LindsayAction =
-  | { type: 'plates' | 'charge' | 'refresh' | 'switch' | 'relight' }
+  | { type: 'plates' | 'refresh' | 'switch' | 'relight' }
+  | { type: 'charge'; fraction?: number }
   | { type: 'link'; link: Link }
   | { type: 'mount'; burner: Burner }
   | { type: 'enclose'; glass: boolean }
@@ -53,7 +55,7 @@ export type LindsayAction =
 
 export function newLindsayRun(): LindsayRun {
   return {
-    plates: false, charged: false, link: null, burner: null, closed: false, glass: false, branches: 1, inches: 6,
+    plates: false, charged: false, fill: 0, link: null, burner: null, closed: false, glass: false, branches: 1, inches: 6,
     polarization: 0, agitationSeconds: 0, kelvin: ROOM_K, remaining: 1, candle: true, trial: null, trialSeconds: 0,
     observedTrial: {}, atRail: false, steadySeconds: 0, observations: {},
   }
@@ -113,7 +115,10 @@ function step(run: LindsayRun, dt: number): LindsayRun {
 export function lindsayReducer(run: LindsayRun, action: LindsayAction): LindsayRun {
   switch (action.type) {
     case 'plates': return run.plates ? run : { ...run, plates: true }
-    case 'charge': return run.plates && !run.charged ? { ...run, charged: true } : run
+    case 'charge': {
+      const fill = Math.min(1, action.fraction ?? 1)
+      return run.plates && fill > run.fill ? { ...run, fill, charged: fill === 1 } : run
+    }
     case 'link': return run.charged && action.link !== run.link ? { ...run, link: action.link, closed: false, steadySeconds: 0 } : run
     case 'refresh': return run.charged ? { ...run, polarization: 0, agitationSeconds: 1.2, steadySeconds: 0 } : run
     case 'mount': return { ...run, burner: action.burner, closed: false, remaining: 1, kelvin: ROOM_K, steadySeconds: 0 }

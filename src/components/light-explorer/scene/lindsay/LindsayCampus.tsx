@@ -1,7 +1,11 @@
 'use client'
 
-import { useCallback, useEffect, useReducer, useState } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 import { useRuntimeReducedMotion } from '@/lib/motion-preference'
+import { Vector3 } from 'three'
+import { VisitorWork, jugOnBench, jugOverCell, workSpot } from '../campus/visitor-work'
+import { HandledJug } from '../voltaic/HandledJug'
+import { CELL_COUNT, INCH_M } from '@/data/lindsay-era'
 import { hasOpenDialog } from '@/components/ui/dialog'
 import { unlockAchievement } from '@/lib/achievements'
 import { useExplorer } from '@/lib/explorer-store'
@@ -18,12 +22,13 @@ import { AtTable, LindsayRoom } from './LindsayRoom'
 import { LindsayExhibits } from './LindsayExhibits'
 import { ThistleHall } from './ThistleHall'
 import { canStand, walkingRoute } from './lindsay-route'
-import { BENCH_TOP, RAIL_LAMP_X, STATIONS, STREET, destination, nearestStation, type Area, type Destination, type Point, type StationId } from './lindsay-layout'
+import { BENCH_TOP, RAIL_LAMP_X, STATIONS, STREET, destination, localPoint, nearestStation, type Area, type Destination, type Point, type StationId } from './lindsay-layout'
 import { readLindsayNote, saveLindsayNote } from './lindsay-note'
 import { circuit, lindsayReducer, newLindsayRun, type LindsayAction } from './lindsay-simulation'
 
 export default function LindsayCampus({ onRendererError, onOpenTextGuide }: { onRendererError: () => void; onOpenTextGuide: () => void }) {
   const [run, operate] = useReducer(lindsayReducer, undefined, newLindsayRun)
+  const [work] = useState(() => new VisitorWork())
   const [station, setStation] = useState<StationId | null>(null)
   const [area, setArea] = useState<Area>('street')
   const [near, setNear] = useState<StationId | null>(null)
@@ -39,10 +44,11 @@ export default function LindsayCampus({ onRendererError, onOpenTextGuide }: { on
   const blocked = useExplorer((s) => s.achievementsOpen || s.transitioning || !!s.panel)
   const { controls, walkTo, stopWalking } = useCampusControls<StudyTarget>(STREET, canStand)
   const closePanel = useCallback(() => {
+    work.cancel()
     setStation(null)
     setPageClose(false)
     operate({ type: 'at-rail', active: false })
-  }, [])
+  }, [work])
   const arrive = useCallback((id?: Destination) => {
     setTravelling(null)
     if (!id || id === 'entrance' || id === 'street') return
@@ -55,7 +61,37 @@ export default function LindsayCampus({ onRendererError, onOpenTextGuide }: { on
     if (room !== 'street' && room !== 'threshold') setVisitedHall(true)
   }, [])
   const busy = useCallback(() => controls.current.busy || hasOpenDialog(), [controls])
-  const handleTool = useCallback((action: LindsayAction) => { if (!busy()) operate(action) }, [busy])
+  const chestX = modelAt === 'battery' ? 0 : (modelAt === 'rail' ? RAIL_LAMP_X : 0) - 0.77
+  const chestZ = modelAt === 'battery' ? 0 : -0.03
+  const chestStation = STATIONS[modelAt]
+  const home = useMemo(() => {
+    const p = localPoint(chestStation.at, chestStation.yaw, chestX + 0.42, chestZ + 0.22)
+    return jugOnBench(p.x, BENCH_TOP, p.z, chestStation.yaw)
+  }, [chestStation, chestX, chestZ])
+  const handleTool = (action: LindsayAction) => {
+    if (busy() || !station || work.active) return
+    const { at, yaw } = STATIONS[station]
+    if (action.type === 'charge') {
+      if (!run.plates || run.charged) return
+      const span = (CELL_COUNT - 1) * 0.07
+      const first = localPoint(at, yaw, chestX - span / 2 + run.fill * span, chestZ)
+      const sweep = new Vector3(Math.cos(yaw), 0, -Math.sin(yaw)).multiplyScalar(span * (1 - run.fill))
+      work.pour({ home, target: jugOverCell(first.x, BENCH_TOP + 0.29, first.z, yaw), sweep, seconds: 2.4 * (1 - run.fill),
+        transfer: t => operate({ type: 'charge', fraction: t === 1 ? 1 : Math.floor((run.fill + (1 - run.fill) * t) * 100) / 100 }) })
+      return
+    }
+    // The rail slider follows the pointer continuously.
+    if (action.type === 'distance') { operate(action); return }
+    let x = 0, y = 0.13, z = 0
+    if (['plates', 'refresh', 'link'].includes(action.type)) { x = chestX; z = chestZ }
+    else if (action.type === 'switch') x = station === 'rail' ? chestX : -0.22
+    else if (action.type === 'branches') x = RAIL_LAMP_X + run.inches * INCH_M
+    else if (action.type === 'relight' || (action.type === 'trial' && action.trial === 'candle-card')) { x = -0.405; y = 0.25 }
+    else if (action.type === 'trial' && action.trial === 'draft') { x = -0.23; z = 0.18; y = 0.06 }
+    else if (action.type === 'trial' && action.trial === 'mist') { x = -0.25; z = -0.17 }
+    const p = localPoint(at, yaw, x, z)
+    work.handle(workSpot(p.x, BENCH_TOP + y, p.z, yaw), () => operate(action))
+  }
   const travel = useCallback((p: Point, id?: Destination) => {
     if (busy() || !canStand(p)) return
     const path = walkingRoute(controls.current.position, p)
@@ -85,8 +121,8 @@ export default function LindsayCampus({ onRendererError, onOpenTextGuide }: { on
   useCampusKeys({ controls, blocked: busy, beforeMove, onInteract: nearby, onEscape: leave })
   useEffect(() => {
     controls.current.busy = blocked
-    if (blocked) cancel()
-  }, [controls, blocked, cancel])
+    if (blocked) { work.cancel(); cancel() }
+  }, [controls, blocked, cancel, work])
 
   const active = run.closed || run.kelvin > 294 || run.polarization > 0.001 || run.trialSeconds > 0 || run.agitationSeconds > 0
   useEffect(() => {
@@ -117,21 +153,23 @@ export default function LindsayCampus({ onRendererError, onOpenTextGuide }: { on
     recordLabMilestone('lindsay-ledger-note')
   }
 
-  const chest = <LindsayBattery plates={run.plates} charged={run.charged} link={run.link} amps={circuit(run).amps}
+  const chest = <LindsayBattery plates={run.plates} charged={run.charged} fill={run.fill} link={run.link} amps={circuit(run).amps}
     agitationSeconds={run.agitationSeconds} {...{ view, quality, reduced }} operate={station === 'battery' || station === 'rail' ? handleTool : undefined} />
   return <CampusCanvas place="Thistle Hall, Union Street, Dundee" date="1836–37" onRendererError={onRendererError} scene={<>
     <ThistleHall {...{ night, walk }} low={quality === 'low'} />
     <LindsayExhibits />
     <LindsayRoom station={station} select={go} />
-    <AtTable id={modelAt}><group position={[modelAt === 'battery' ? 0 : (modelAt === 'rail' ? RAIL_LAMP_X : 0) - 0.77, BENCH_TOP, modelAt === 'battery' ? 0 : -0.03]}>{chest}</group></AtTable>
+    <AtTable id={modelAt}><group position={[chestX, BENCH_TOP, chestZ]}>{chest}</group></AtTable>
     <AtTable id="burner"><group position-y={BENCH_TOP}><LindsayBurner {...{ run, view, reduced, quality }} active={modelAt === 'burner'} operate={station === 'burner' ? handleTool : undefined} /></group></AtTable>
     <AtTable id="rail"><group position={[RAIL_LAMP_X, BENCH_TOP, 0]}>
       {modelAt === 'rail' && <DemonstrationLamps {...{ run, view, quality, reduced }} />}
       <LindsayReadingRail {...{ run, reduced, night, quality }} operate={station === 'rail' ? handleTool : undefined}
         inspectPage={station === 'rail' ? () => { if (!busy()) setPageClose(v => !v) } : undefined} />
     </group></AtTable>
-    <LindsayNavigation {...{ controls, station, reduced, arrive }} onLocation={locate} pageInches={pageClose ? run.inches : null} />
+    <HandledJug {...{ work, home, quality }} level={1 - run.fill} surface={BENCH_TOP + 0.083}
+      draw={station === 'battery' && run.plates && !run.charged ? () => handleTool({ type: 'charge' }) : undefined} />
+    <LindsayNavigation {...{ controls, work, station, reduced, arrive }} onLocation={locate} pageInches={pageClose ? run.inches : null} />
   </>}>
-    <LindsayHud {...{ area, near, travelling, visitedHall, cancel, station, go, leave, run, operate, saved, save, view, inspect, pageClose, setPageClose }} openGuide={onOpenTextGuide} />
+    <LindsayHud operate={handleTool} {...{ work, area, near, travelling, visitedHall, cancel, station, go, leave, run, saved, save, view, inspect, pageClose, setPageClose }} openGuide={onOpenTextGuide} />
   </CampusCanvas>
 }

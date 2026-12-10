@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { MathUtils, PerspectiveCamera } from 'three'
+import { MathUtils } from 'three'
 import { hasOpenDialog } from '@/components/ui/dialog'
 import type { CampusControls } from '../campus/useCampusControls'
+import { useVisitorCamera } from '../campus/ThirdPersonVisitor'
+import type { VisitorWork } from '../campus/visitor-work'
 import { walkingGrid } from '../campus/walking-grid'
 import { BUNHILL_LAYOUT } from './delarue-bunhill-layout'
 import { MARYLEBONE_LAYOUT } from './delarue-marylebone-layout'
@@ -18,6 +20,7 @@ export type Walk = Point & { path: Point[]; stop?: Stop }
 export function DeLaRueWalk({
   venue,
   controls,
+  work,
   focus,
   reduced,
   single,
@@ -25,6 +28,7 @@ export function DeLaRueWalk({
   onArea,
 }: {
   venue: Venue
+  work: VisitorWork
   controls: RefObject<CampusControls<Walk>>
   focus: Stop | null
   reduced: boolean
@@ -32,16 +36,17 @@ export function DeLaRueWalk({
   arrive: (stop?: Stop) => void
   onArea: (place: string) => void
 }) {
-  const { camera, gl, size } = useThree()
+  const { gl, size } = useThree()
+  const { aim, update, visitor } = useVisitorCamera(work, reduced)
   const leg = useRef({ target: null as Walk | null, index: 0 })
   const aiming = useRef(true),
     lastArea = useRef('')
   useLayoutEffect(() => {
     const start = venue.stops[0]
-    camera.position.set(start.eye.x, 1.63, start.eye.z)
-    camera.rotation.order = 'YXZ'
-    camera.lookAt(...start.look)
-  }, [camera, venue])
+    aim.position.set(start.eye.x, 1.63, start.eye.z)
+    aim.rotation.order = 'YXZ'
+    aim.lookAt(...start.look)
+  }, [aim, venue])
   useLayoutEffect(() => {
     aiming.current = true
   }, [focus, single])
@@ -49,7 +54,7 @@ export function DeLaRueWalk({
     const canvas = gl.domElement
     let drag: { id: number; x: number; y: number } | null = null
     const down = (e: PointerEvent) => {
-      if (e.button || controls.current.busy || hasOpenDialog()) return
+      if (e.button || work.active || controls.current.busy || hasOpenDialog()) return
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY }
       canvas.setPointerCapture(e.pointerId)
     }
@@ -59,8 +64,8 @@ export function DeLaRueWalk({
         dy = e.clientY - drag.y
       if (dx || dy) {
         aiming.current = false
-        camera.rotation.y -= dx * 0.004
-        camera.rotation.x = MathUtils.clamp(camera.rotation.x - dy * 0.004, -1.36, 1.36)
+        aim.rotation.y -= dx * 0.004
+        aim.rotation.x = MathUtils.clamp(aim.rotation.x - dy * 0.004, -1.36, 1.36)
         drag.x = e.clientX
         drag.y = e.clientY
       }
@@ -83,9 +88,8 @@ export function DeLaRueWalk({
       canvas.removeEventListener('pointercancel', up)
       window.removeEventListener('blur', up)
     }
-  }, [camera, gl, controls])
+  }, [aim, gl, controls, work])
   useFrame((_, delta) => {
-    if (!(camera instanceof PerspectiveCamera)) return
     const input = controls.current,
       { position: p, keys, target } = input
     if (input.busy || hasOpenDialog()) {
@@ -95,15 +99,17 @@ export function DeLaRueWalk({
     const dt = Math.min(delta, 0.25),
       blend = reduced ? 1 : 1 - Math.exp(-9 * dt)
     const face = (x: number, y: number, z: number) => {
-      const turn = Math.atan2(-x, -z) - camera.rotation.y
-      camera.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * blend
-      camera.rotation.x = MathUtils.lerp(camera.rotation.x, Math.atan2(y, Math.hypot(x, z)), blend)
+      const turn = Math.atan2(-x, -z) - aim.rotation.y
+      aim.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * blend
+      aim.rotation.x = MathUtils.lerp(aim.rotation.x, Math.atan2(y, Math.hypot(x, z)), blend)
     }
     if (leg.current.target !== target) {
       leg.current = { target, index: 0 }
       aiming.current = true
     }
-    if (target) {
+    if (work.active) {
+      if (!document.hidden) work.advance(p, 0, ROUTES[venue.id], dt, reduced)
+    } else if (target) {
       let budget = reduced ? Infinity : 4.9 * dt
       while (leg.current.index < target.path.length && budget > 0) {
         const node = target.path[leg.current.index],
@@ -125,7 +131,7 @@ export function DeLaRueWalk({
         arrive(target.stop)
       }
     } else if (keys.size) {
-      const yaw = camera.rotation.y
+      const yaw = aim.rotation.y
       const forwards = Number(keys.has('w') || keys.has('arrowup')) - Number(keys.has('s') || keys.has('arrowdown'))
       const side = Number(keys.has('d')) - Number(keys.has('a'))
       const speed = (2.9 * dt) / Math.max(1, Math.hypot(forwards, side))
@@ -137,7 +143,7 @@ export function DeLaRueWalk({
           -(side * Math.sin(yaw) + forwards * Math.cos(yaw)) * speed,
         ),
       )
-      camera.rotation.y += dt * 1.65 * (Number(keys.has('arrowleft')) - Number(keys.has('arrowright')))
+      aim.rotation.y += dt * 1.65 * (Number(keys.has('arrowleft')) - Number(keys.has('arrowright')))
     }
     const place =
       p.z > 0
@@ -154,28 +160,16 @@ export function DeLaRueWalk({
     const atBench = !!focus && focus.id !== 'street' && focus.id !== 'entry' && !target
     const wideView = focus?.id === 'lecture' || focus?.id === 'gallery'
     const eye = atBench && !wideView ? 1.4 : 1.63
-    camera.position.set(p.x, MathUtils.lerp(camera.position.y, eye, blend), p.z)
+    aim.position.set(p.x, MathUtils.lerp(aim.position.y, eye, blend), p.z)
     const cellDetail = single && focus?.id === 'battery'
     const look = cellDetail ? [-2.19, 0.98, -2.46] : focus?.look
-    if (look && !target && aiming.current) face(look[0] - p.x, look[1] - camera.position.y, look[2] - p.z)
+    if (look && !target && aiming.current) face(look[0] - p.x, look[1] - aim.position.y, look[2] - p.z)
     const portrait = size.height > size.width && size.width <= 760
     const offX = atBench && !portrait ? Math.min(335, size.width * 0.34) / 2 : 0
     const offY = atBench && portrait ? size.height * 0.16 : 0
-    const usableWidth = portrait ? size.width : size.width - 2 * offX
-    const distance = look ? Math.hypot(look[0] - p.x, look[1] - camera.position.y, look[2] - p.z) : 1
-    const width = cellDetail ? 0.5 : 2.26
-    const fitted = MathUtils.radToDeg(2 * Math.atan((width * size.height) / (2 * distance * usableWidth)))
-    const fov = atBench && !wideView ? MathUtils.clamp(fitted, 18, 111) : portrait ? 76 : 62
-    if (
-      camera.fov !== fov ||
-      camera.view?.offsetX !== offX ||
-      camera.view?.offsetY !== offY ||
-      camera.view?.fullWidth !== size.width ||
-      camera.view?.fullHeight !== size.height
-    ) {
-      camera.fov = fov
-      camera.setViewOffset(size.width, size.height, offX, offY, size.width, size.height)
-    }
-  })
-  return null
+    update({ position: p, floor: 0, yaw: aim.rotation.y, pitch: aim.rotation.x, clear: ROUTES[venue.id].canStand,
+      focus: atBench && !wideView && look && aiming.current ? { point: look, width: cellDetail ? 0.5 : 2.26, detail: cellDetail } : null,
+      offsetX: offX, offsetY: offY }, dt)
+  }, -3)
+  return visitor
 }

@@ -45,7 +45,7 @@ export const MARYLEBONE_LAYOUT: Venue = {
     { x: 5.85, z: STAGE_Z, width: 4.8, depth: 1.4 },
   ],
   stops: [
-    stop('street', 'Edwards Street', 0.4, EDWARDS.streetWidth - 1, [0, 2.95, 0]),
+    stop('street', 'Edwards Street', 0.4, EDWARDS.streetWidth - 2.75, [0, 2.95, 0]),
     stop('entry', 'Townhouse passage', 0, -1.15, [0, 1.55, -12]),
     stop('gallery', 'Amphitheatre', 0.02, -15.4, [0.1, 3.45, STAGE_Z]),
     stop('lecture', 'Hemming’s lecture', 0.05, STAGE_Z + 3.0, [0.1, 1.1, STAGE_Z]),
