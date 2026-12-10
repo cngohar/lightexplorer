@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
-import { useReducedMotion } from 'framer-motion'
+import { useRuntimeReducedMotion } from '@/lib/motion-preference'
 import { hasOpenDialog } from '@/components/ui/dialog'
 import { unlockAchievement } from '@/lib/achievements'
 import { useExplorer } from '@/lib/explorer-store'
@@ -27,6 +27,7 @@ export default function DavyArcCampus({ onRendererError, onOpenTextGuide }: { on
   const [arrival] = useState(() => streetArrival(ARC_STATIONS, RACKS))
   const input = useRef(arrival), waypoint = useRef<Landmark | null>(null)
   const [view, inspect] = useState<BatteryView>('Assembly')
+  const [trace, setTrace] = useState(false)
   const [location, setLocation] = useState<{ room: string; station: StationId | null }>({ room: STREET.label, station: null })
   const [entered, setEntered] = useState(false)
   const [overlay, setOverlay] = useState<'map' | 'controls' | 'folio' | null>(null)
@@ -35,7 +36,7 @@ export default function DavyArcCampus({ onRendererError, onOpenTextGuide }: { on
   const quality = useExplorer((s) => s.effectiveQuality)
   const transitioning = useExplorer((s) => s.transitioning), cabinet = useExplorer((s) => s.achievementsOpen)
   const blocked = Boolean(overlay) || cabinet || transitioning
-  const reduced = useReducedMotion() ?? false
+  const reduced = useRuntimeReducedMotion()
   const running = arcActive(run)
 
   useEffect(() => {
@@ -76,7 +77,7 @@ export default function DavyArcCampus({ onRendererError, onOpenTextGuide }: { on
   }, [])
   const operate = useCallback((action: ArcAction) => {
     const v = input.current
-    const station = action.type === 'pour' || action.type === 'link' ? 'laboratory' : 'stage'
+    const station = ['plates','lift','measure','draw','pour','link'].includes(action.type) ? 'laboratory' : 'stage'
     if (v.blocked || hasOpenDialog() || v.station !== station) return
     if (v.focus !== station) faceStation(v)
     dispatch(action)
@@ -101,8 +102,8 @@ export default function DavyArcCampus({ onRendererError, onOpenTextGuide }: { on
   return <CampusCanvas place="Royal Institution of Great Britain" date="1808–10" onRendererError={onRendererError} scene={
     <HouseScene input={input} waypoint={waypoint} reduced={reduced} onLocation={onLocation}>
       <pointLight position={[0, LAB_Y + 3.1, 2.2]} color="#ffdfad" intensity={16} distance={11} />
-      <DavyArcBattery run={run} view={view} operate={operate} />
-      <DavyArcBench run={run} quality={quality} reduced={reduced} input={input} operate={operate} />
+      <DavyArcBattery {...{ run, view, operate, quality, reduced, trace }} />
+      <DavyArcBench {...{ run, quality, reduced, input, operate, trace }} />
       <DavyFolio open={openFolio} />
     </HouseScene>}>
     <div className={[styles.hud, location.station && styles.handling].filter(Boolean).join(' ')}>
@@ -110,7 +111,7 @@ export default function DavyArcCampus({ onRendererError, onOpenTextGuide }: { on
         openMap={openMap} openControls={() => setOverlay('controls')} />
       <ArcDirections objective={objective} room={location.room} input={input} waypoint={waypoint} finished={filed && outside} />
       <div className={styles.stationArea}><ArcStationPanel station={location.station} run={run} operate={operate}
-        view={view} inspect={inspect} face={() => faceStation(input.current)} openArchive={openFolio} /></div>
+        {...{ view, inspect, trace, setTrace }} face={() => faceStation(input.current)} openArchive={openFolio} /></div>
       <WalkingPad input={input} />
     </div>
     {overlay === 'map' && <HouseMap close={() => setOverlay(null)} position={mapPosition} target={objective.target} places={ARC_DESTINATIONS} routes={ARC_ROUTES} />}

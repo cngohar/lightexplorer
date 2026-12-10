@@ -8,14 +8,16 @@ import type { WalkInput } from './DavyNavigation'
 import { Pick, Piece, Pin, type Vec } from './DavyParts'
 import { SpecimenBody, Tongs } from './DavySpecimen'
 import { Plaque } from './DavyPlaque'
+import { BindingPost, ContactHinge, WoodBlock } from '../voltaic/VoltaicParts'
+import type { DetailProps } from '../voltaic/apparatus-detail'
 
 const rest: Vec = [-0.294, 0.104, -0.052]
-type BenchProps = {
-  run: DavyRun; inspection: Inspection; reduced: boolean; input: RefObject<WalkInput>
+type BenchProps = DetailProps & {
+  run: DavyRun; inspection: Inspection; input: RefObject<WalkInput>
   controls: DavyControls; onMiss: () => void
 }
 
-function SpecimenCarrier({ run, inspection, reduced, input, controls, onMiss }: BenchProps) {
+function SpecimenCarrier({ run, inspection, quality, reduced, input, controls, onMiss }: BenchProps) {
   const rig = useRef<Group>(null), sample = useRef<Group>(null), tongs = useRef<Group>(null), guide = useRef<Group>(null)
   const aim = useRef<Vector3 | null>(null)
   const landed = useRef(false)
@@ -111,7 +113,7 @@ function SpecimenCarrier({ run, inspection, reduced, input, controls, onMiss }: 
     <Plaque text="Forceps" at={[rest[0], 0.063, 0.112]} width={0.106} tilt={-Math.PI / 2} />
     <group ref={tongs} position={rest}><Tongs /></group>
     <group ref={sample} position={rest}>
-      {run.specimen && <SpecimenBody id={run.specimen} heat={run.temperature} spent={run.spent} contactAge={run.contactAge} thermal={inspection === 'Thermal view'} reduced={reduced} />}
+      {run.specimen && <SpecimenBody id={run.specimen} heat={run.temperature} spent={run.spent} contactAge={run.contactAge} thermal={inspection === 'Thermal view'} {...{ quality, reduced }} />}
       {run.specimen && !run.seated && <mesh name="Specimen on tongs" position-z={0.018} onPointerDown={grab}
         onPointerOver={(e) => { if (e.distance <= 3 && !input.current.cancelTool) gl.domElement.style.cursor = 'grab' }}
         onPointerOut={() => { if (!input.current.cancelTool) gl.domElement.style.cursor = '' }}>
@@ -126,8 +128,8 @@ function SpecimenCarrier({ run, inspection, reduced, input, controls, onMiss }: 
     </>}
   </group>
 }
-function Clamp({ side, x, gap, fastened, reduced, operable, tighten }: {
-  side: ClampId; x: number; gap: number; fastened: boolean; reduced: boolean; operable: boolean; tighten: () => void
+function Clamp({ side, x, gap, fastened, quality, reduced, operable, tighten }: DetailProps & {
+  side: ClampId; x: number; gap: number; fastened: boolean; operable: boolean; tighten: () => void
 }) {
   const upper = useRef<Group>(null), screw = useRef<Group>(null)
   const s = side === 'Left' ? -1 : 1
@@ -138,8 +140,8 @@ function Clamp({ side, x, gap, fastened, reduced, operable, tighten }: {
     screw.current.rotation.y += ((fastened ? s * Math.PI * 1.25 : 0) - screw.current.rotation.y) * f
   })
   return <group position={[s * (x + gap), gap * 2, 0]}>
-    <Pin at={[0, 0.086, 0]} radius={0.036} height={0.04} />
-    <Pin at={[0, 0.134, 0]} radius={0.015} height={0.09} />
+    <BindingPost at={[0, 0.066, 0]} radius={0.036} height={0.101} quality={quality} />
+    <Pin at={[0, 0.168, 0]} radius={0.014} height={0.017} />
     <Piece at={[s * 0.006, 0.178, 0]} size={[0.046, 0.012, 0.047]} color="#b39356" metal={0.58} />
     <Pin at={[s * 0.017, 0.204, -0.009]} radius={0.005} height={0.054} color="#857559" />
     <group ref={upper} position-y={0.223}>
@@ -153,33 +155,29 @@ function Clamp({ side, x, gap, fastened, reduced, operable, tighten }: {
     <Plaque text={side} at={[0, 0.069, 0.075]} width={0.068} tilt={-Math.PI / 2} />
   </group>
 }
-function ContactSwitch({ closed, reduced, operate }: { closed: boolean; reduced: boolean; operate: () => void }) {
-  const lever = useRef<Group>(null)
-  useFrame((_, dt) => {
-    if (lever.current) lever.current.rotation.x += ((closed ? 0 : 0.76) - lever.current.rotation.x) * (reduced ? 1 : 1 - Math.exp(-18 * dt))
-  })
+function ContactSwitch({ closed, quality, reduced, operate }: DetailProps & { closed: boolean; operate: () => void }) {
   return <group position={[0.28, 0.066, 0.016]}>
     <Piece at={[0, 0.02, 0]} size={[0.17, 0.04, 0.26]} color="#624735" />
     <Pin at={[0, 0.085, 0.09]} radius={0.022} height={0.105} />
     <Pin at={[0, 0.085, -0.076]} radius={0.024} height={0.09} />
-    <group ref={lever} position={[0, 0.133, 0.09]} rotation-x={0.76}>
+    <ContactHinge at={[0, 0.133, 0.09]} axis="x" angle={closed ? 0 : 0.76} {...{ quality, reduced }}>
       <Piece at={[0, 0, -0.083]} size={[0.024, 0.013, 0.18]} color="#b48a4e" metal={0.65} />
       <Pin at={[0, 0.024, -0.163]} radius={0.021} height={0.044} color="#45382c" />
-    </group>
+    </ContactHinge>
     <Pick name="Brass contact switch" at={[0, 0.153, -0.015]} size={[0.16, 0.23, 0.29]} operate={operate} />
   </group>
 }
 export function DavyBench(props: BenchProps) {
-  const { run, inspection, reduced, controls } = props
+  const { run, inspection, quality, reduced, controls } = props
   const gap = inspection === 'Disassemble' ? 0.07 : 0
   const jaw = run.specimen === 'charcoal' ? 0.145 : run.specimen === 'steel' || run.specimen === 'copper' ? 0.054 : 0.075
   const touching = run.specimen === 'charcoal' && run.spent && run.contactAge < 0.18
   return <group position={[0, 0.985, -2.12]}>
-    <Piece at={[-0.016, 0.018, 0]} size={[0.84, 0.036, 0.37]} color="#574030" />
+    <WoodBlock at={[-0.016, 0.018, 0]} size={[0.84, 0.036, 0.37]} quality={quality} />
     <Piece at={[0.089, 0.052 + gap, 0]} size={[0.55, 0.030, 0.296]} color="#7b8d81" />
     {CLAMPS.map((side) => <Clamp key={side} side={side} x={jaw} gap={gap} fastened={run.clamps.includes(side)}
-      reduced={reduced} operable={run.seated && !run.spent} tighten={() => controls.clamp(side)} />)}
+      {...{ quality, reduced }} operable={run.seated && !run.spent} tighten={() => controls.clamp(side)} />)}
     <SpecimenCarrier {...props} />
-    <ContactSwitch closed={run.closed || touching} reduced={reduced} operate={controls.contact} />
+    <ContactSwitch closed={run.closed || touching} {...{ quality, reduced }} operate={controls.contact} />
   </group>
 }

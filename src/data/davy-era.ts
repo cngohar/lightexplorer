@@ -5,7 +5,7 @@ function journalPage(image: number) {
 }
 
 export const DAVY_REFERENCES: Source[] = [
-  { id: 'davy-battery-1802', organization: 'Royal Institution · Wellcome Collection', title: 'H. Davy, theatre experiments, vol. I, p. 165 (1802)', url: journalPage(189), notes: '150 copper–zinc and 50 silver–zinc pairs. Four-inch-square plates were cemented into four wooden boxes with dilute nitric acid.' },
+  { id: 'davy-battery-1802', organization: 'Royal Institution · Wellcome Collection', title: 'H. Davy, theatre experiments, vol. I, p. 165 (1802)', url: journalPage(189), notes: '150 copper–zinc and 50 silver–zinc pairs. Davy describes four-inch-square plates cemented into four wooden boxes. The fluid was water with about one hundredth of its weight of nitric acid.' },
   { id: 'davy-specimens-1802', organization: 'Royal Institution · Wellcome Collection', title: 'H. Davy, theatre experiments, p. 166', url: journalPage(190), notes: 'Davy describes the platinum slips, steel wire, copper leaf, brass contacts and the white charcoal contact spark.' },
   { id: 'davy-large-plates', organization: 'Royal Institution · Wellcome Collection', title: 'H. Davy, laboratory experiments, p. 209', url: journalPage(233), notes: 'A separate trough with 20 pairs of thirteen-inch plates brought three inches of fine iron wire to white heat.' },
   { id: 'rumford-theatre', organization: 'Royal Institution · Wellcome Collection', title: 'Count Rumford, report of 26 April 1802, p. 113', url: journalPage(137), notes: 'Semicircular theatre, rectangular extension, eleven lower rows, three gallery rows and a covered passage eight feet wide.' },

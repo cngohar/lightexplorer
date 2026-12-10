@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useReducer, useState } from 'react'
-import { useReducedMotion } from 'framer-motion'
+import { useRuntimeReducedMotion } from '@/lib/motion-preference'
 import { hasOpenDialog } from '@/components/ui/dialog'
 import { unlockAchievement } from '@/lib/achievements'
 import { useExplorer } from '@/lib/explorer-store'
@@ -9,7 +9,8 @@ import { recordLabMilestone } from '@/lib/lab-milestones'
 import CampusCanvas from '../campus/CampusCanvas'
 import { useCampusControls, useCampusKeys } from '../campus/useCampusControls'
 import { LindsayBattery, type Inspection } from './LindsayBattery'
-import { DemonstrationLamps, LindsayBurner } from './LindsayBurner'
+import { LindsayBurner } from './LindsayBurner'
+import { DemonstrationLamps } from './LindsayLamp'
 import { LindsayHud } from './LindsayHud'
 import { LindsayNavigation, type StudyTarget } from './LindsayNavigation'
 import { LindsayReadingRail } from './LindsayReadingRail'
@@ -19,7 +20,7 @@ import { ThistleHall } from './ThistleHall'
 import { canStand, walkingRoute } from './lindsay-route'
 import { BENCH_TOP, RAIL_LAMP_X, STATIONS, STREET, destination, nearestStation, type Area, type Destination, type Point, type StationId } from './lindsay-layout'
 import { readLindsayNote, saveLindsayNote } from './lindsay-note'
-import { lindsayReducer, newLindsayRun } from './lindsay-simulation'
+import { circuit, lindsayReducer, newLindsayRun, type LindsayAction } from './lindsay-simulation'
 
 export default function LindsayCampus({ onRendererError, onOpenTextGuide }: { onRendererError: () => void; onOpenTextGuide: () => void }) {
   const [run, operate] = useReducer(lindsayReducer, undefined, newLindsayRun)
@@ -32,9 +33,9 @@ export default function LindsayCampus({ onRendererError, onOpenTextGuide }: { on
   const [pageClose, setPageClose] = useState(false)
   const [view, inspect] = useState<Inspection>('Assembly')
   const [saved, setSaved] = useState(readLindsayNote)
-  const reduced = useReducedMotion() ?? false
+  const reduced = useRuntimeReducedMotion()
   const night = useExplorer((s) => s.nightMode)
-  const low = useExplorer((s) => s.effectiveQuality === 'low')
+  const quality = useExplorer((s) => s.effectiveQuality)
   const blocked = useExplorer((s) => s.achievementsOpen || s.transitioning || !!s.panel)
   const { controls, walkTo, stopWalking } = useCampusControls<StudyTarget>(STREET, canStand)
   const closePanel = useCallback(() => {
@@ -54,6 +55,7 @@ export default function LindsayCampus({ onRendererError, onOpenTextGuide }: { on
     if (room !== 'street' && room !== 'threshold') setVisitedHall(true)
   }, [])
   const busy = useCallback(() => controls.current.busy || hasOpenDialog(), [controls])
+  const handleTool = useCallback((action: LindsayAction) => { if (!busy()) operate(action) }, [busy])
   const travel = useCallback((p: Point, id?: Destination) => {
     if (busy() || !canStand(p)) return
     const path = walkingRoute(controls.current.position, p)
@@ -86,7 +88,7 @@ export default function LindsayCampus({ onRendererError, onOpenTextGuide }: { on
     if (blocked) cancel()
   }, [controls, blocked, cancel])
 
-  const active = run.closed || run.kelvin > 294 || run.polarization > 0.001 || run.trialSeconds > 0
+  const active = run.closed || run.kelvin > 294 || run.polarization > 0.001 || run.trialSeconds > 0 || run.agitationSeconds > 0
   useEffect(() => {
     if (!active || blocked) return
     let last = performance.now()
@@ -115,16 +117,18 @@ export default function LindsayCampus({ onRendererError, onOpenTextGuide }: { on
     recordLabMilestone('lindsay-ledger-note')
   }
 
-  const chest = <LindsayBattery plates={run.plates} charged={run.charged} link={run.link} view={view} />
+  const chest = <LindsayBattery plates={run.plates} charged={run.charged} link={run.link} amps={circuit(run).amps}
+    agitationSeconds={run.agitationSeconds} {...{ view, quality, reduced }} operate={station === 'battery' || station === 'rail' ? handleTool : undefined} />
   return <CampusCanvas place="Thistle Hall, Union Street, Dundee" date="1836–37" onRendererError={onRendererError} scene={<>
-    <ThistleHall {...{ night, low, walk }} />
+    <ThistleHall {...{ night, walk }} low={quality === 'low'} />
     <LindsayExhibits />
     <LindsayRoom station={station} select={go} />
     <AtTable id={modelAt}><group position={[modelAt === 'battery' ? 0 : (modelAt === 'rail' ? RAIL_LAMP_X : 0) - 0.77, BENCH_TOP, modelAt === 'battery' ? 0 : -0.03]}>{chest}</group></AtTable>
-    <AtTable id="burner"><group position-y={BENCH_TOP}><LindsayBurner {...{ run, view, reduced, low }} active={modelAt === 'burner'} operate={station === 'burner' ? operate : undefined} /></group></AtTable>
+    <AtTable id="burner"><group position-y={BENCH_TOP}><LindsayBurner {...{ run, view, reduced, quality }} active={modelAt === 'burner'} operate={station === 'burner' ? handleTool : undefined} /></group></AtTable>
     <AtTable id="rail"><group position={[RAIL_LAMP_X, BENCH_TOP, 0]}>
-      {modelAt === 'rail' && <DemonstrationLamps {...{ run, view }} />}
-      <LindsayReadingRail {...{ run, reduced, night }} />
+      {modelAt === 'rail' && <DemonstrationLamps {...{ run, view, quality, reduced }} />}
+      <LindsayReadingRail {...{ run, reduced, night, quality }} operate={station === 'rail' ? handleTool : undefined}
+        inspectPage={station === 'rail' ? () => { if (!busy()) setPageClose(v => !v) } : undefined} />
     </group></AtTable>
     <LindsayNavigation {...{ controls, station, reduced, arrive }} onLocation={locate} pageInches={pageClose ? run.inches : null} />
   </>}>

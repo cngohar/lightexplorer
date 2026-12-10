@@ -10,6 +10,7 @@ import {
 import { AISLES, DESTINATIONS, GALLERY_Y, PLATE_SIDE, R, RISE, ROOMS, STAIR, STATIONS, STEEL_LENGTH, STREET_FRONT, THEATRE, elevation, ft, stationInReach, walkSurface } from './davy-layout'
 import { NEW_VISIT, davyObjective, objectiveAchieved } from './davy-objectives'
 import { WALK_TARGETS, walkingRoute, type WalkTarget } from './davy-route'
+import { prepareCharge, reserve } from '../voltaic/battery-charge'
 
 test('the measured spaces are in metres and every destination lands on walkable floor', () => {
   assert.equal(2 * R, ft(60))
@@ -106,8 +107,17 @@ test('station controls require the right floor, room and physical reach', () => 
   }
 })
 
+function preparedBatch() {
+  let run = newExperiment()
+  for (const bank of TROUGHS) run = prepareCharge(run,'wood',{ type:'plates', bank })
+  for (const measure of ['water','nitric'] as const) run = prepareCharge(run,'wood',{ type:'measure', measure })
+  return run
+}
+function drawJug(run: DavyRun) {
+  return prepareCharge(run,'wood',{ type:'draw' })
+}
 function fullBoxes() {
-  return TROUGHS.reduce((run, id) => advanceDavy(togglePour(run, id), 2), newExperiment())
+  return TROUGHS.reduce((run, id) => advanceDavy(togglePour(drawJug(run), id), 2), preparedBatch())
 }
 function connectedBank() {
   return LINKS.reduce(toggleLink, fullBoxes())
@@ -120,6 +130,12 @@ test('the objective follows a platinum visit from the pavement through the ledge
   const inside = { ...NEW_VISIT, entered: true }
   assert.equal(davyObjective(run, null, NEW_VISIT).id, 'enter')
   assert.equal(davyObjective(run, null, inside).target, 'battery')
+  assert.equal(davyObjective(run, 'battery', inside).id, 'plates')
+  for (const bank of TROUGHS) run = prepareCharge(run,'wood',{ type:'plates', bank })
+  assert.equal(davyObjective(run, 'battery', inside).id, 'mix')
+  run = preparedBatch()
+  assert.equal(davyObjective(run, 'battery', inside).id, 'draw')
+  run = drawJug(run)
   assert.equal(davyObjective(run, 'battery', inside).id, 'fill')
   run = advanceDavy(togglePour(run, 'IV'), 0.8)
   assert.deepEqual(davyObjective(run, 'battery', inside).progress?.parts, [0, 0, 0, 0.5])
@@ -172,7 +188,18 @@ test('detours, circuit interruptions and secondary observations give the next ac
 test('the jug can be paused, redirected and resumed without losing liquid or requiring a specimen', () => {
   const empty = newExperiment()
   assert.equal(hasStarted(empty), false)
-  let run = togglePour(empty, 'I')
+  assert.equal(reserve(empty, 'wood'), 0)
+  const water = prepareCharge(empty, 'wood', { type: 'measure', measure: 'water' })
+  assert.equal(reserve(water, 'wood'), 400 / 101)
+  assert.equal(drawJug(water), water)
+  assert.equal(togglePour(empty,'I'), empty)
+  assert.equal(drawJug(empty),empty)
+  assert.equal(prepareCharge(empty,'wood',{ type:'measure', measure:'nitric' }),empty)
+  const prepared = preparedBatch()
+  assert.equal(prepareCharge(prepared,'wood',{ type:'measure', measure:'sulphuric' }),prepared)
+  const dry = drawJug({ ...prepared, installed: [] })
+  assert.equal(togglePour(dry,'I'),dry)
+  let run = togglePour(drawJug(prepared), 'I')
   assert.equal(hasStarted(run), true)
   run = advanceDavy(run, 0.4)
   assert.equal(run.levels.I, 0.25)
@@ -181,11 +208,16 @@ test('the jug can be paused, redirected and resumed without losing liquid or req
   assert.equal(advanceDavy(run, 10), run)
   run = advanceDavy(togglePour(run, 'I'), 0.4)
   run = advanceDavy(togglePour(run, 'II'), 1.6, 0.25)
-  assert.deepEqual(run.levels, { I: 0.5, II: 1, III: 0, IV: 0 })
+  assert.deepEqual(run.levels, { I: 0.5, II: 0.5, III: 0, IV: 0 })
+  assert.equal(run.jug,0)
   assert.equal(run.pouring, null)
+  assert.equal(togglePour(run,'II'),run)
+  run = advanceDavy(togglePour(drawJug(run),'II'), 2)
   assert.equal(togglePour(run, 'II'), run)
   run = advanceDavy(togglePour(run, 'I'), 0.8)
   assert.equal(chargedCount(run), 2)
+  assert.equal(reserve(run, 'wood'), 2)
+  assert.equal(reserve(fullBoxes(), 'wood'), 0)
   assert.equal(empty.levels.I, 0)
 })
 test('the procedure follows the missing equipment and permits either fastening order', () => {

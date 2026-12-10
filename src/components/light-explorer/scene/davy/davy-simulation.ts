@@ -1,5 +1,6 @@
 import { thermalLumens } from '@/lib/thermal-light'
 import type { Specimen } from '@/data/davy-era'
+import { advancePour, emptyCharge, mixed, startPour, type BatteryCharge, type ChargeAction } from '../voltaic/battery-charge'
 
 export const TROUGHS = ['I', 'II', 'III', 'IV'] as const
 export type TroughId = typeof TROUGHS[number]
@@ -8,6 +9,8 @@ export type LinkId = typeof LINKS[number]
 export const CLAMPS = ['Left', 'Right'] as const
 export type ClampId = typeof CLAMPS[number]
 export type DavyControls = {
+  examineJar: () => void
+  prepare: (action: ChargeAction) => void
   pour: (id: TroughId) => void
   link: (id: LinkId) => void
   choose: (id: Specimen) => void
@@ -17,7 +20,7 @@ export type DavyControls = {
 }
 const POUR_SECONDS = 1.6
 export const PROCEDURE = [
-  { title: 'Fill the four troughs', station: 'battery' },
+  { title: 'Build and charge the four troughs', station: 'battery' },
   { title: 'Join the battery', station: 'battery' },
   { title: 'Choose a specimen', station: 'tray' },
   { title: 'Place it between the posts', station: 'stage' },
@@ -34,9 +37,7 @@ const METALS = {
   steel: { ohms: 0.095, emittingArea: 0.000013, conduction: 0.0012, capacity: 0.0038, limit: 1775 },
   copper: { ohms: 0.047, emittingArea: 0.000010, conduction: 0.0013, capacity: 0.0019, limit: 1357.8 },
 }
-export type DavyRun = {
-  levels: Record<TroughId, number>
-  pouring: TroughId | null
+export type DavyRun = BatteryCharge & {
   links: readonly LinkId[]
   specimen: Specimen | null
   seated: boolean
@@ -50,7 +51,7 @@ export type DavyRun = {
 }
 export function newExperiment(): DavyRun {
   return {
-    levels: { I: 0, II: 0, III: 0, IV: 0 }, pouring: null, links: [],
+    ...emptyCharge(), links: [],
     specimen: null, seated: false, clamps: [], closed: false, spent: false,
     temperature: AIR, peakTemperature: AIR, integrity: 1, contactAge: 0,
   }
@@ -62,8 +63,7 @@ export function chooseSpecimen(run: DavyRun, specimen: Specimen): DavyRun {
   }
 }
 export function togglePour(run: DavyRun, trough: TroughId): DavyRun {
-  if (run.levels[trough] >= 1) return run
-  return { ...run, pouring: run.pouring === trough ? null : trough }
+  return startPour(run, 'wood', trough)
 }
 export function toggleLink(run: DavyRun, link: LinkId): DavyRun {
   const links = run.links.includes(link) ? run.links.filter((id) => id !== link) : [...run.links, link]
@@ -82,7 +82,7 @@ export function chargedCount(run: DavyRun) {
   return TROUGHS.filter((id) => run.levels[id] >= 1).length
 }
 export function batteryReady(run: DavyRun) {
-  return chargedCount(run) === TROUGHS.length && run.links.length === LINKS.length
+  return run.installed.length === TROUGHS.length && chargedCount(run) === TROUGHS.length && run.links.length === LINKS.length
 }
 export function completedSteps(run: DavyRun) {
   return [chargedCount(run) === TROUGHS.length, run.links.length === LINKS.length, Boolean(run.specimen), run.seated, run.clamps.length === CLAMPS.length, run.spent]
@@ -94,7 +94,7 @@ export function nextStation(run: DavyRun) {
   return PROCEDURE[procedureStep(run)]?.station ?? 'stage'
 }
 export function hasStarted(run: DavyRun) {
-  return run.pouring !== null || Object.values(run.levels).some((level) => level > 0) || run.links.length > 0 || run.specimen !== null
+  return run.installed.length > 0 || run.measures.length > 0 || run.links.length > 0 || run.specimen !== null
 }
 export function closeOrOpen(run: DavyRun): DavyRun {
   if (run.closed) return { ...run, closed: false }
@@ -112,12 +112,7 @@ export function isActive(run: DavyRun) {
 }
 export function advanceDavy(run: DavyRun, seconds: number, observationRate = 1): DavyRun {
   if (!isActive(run) || !Number.isFinite(seconds) || seconds <= 0) return run
-  const next = { ...run }
-  if (run.pouring !== null) {
-    const fill = Math.min(1, run.levels[run.pouring] + seconds / POUR_SECONDS)
-    next.levels = { ...run.levels, [run.pouring]: fill }
-    if (fill === 1) next.pouring = null
-  }
+  const next = { ...advancePour(run, seconds / POUR_SECONDS) }
   if (!run.specimen || (!run.closed && run.temperature <= AIR)) return next
   const observationTime = seconds * observationRate
   if (run.specimen === 'charcoal') {
@@ -171,7 +166,9 @@ export function trialResult(run: DavyRun) {
     return run.temperature >= 780 ? 'Specimen glowing red' : 'Specimen heating'
   }
   if (run.temperature > 400) return 'Open circuit · cooling'
-  if (chargedCount(run) < TROUGHS.length) return 'Fill all four troughs at the battery rack'
+  if (run.installed.length < TROUGHS.length) return 'Cement the plates at the battery rack'
+  if (!mixed(run, 'wood')) return 'Prepare the charging fluid at the battery rack'
+  if (chargedCount(run) < TROUGHS.length) return run.jug ? 'Pour into the fitted troughs' : 'Fill the pouring jug at the battery rack'
   if (run.links.length !== LINKS.length) return 'Join the three battery links'
   if (!run.specimen) return 'Choose a specimen at the tray'
   if (!run.seated) return 'Specimen on the tongs'

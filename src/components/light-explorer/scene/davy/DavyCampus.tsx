@@ -1,18 +1,19 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useReducedMotion } from 'framer-motion'
+import { useRuntimeReducedMotion } from '@/lib/motion-preference'
 import { hasOpenDialog } from '@/components/ui/dialog'
 import { useExplorer } from '@/lib/explorer-store'
 import { leAudio } from '@/lib/explorer-audio'
 import { unlockAchievement } from '@/lib/achievements'
 import { recordLabMilestone } from '@/lib/lab-milestones'
+import { prepareCharge } from '../voltaic/battery-charge'
 import type { Inspection } from '@/data/davy-era'
 import CampusCanvas from '../campus/CampusCanvas'
 import { HouseControls, HouseHeader, HouseScene, useHouseKeys, WalkingPad } from './DavyHouse'
 import { DavyApparatus } from './DavyApparatus'
 import { faceStation, streetArrival } from './DavyNavigation'
-import { DavyArchive, HouseMap, StationPanel } from './DavyHud'
+import { CoatedJarNote, DavyArchive, HouseMap, StationPanel } from './DavyHud'
 import { STREET, type StationId } from './davy-layout'
 import { NEW_VISIT, davyObjective } from './davy-objectives'
 import { ObjectiveCard } from './DavyObjective'
@@ -43,7 +44,7 @@ export default function DavyCampus({
   const [arrival] = useState(streetArrival)
   const input = useRef(arrival)
   const waypoint = useRef<Landmark | null>(null)
-  const [overlay, setOverlay] = useState<'epilogue' | 'map' | 'archive' | 'controls' | null>(null)
+  const [overlay, setOverlay] = useState<'epilogue' | 'map' | 'archive' | 'controls' | 'jar' | null>(null)
   const [epilogueExitOnContinue, setEpilogueExitOnContinue] = useState(false)
   const epilogueShownRef = useRef(false)
   const prevLeftRef = useRef(visit.left)
@@ -52,7 +53,7 @@ export default function DavyCampus({
   const [slowMotion, setSlowMotion] = useState(true)
   const quality = useExplorer((s) => s.effectiveQuality)
   const cabinet = useExplorer((s) => s.achievementsOpen), transitioning = useExplorer((s) => s.transitioning)
-  const reduced = useReducedMotion() ?? false
+  const reduced = useRuntimeReducedMotion()
   const running = isActive(run)
 
   useEffect(() => {
@@ -99,6 +100,12 @@ export default function DavyCampus({
     setRun(closeOrOpen)
   }, [atStation, run])
   const controls: DavyControls = {
+    examineJar() {
+      if (atStation('battery')) setOverlay('jar')
+    },
+    prepare(action) {
+      if (atStation('battery')) setRun(r => prepareCharge(r, 'wood', action))
+    },
     pour(id) {
       if (atStation('battery')) setRun((r) => togglePour(r, id))
     },
@@ -168,7 +175,7 @@ export default function DavyCampus({
     useExplorer.getState().returnToGateway()
   }
   return <CampusCanvas place="Royal Institution of Great Britain" date="1802" onRendererError={onRendererError} onSceneReady={onSceneReady} scene={<HouseScene input={input} waypoint={waypoint} reduced={reduced} onLocation={onLocation}>
-    <DavyApparatus run={run} inspection={inspection} quality={quality} reduced={reduced} controls={controls} input={input}
+    <DavyApparatus run={run} inspection={inspection} quality={quality} reduced={reduced} slowMotion={slowMotion} controls={controls} input={input}
       onMiss={() => setMissedPosts(true)}
       onFolio={openArchive} />
   </HouseScene>}>
@@ -184,6 +191,7 @@ export default function DavyCampus({
     </div>
     {overlay === 'map' && <HouseMap close={() => setOverlay(null)} position={mapPosition} target={objective.target} />}
     <DavyArchive open={overlay === 'archive'} close={() => setOverlay(null)} />
+    {overlay === 'jar' && <CoatedJarNote close={() => setOverlay(null)} />}
     {overlay === 'controls' && <HouseControls close={() => setOverlay(null)} onOpenTextGuide={onOpenTextGuide}
       onReplayPrologue={onReplayPrologue} openEpilogue={visit.fused ? openEpilogue : undefined}
       benchHelp="Drag the tongs to place a specimen, or press Space at the bench to operate the contact." />}

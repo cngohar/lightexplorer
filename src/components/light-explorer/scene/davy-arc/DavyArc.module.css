@@ -2,3 +2,7 @@
 .meters dt {font-size:10px;color:#655c49}
 .meters dd {margin:0;font-size:13px;font-weight:600;white-space:nowrap;color:#362f24}
 .gap input {display:block;width:100%;margin:0 0 5px;min-height:23px;accent-color:#45614c;cursor:pointer}
+.discovery {margin-top:10px;padding:8px 0;border-top:1px solid #b7a77f;color:#4f412e}
+.discovery summary {cursor:pointer;font-weight:600}
+.discovery p {font:italic 15px/1.45 Georgia,serif}
+.discovery a {text-decoration:underline;text-underline-offset:2px}

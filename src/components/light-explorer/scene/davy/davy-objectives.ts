@@ -2,11 +2,12 @@ import { SPECIMENS } from '@/data/davy-era'
 import type { StationId } from './davy-layout'
 import type { WalkTarget } from './davy-route'
 import { CLAMPS, LINKS, TROUGHS, chargedCount, procedureStep, type DavyRun } from './davy-simulation'
+import { mixed } from '../voltaic/battery-charge'
 
 export type VisitProgress = { entered: boolean; fused: boolean; readFolio: boolean; left: boolean }
 export const NEW_VISIT: VisitProgress = { entered: false, fused: false, readFolio: false, left: false }
 
-type ObjectiveId = 'enter' | 'find-battery' | 'fill' | 'link' | 'find-tray' | 'choose' | 'find-bench' | 'place'
+type ObjectiveId = 'enter' | 'find-battery' | 'plates' | 'mix' | 'draw' | 'fill' | 'link' | 'find-tray' | 'choose' | 'find-bench' | 'place'
   | 'clamp' | 'contact' | 'observe' | 'find-folio' | 'read' | 'leave' | 'finished'
 export type DavyObjective = {
   id: ObjectiveId; title: string; detail: string; target?: WalkTarget
@@ -25,6 +26,10 @@ export function davyObjective(run: DavyRun, station: StationId | null, visit: Vi
 
   const step = run.spent ? 2 : procedureStep(run)
   if (step < 2 && station !== 'battery') return { id: 'find-battery', title: 'Walk to the battery rack', detail: 'Find the four wooden troughs in the apparatus room on the lecture floor.', target: 'battery' }
+  if (step === 0 && run.installed.length < 4) return { id: 'plates', title: 'Cement the plates into the wooden troughs',
+    detail: 'Select the loose plates or their empty box to fix fifty metal pairs in place.', progress: { label: run.installed.length + ' of 4 rows fixed', parts: TROUGHS.map(id => Number(run.installed.includes(id))) } }
+  if (step === 0 && !mixed(run,'wood')) return { id: 'mix', title: 'Prepare the charging fluid', detail: 'Use the water and nitric acid measures at the rack.' }
+  if (step === 0 && !run.jug) return { id: 'draw', title: 'Fill the pouring jug', detail: 'Transfer a jugful from the prepared batch to charge the next trough.' }
   if (step === 0) return {
     id: 'fill', title: 'Fill the battery bank with acid', detail: 'Pour dilute nitric acid from the jug into each of the four troughs.',
     progress: { label: chargedCount(run) + ' of 4 troughs full', parts: TROUGHS.map((id) => run.levels[id]) },
@@ -57,6 +62,9 @@ export function objectiveAchieved(id: ObjectiveId, run: DavyRun, station: Statio
     case 'find-tray': return station === 'tray'
     case 'find-bench': return station === 'stage'
     case 'find-folio': return station === 'folio'
+    case 'plates': return run.installed.length === 4
+    case 'mix': return mixed(run,'wood')
+    case 'draw': return run.jug > 0
     case 'fill': return chargedCount(run) === TROUGHS.length
     case 'link': return run.links.length === LINKS.length
     case 'choose': return Boolean(run.specimen) && !run.spent

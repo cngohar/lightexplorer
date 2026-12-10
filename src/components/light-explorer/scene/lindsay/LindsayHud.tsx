@@ -36,6 +36,7 @@ function BatteryPanel({ run, operate, view, inspect }: { run: LindsayRun; operat
   return <>
     <p><b>Documented · 1847 letter.</b> Each plate was one inch square.</p>
     <p><b>Reconstructed assumption.</b> Six copper–zinc pairs in a single fluid.</p>
+    <p className={styles.note}>Tap the cells to fit the plates, add the liquid, or agitate a charged chest.</p>
     <div className={styles.actions}>
       <Act disabled={run.plates} onClick={() => operate({ type: 'plates' })}>{run.plates ? 'Plate pairs fitted' : 'Fit plate pairs'}</Act>
       <Act disabled={!run.plates || run.charged} onClick={() => operate({ type: 'charge' })}>{run.charged ? 'Cells charged' : 'Charge cells'}</Act>
@@ -67,7 +68,7 @@ function BurnerPanel({ run, operate, view, inspect }: { run: LindsayRun; operate
     <p className={styles.note} aria-live="polite">{run.trial ? 'Simulated · ' + trialReport(run.trial, !!run.observedTrial[run.trial]) : 'Light the specimen to try wind or water. Lower the tube for the flax-paper test.'}</p>
     {!run.candle && <Act onClick={() => operate({ type: 'relight' })}>Relight candle</Act>}
     <Inspect view={view} inspect={inspect} />
-    {(view === 'Cutaway' || view === 'X-Ray') && <p className={styles.note}>Simulated · {run.glass ? 'Ochre traces show residual gas trapped under the tube.' : 'Blue traces show air rising past the exposed specimen.'}</p>}
+    {(view === 'Cutaway' || view === 'X-Ray') && <p className={styles.note}>Gold arrows trace conventional current. {run.glass ? 'Ochre traces represent residual gas near the hot wire.' : 'Blue traces represent warm air rising past the wire.'}</p>}
   </>
 }
 type PageView = { pageClose: boolean; setPageClose: (value: boolean) => void }
@@ -82,9 +83,15 @@ function RailPanel({ run, operate, pageClose, setPageClose }: { run: LindsayRun;
           run.closed && !light.readable && run.inches === 18 ? 'Try series links or refresh the electrolyte.' : 'Simulated · 1 lux reading threshold'}</small></span>
       <Choice selected={pageClose} onClick={() => setPageClose(!pageClose)}>Inspect page</Choice>
     </div>
+    {pageClose && run.inches <= 8 && light.readable && <details className={styles.letter}>
+      <summary>Read on in Lindsay’s letter</summary>
+      <blockquote>“...it will be used in lighthouses and for telegraphs.”</blockquote>
+      <p>Lindsay signed the letter in Dundee on 28 October 1835. J. J. Fahie reprinted it in 1899.</p>
+      <a href="/lindsay/thistle-fahie-page-20.webp" target="_blank" rel="noreferrer">See the printed passage on page 20</a>
+    </details>}
     {run.inches === 18 && <progress aria-label="Steady 18-inch reading" max={HOLD_SECONDS} value={run.steadySeconds} />}
     <label className={styles.slider}>
-      <span>Slide the page</span>
+      <span>Slide the page or tap the brass scale</span>
       <input type="range" min={0} max={RAIL_STOPS.length - 1} value={RAIL_STOPS.indexOf(stop)} aria-valuetext={stop.label}
         onChange={(e) => operate({ type: 'distance', inches: RAIL_STOPS[Number(e.target.value)].inches })} />
     </label>

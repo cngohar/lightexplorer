@@ -6,6 +6,7 @@ import { DOOR_HALF, FRONT_LEFT, FRONT_RIGHT, OUTLINE, RAIL_LAMP_X, STATIONS, STR
 import { canStand, clearWalk, moveVisitor, walkingRoute } from './lindsay-route'
 import { readLindsayNote, saveLindsayNote } from './lindsay-note'
 import { canTry, circuit, lightAtPage, lindsayReducer as apply, newLindsayRun, type Branches, type LindsayRun } from './lindsay-simulation'
+import { sampleMist } from './mist-physics'
 
 function powered(burner: Burner = 'platinum', glass = false): LindsayRun {
   let run = apply(newLindsayRun(), { type: 'plates' })
@@ -19,6 +20,27 @@ const tick = (run: LindsayRun, seconds: number) => apply(run, { type: 'tick', se
 const read = (run: LindsayRun, branches: Branches = 1) => tick({ ...run, atRail: true, inches: 18, branches }, 6)
 
 describe('Lindsay’s Dundee model', () => {
+  test('mist meets the outside of the glass and runs down, while exposed spray can reach the burner', () => {
+    const drop = { x: 0, y: 0, z: 0 }
+    for (const seed of [0.03,0.36,0.61,0.94]) {
+      let atGlass = false, previousY = 1
+      for (let frame=0; frame<=100; frame++) {
+        sampleMist(drop,frame/100,seed,true)
+        const r = Math.hypot(drop.x,drop.z)
+        assert.ok(r >= 0.085 - 1e-9)
+        if (atGlass) assert.ok(drop.y <= previousY + 1e-9)
+        atGlass = r <= 0.085 + 1e-9
+        previousY = drop.y
+      }
+      assert.ok(atGlass)
+      sampleMist(drop,0.82,seed,false)
+      assert.ok(Math.hypot(drop.x,drop.z) < 0.085)
+    }
+    const stirred = apply(tick(powered(),4),{ type:'refresh' })
+    assert.equal(stirred.polarization,0)
+    assert.ok(stirred.agitationSeconds > 0)
+    assert.equal(tick(stirred,2).agitationSeconds,0)
+  })
   test('the one-inch plates and rail stops use real metres; records cite registered sources', () => {
     assert.equal(PLATE_SIDE_M, 0.0254)
     assert.deepEqual(RAIL_STOPS.map((s) => Number((s.inches * INCH_M).toFixed(4))), [0.1524, 0.2032, 0.4572, 0.9144])

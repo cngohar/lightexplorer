@@ -117,14 +117,14 @@ function SemanticContent() {
           <p className={BODY_TEXT_CLASS}>{DAVY_BOOKENDS['davy-1802'].prologue.lines.join(' ')}</p>
           <p className={`mt-2 ${BODY_TEXT_CLASS}`}>{DAVY_REFERENCES[0].notes} {DAVY_INTERPRETATION}</p>
           <ul className="my-3 list-disc space-y-1 pl-6">{Object.values(SPECIMENS).map((s) => <li key={s.name}><strong>{s.name}.</strong> {s.observation}</li>)}</ul>
-          <p className={BODY_TEXT_CLASS}>Enter No. 21 from Albemarle Street and walk to the sixty-foot semicircular theatre. At the rack, pour into four troughs and join the three copper links. Choose a platinum slip at the tray. At the lecture bench, drag the tongs between the brass posts or use the placement button, fasten the left and right clamps, then close the contact. Open it to observe cooling, or leave it closed to see white heat and fusion. {DAVY_BOOKENDS['davy-1802'].epilogue.unsolved} The handling sequence is reconstructed. The readings and playback speeds belong to the simulation.</p>
+          <p className={BODY_TEXT_CLASS}>Enter No. 21 from Albemarle Street and walk to the sixty-foot semicircular theatre. At the rack, cement the loose plate pairs into the four wooden troughs. Prepare the fluid from the supplied measures, fill the jug and charge each trough. Join the three copper links. Choose a platinum slip at the tray. At the lecture bench, drag the tongs between the brass posts or use the placement button, fasten both clamps, then close the contact. Open it to observe cooling, or leave it closed to see white heat and fusion. {DAVY_BOOKENDS['davy-1802'].epilogue.unsolved} The handling sequence is reconstructed. The readings and playback speeds belong to the simulation.</p>
           <p className="mt-2 text-sm">{DAVY_REFERENCES.slice(0, 3).map((s) => <a key={s.id} className="mr-3 underline" href={s.url} target="_blank" rel="noreferrer">{s.title}</a>)}</p>
         </section>
 
         <section className="mt-12" aria-labelledby="davy-arc-heading">
           <h2 id="davy-arc-heading" className={SECTION_HEADING_CLASS}>1808–10 · Davy’s carbon arc</h2>
           <p className={BODY_TEXT_CLASS}>{ARC_SUMMARY}</p>
-          <p className={BODY_TEXT_CLASS}>Charge and link the four basement banks. At the lecture bench, fit the charcoal, close the contact and touch the points. Draw them apart to keep an arch of light in the gap. Compare the two atmospheres and save a reading in the folio on the street floor.</p>
+          <p className={BODY_TEXT_CLASS}>In the basement, lower the metal carriers into the porcelain cells. Prepare the charging fluid from the supplied measures and fill each bank from the jug. The plates can be lifted while the fluid stays in the cells. Close all four bank links. At the lecture bench, fit the charcoal, close the contact and touch the points. Draw them apart to keep an arch of light in the gap. Compare the two atmospheres and save a reading in the folio on the street floor.</p>
           {ARC_EVIDENCE.map((entry) => <details key={entry.title} className="mt-3">
             <summary>{entry.label} · {entry.title}</summary><p className={BODY_TEXT_CLASS}>{entry.text}</p>
             <p className="text-sm">{entry.sources.map((id) => <a key={id} className="mr-3 underline" href={SOURCE_MAP[id].url} target="_blank" rel="noreferrer">{SOURCE_MAP[id].title}</a>)}</p>
@@ -135,7 +135,7 @@ function SemanticContent() {
         <section className="mt-12" aria-labelledby="lindsay-text-heading">
           <h2 id="lindsay-text-heading" className={SECTION_HEADING_CLASS}>1835 · Lindsay’s constant electric light</h2>
           <p className={BODY_TEXT_CLASS}>{LINDSAY_SUMMARY}</p>
-          <p className={BODY_TEXT_CLASS}>Walk in from Union Street at Thistle Hall, where Lindsay exhibited in 1836 and 1837. The four numbered exhibit stops revisit his 1835 model along the floor plan surveyed in 1857–58. Charge the one-inch plates in the south rear bay, test a burner beside the south windows, and cross the assembly hall to the graduated reading rail. Carry the 18-inch reading through the rear passage to the ledger, then walk back to the street.</p>
+          <p className={BODY_TEXT_CLASS}>Walk in from Union Street at Thistle Hall, where Lindsay exhibited in 1836 and 1837. The four numbered exhibit stops revisit his 1835 model along the floor plan surveyed in 1857–58. Fit the plates and charge the cells in the south rear bay. Test a burner beside the south windows, then cross to the reading rail. Select the six- or eight-inch mark to inspect Lindsay’s letter. Carry the 18-inch reading through the rear passage to the ledger, then walk back to the street.</p>
           <LindsayRecords />
         </section>
 

@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, type Dispatch } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { CanvasTexture, Color, Group, MathUtils, SRGBColorSpace } from 'three'
 import { INCH_M, RAIL_STOPS } from '@/data/lindsay-era'
-import { Piece } from '../davy/DavyParts'
+import { Pick, Piece } from '../davy/DavyParts'
 import { Plaque } from '../davy/DavyPlaque'
-import { lightAtPage, READABLE_LUX, type LindsayRun } from './lindsay-simulation'
+import { lightAtPage, READABLE_LUX, type LindsayAction, type LindsayRun } from './lindsay-simulation'
+import type { DetailProps } from '../voltaic/apparatus-detail'
 
 type Leaf = 'book' | 'verse' | 'letter' | 'ledger' | 'broadside'
 const PAGES = {
@@ -94,25 +95,44 @@ function railScale() {
   return tex
 }
 
-export function LindsayReadingRail({ run, reduced, night }: { run: LindsayRun; reduced: boolean; night: boolean }) {
+export function LindsayReadingRail({ run, reduced, quality, night, operate, inspectPage }: DetailProps & {
+  run: LindsayRun; night: boolean; operate?: Dispatch<LindsayAction>; inspectPage?: () => void
+}) {
   const scale = useMemo(() => railScale(), [])
   useEffect(() => () => scale.dispose(), [scale])
   const light = lightAtPage(run)
   const brightness = (night ? 0.018 : 0.19) + (night ? 0.90 : 0.76) * MathUtils.smoothstep(light.lux / READABLE_LUX, 0.2, 1.9)
   const x = run.inches * INCH_M
   const carriage = useRef<Group>(null)
+  const wheels = useRef<Group>(null)
   useFrame((_, dt) => {
-    if (carriage.current) carriage.current.position.x = reduced ? x : MathUtils.damp(carriage.current.position.x, x, 13, dt)
+    if (!carriage.current) return
+    carriage.current.position.x = reduced || quality === 'low' ? x : MathUtils.damp(carriage.current.position.x, x, 13, dt)
+    wheels.current?.children.forEach(wheel => { wheel.rotation.z = -carriage.current!.position.x / 0.011 })
   })
   return <group name="Brass reading rail">
     {[-0.11, 0.145].map((z) => <Piece key={z} at={[18 * INCH_M, 0.016, z]} size={[38 * INCH_M, 0.026, 0.023]} color="#a78a4c" metal={0.48} />)}
-    <mesh position={[18 * INCH_M, 0.032, 0.17]} rotation-x={-Math.PI / 2}><planeGeometry args={[38 * INCH_M, 0.048]} /><meshStandardMaterial map={scale} /></mesh>
+    <mesh name="Reading rail inch marks" position={[18 * INCH_M, 0.032, 0.17]} rotation-x={-Math.PI / 2}
+      onClick={operate ? e => {
+        if (e.delta > 5) return
+        e.stopPropagation()
+        const inches = 18 + e.object.worldToLocal(e.point.clone()).x / INCH_M
+        const stop = RAIL_STOPS.reduce((a,b) => Math.abs(a.inches-inches) <= Math.abs(b.inches-inches) ? a : b)
+        operate({ type:'distance', inches:stop.inches })
+      } : undefined}><planeGeometry args={[38 * INCH_M, 0.048]} /><meshStandardMaterial map={scale} /></mesh>
     <group name="Page carriage" ref={carriage} position-x={6 * INCH_M}>
       <Piece at={[0, 0.042, 0.014]} size={[0.145, 0.023, 0.31]} color="#614734" />
+      {quality !== 'low' && <group ref={wheels}>
+        {(quality === 'high' ? [-0.11,0.145] : [0.145]).flatMap(z => [-0.057,0.057].map(wheelX => <group key={z+','+wheelX} position={[wheelX,0.039,z]}>
+          <mesh rotation-x={Math.PI/2}><cylinderGeometry args={[0.011,0.011,0.025,16]} /><meshStandardMaterial color="#aa8c53" metalness={0.56} /></mesh>
+          <Piece at={[0.003,0,0.013]} size={[0.008,0.002,0.001]} color="#584734" />
+        </group>))}
+      </group>}
       <Piece at={[0, 0.087, -0.047]} size={[0.092, 0.08, 0.046]} color="#96774c" />
       <group position={[0, 0.167, 0]} rotation={[-0.55, -0.40, 0]}>
         {run.inches <= 8 ? <PrintedLeaf kind="letter" width={0.144} height={0.18} brightness={brightness} /> :
           <OpenVolume width={0.235} kind="book" brightness={brightness} />}
+        {inspectPage && <Pick name="Inspect page" at={[0,0,0.009]} size={[run.inches <= 8 ? 0.144 : 0.235,0.18,0.018]} operate={inspectPage} />}
       </group>
       <Piece at={[0, 0.037, 0.168]} size={[0.007, 0.009, 0.038]} color="#982f29" />
     </group>

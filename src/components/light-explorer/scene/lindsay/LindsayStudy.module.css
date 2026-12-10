@@ -13,6 +13,10 @@
 .hud button, .help button { cursor: pointer; }
 .hud button:focus-visible, .help button:focus-visible { outline: 3px solid #cf9249; outline-offset: 2px; }
 .hud button:disabled, .help button:disabled { cursor: default; opacity: 0.55; }
+.letter {border-block:1px solid var(--border);margin:10px 0;padding:8px 0}
+.letter summary {cursor:pointer;font-weight:650;color:var(--green)}
+.letter blockquote {font:italic 16px/1.45 Georgia,serif;margin:8px 0}
+.letter a {color:var(--green);text-decoration:underline;text-underline-offset:2px}
 .header { position: absolute; top: max(16px, env(safe-area-inset-top)); left: 20px; right: 20px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .titleBlock, .tools, .nav { pointer-events: auto; box-shadow: 0 3px 15px #201a1638; }
 .titleBlock { background: #f6efdfef; display: flex; align-items: center; gap: 13px; padding: 11px 18px 12px 11px; border: 1px solid #b2a287; border-radius: 6px; }

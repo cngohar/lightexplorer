@@ -1,6 +1,7 @@
 import type { StationId } from '../davy/davy-layout'
 import type { WalkTarget } from '../davy/davy-route'
 import { bankReady, type ArcRun } from './davy-arc-simulation'
+import { mixed } from '../voltaic/battery-charge'
 
 export type ArcObjective = { title: string; detail: string; target?: WalkTarget }
 export function arcObjective(run: ArcRun, station: StationId | null, entered: boolean, saved: boolean, outside: boolean): ArcObjective {
@@ -15,7 +16,10 @@ export function arcObjective(run: ArcRun, station: StationId | null, entered: bo
   }
   if (!bankReady(run)) {
     if (station !== 'laboratory') return { title: 'Find the subscription battery', detail: 'Take the House staircase down to the sunk chemical laboratory.', target: 'laboratory' }
-    return { title: 'Bring the four banks online', detail: 'Fill each rack of fifty instruments, then close its copper link.' }
+    if (run.installed.length < 4) return { title: 'Lower the plate sets', detail: 'Place the copper–zinc pairs in each rack of porcelain cells.' }
+    if (!mixed(run,'porcelain')) return { title: 'Prepare the charging fluid', detail: 'Use the three supplied measures at the front of the battery.' }
+    if (!run.jug && Object.values(run.levels).some(v => v < 1)) return { title: 'Fill the pouring jug', detail: 'Draw charging fluid from the batch for the next bank.' }
+    return { title: 'Bring the four banks online', detail: 'Pour into the porcelain cells and close each charged bank’s copper link.' }
   }
   if (station !== 'stage') return { title: 'Walk to the lecture bench', detail: 'Follow the House staircase up two floors to the charcoal holders.', target: 'stage' }
   if (run.mode === 'receiver') return { title: 'Compare the receiver discharge', detail: 'Try six to seven inches under the glass. Select open air for the four-inch research observation.' }

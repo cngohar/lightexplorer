@@ -1,12 +1,12 @@
-import { useRef, type RefObject } from 'react'
-import { useFrame } from '@react-three/fiber'
-import { CatmullRomCurve3, Group, Vector3 } from 'three'
+import type { RefObject } from 'react'
+import { CatmullRomCurve3, Vector3 } from 'three'
 import type { Inspection } from '@/data/davy-era'
 import type { EffectiveQuality } from '@/lib/explorer-store'
 import { DavyFolio } from './DavyFolio'
-import { hotColor, type DavyControls, type DavyRun } from './davy-simulation'
+import { currentAmps, hotColor, type DavyControls, type DavyRun } from './davy-simulation'
 import type { WalkInput } from './DavyNavigation'
-import { type Vec } from './DavyParts'
+import { CurrentTrace, HotSpecks } from '../voltaic/VoltaicParticles'
+import { Glow } from '../voltaic/VoltaicParts'
 import { DavyBattery } from './DavyBattery'
 import { DavyBench } from './DavyBench'
 import { SpecimenTray } from './DavySpecimen'
@@ -18,38 +18,32 @@ const leads = [
   [[-1.224,1.15,-7.34],[-1.43,1.0,-7.32],[-1.46,0.06,-7.31],[-1.36,0.026,-7.0],[1.73,0.026,-7.0],[2.65,0.026,-7.12],[2.65,0.026,-3.05],[1.72,0.026,-2.85],[1.68,0.15,-2.59],[1.68,0.97,-2.52],[1.49,0.99,-2.4],[0.60,0.99,-2.37],[0.34,1.067,-2.29],[0.28,1.134,-2.18]],
   [[0.28,1.134,-2.015],[0.22,1.068,-1.97],[0.14,1.060,-1.99],[0.074,1.087,-2.12]],
 ].map((points) => new CatmullRomCurve3(points.map(([x, y, z]) => new Vector3(x, y, z))))
-function Particles({ at, color, count, bubbles }: { at: Vec; color: string; count: number; bubbles?: boolean }) {
-  const parent = useRef<Group>(null)
-  useFrame(({ clock }) => {
-    parent.current?.children.forEach((child, i) => {
-      const f = (clock.elapsedTime * (bubbles ? 0.8 : 2.1) + i * 0.618) % 1
-      const a = i * 2.399
-      child.position.set(bubbles ? Math.sin(a) * 0.42 : Math.cos(a) * f * 0.13, bubbles ? f * 0.025 : Math.sin(f * Math.PI) * 0.12, bubbles ? Math.cos(a) * 0.055 : Math.sin(a) * f * 0.09)
-      child.scale.setScalar((1 - f * 0.7) * (bubbles ? 0.004 : 0.003))
-    })
-  })
-  return <group ref={parent} position={at}>{Array.from({ length: count }, (_, i) => <mesh key={i}><sphereGeometry args={[1, 5, 4]} /><meshBasicMaterial color={color} /></mesh>)}</group>
-}
-export function DavyApparatus({ run, inspection, quality, reduced, input, controls, onMiss, onFolio }: {
+export function DavyApparatus({ run, inspection, quality, reduced, slowMotion, input, controls, onMiss, onFolio }: {
   run: DavyRun; inspection: Inspection; quality: EffectiveQuality; reduced: boolean; input: RefObject<WalkInput>
-  controls: DavyControls; onMiss: () => void; onFolio: () => void
+  slowMotion: boolean; controls: DavyControls; onMiss: () => void; onFolio: () => void
 }) {
   const moving = quality !== 'low' && !reduced
-  const spark = run.specimen === 'charcoal' ? run.spent && run.contactAge < 0.17
-    : run.temperature > 1000 && (run.spent ? run.contactAge < 0.20 : run.specimen !== 'platinum')
+  const amps = currentAmps(run)
+  const spark = run.spent ? run.contactAge < 0.48 : run.closed && run.temperature > 1000 && run.specimen !== 'platinum'
   const sampleY = inspection === 'Disassemble' ? 1.451 : 1.171
   const sparkX = run.specimen === 'steel' ? 0.048 : 0
   const sparkZ = run.specimen === 'copper' ? -2.092 : -2.12
+  const heat = Math.min(1, Math.max(0, (run.temperature - 780) / 1100))
   return <>
-    <DavyBattery run={run} controls={controls} inspection={inspection} reduced={reduced} />
-    {moving && run.closed && <Particles at={[-0.67, 1.132, -7.415]} color="#cedbc1" count={quality === 'high' ? 12 : 5} bubbles />}
-    <SpecimenTray specimen={run.specimen && !run.seated ? run.specimen : null} choose={controls.choose} reduced={reduced} />
-    <DavyBench run={run} inspection={inspection} reduced={reduced} controls={controls} input={input} onMiss={onMiss} />
+    <DavyBattery {...{ run, controls, inspection, quality, reduced }} />
+    <SpecimenTray specimen={run.specimen && !run.seated ? run.specimen : null} choose={controls.choose} {...{ quality, reduced }} />
+    <DavyBench {...{ run, inspection, quality, reduced, controls, input, onMiss }} />
     <Plaque text="Galvanic electricity" width={0.85} at={[0, 0.87, -1.55]} />
-    {moving && spark && <Particles at={[sparkX, sampleY, sparkZ]} color={run.specimen === 'copper' ? '#94e774' : '#fff1c2'} count={quality === 'high' ? 12 : 5} />}
+    {moving && spark && <HotSpecks key={run.spent ? 'fusion' : 'burning'} at={[sparkX, sampleY, sparkZ]} quality={quality}
+      floor={-0.11} rate={slowMotion ? 0.25 : 1} burst={run.spent} halfWidth={run.specimen === 'copper' ? 0.028 : 0}
+      color={run.specimen === 'copper' ? '#aaf983' : '#fff1c2'} />}
+    {heat > 0 && <Glow at={[sparkX, sampleY, sparkZ]} width={0.07 + heat * 0.10} height={0.05 + heat * 0.10}
+      opacity={heat * 0.60} color={hotColor(run.temperature)} />}
     {run.temperature > 900 && <pointLight position={[sparkX, sampleY + 0.035, sparkZ]} color={hotColor(run.temperature)} intensity={(run.temperature - 900) / 9000} distance={0.6} />}
     <DavyFolio open={onFolio} />
-    {leads.map((curve, i) => <mesh key={i}><tubeGeometry args={[curve, curve.points.length * 7, 0.0055, 7, false]} />
-      <meshStandardMaterial color={i === 1 ? '#987153' : '#795642'} metalness={0.44} roughness={0.46} /></mesh>)}
+    {leads.map((curve, i) => <group key={i}><mesh><tubeGeometry args={[curve, curve.points.length * 7, 0.0055, 7, false]} />
+      <meshStandardMaterial color={i === 1 ? '#987153' : '#795642'} metalness={0.44} roughness={0.46} /></mesh>
+      {inspection === 'Cutaway' && amps > 0 && <CurrentTrace {...{ curve, amps, quality, reduced }} reverse={i === 0} radius={0.009} />}
+    </group>)}
   </>
 }

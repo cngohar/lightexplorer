@@ -478,6 +478,32 @@ function lcg(seed: number) {
   }
 }
 
+const charcoalGrain = new Map<number, THREE.CanvasTexture>()
+/** Longitudinal fissures and pores on the cut charcoal rods. */
+export function makeCharcoalGrain(size: number) {
+  const cached = charcoalGrain.get(size)
+  if (cached) return cached
+  const { canvas, ctx } = makeCanvas(size, size)
+  const random = lcg(1808)
+  ctx.fillStyle = '#afaaa1'
+  ctx.fillRect(0, 0, size, size)
+  for (let i = 0; i < size; i++) {
+    const x = random() * size, y = random() * size
+    ctx.strokeStyle = i % 4 ? '#77746e' : '#d1cabe'
+    ctx.lineWidth = 0.3 + random() * 1.3
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    ctx.lineTo(x + 0.6, y + size * 0.05)
+    ctx.lineTo(x + random() * 1.6, y + size * (0.08 + random() * 0.21))
+    ctx.stroke()
+    ctx.fillStyle = '#68645e'
+    ctx.fillRect(random() * size, random() * size, 1.4, 2.2)
+  }
+  const map = toTexture(canvas, true)
+  charcoalGrain.set(size, map)
+  return map
+}
+
 const brushedMetalCache = new Map<number, THREE.CanvasTexture>()
 /** Directional lathe/brush micro-grooves for brass & steel bump/roughness maps. */
 export function makeBrushedMetalTexture(size = 128): THREE.CanvasTexture {

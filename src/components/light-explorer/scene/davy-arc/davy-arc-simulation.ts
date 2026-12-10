@@ -1,5 +1,6 @@
 import { ARC_PRESETS, BANK_IDS, CHARCOAL_DIAMETER, INCH, type Atmosphere, type BankId } from '@/data/davy-arc-era'
 import { thermalLumens } from '@/lib/thermal-light'
+import { advancePour, emptyCharge, prepareCharge, startPour, type BatteryCharge, type ChargeAction } from '../voltaic/battery-charge'
 
 const ROOM_K = 293
 const POUR_SECONDS = 1.4
@@ -10,24 +11,24 @@ export const MAX_GAP_IN = 8
 type Phase = 'idle' | 'contact' | 'arc' | 'blown' | 'spent'
 export type ArcReading = { gapIn: number; amps: number; volts: number; plasmaK: number; tipK: number; lumens: number; wear: number }
 export type ArcObservations = Partial<Record<Atmosphere, ArcReading>>
-export type ArcRun = {
-  levels: Record<BankId, number>; links: readonly BankId[]; pouring: BankId | null
+export type ArcRun = BatteryCharge & {
+  links: readonly BankId[]
   fitted: boolean; closed: boolean; mode: Atmosphere; phase: Phase
   gapIn: number; recessionIn: number; wear: number; tipK: number; strikeAge: number; held: number
   observations: ArcObservations; probeFused: boolean
 }
-export type ArcAction =
-  | { type: 'pour' | 'link'; bank: BankId }
+export type ArcAction = ChargeAction
+  | { type: 'pour' | 'link' | 'lift'; bank: BankId }
   | { type: 'mode'; mode: Atmosphere } | { type: 'gap'; inches: number } | { type: 'step'; direction: number }
   | { type: 'fit' | 'contact' | 'feed' | 'probe' | 'pause-pour' } | { type: 'tick'; seconds: number }
 
 export function newArcRun(): ArcRun {
-  return { levels: { I: 0, II: 0, III: 0, IV: 0 }, links: [], pouring: null, fitted: false,
+  return { ...emptyCharge(), links: [], fitted: false,
     closed: false, mode: 'air', phase: 'idle', gapIn: 0.5, recessionIn: 0, wear: 0,
     tipK: ROOM_K, strikeAge: 0, held: 0, observations: {}, probeFused: false }
 }
 export function bankReady(run: ArcRun) {
-  return BANK_IDS.every((id) => run.levels[id] === 1 && run.links.includes(id))
+  return BANK_IDS.every((id) => run.installed.includes(id) && run.levels[id] === 1 && run.links.includes(id))
 }
 export function arcActive(run: ArcRun) {
   return run.pouring !== null || run.phase === 'contact' || run.phase === 'arc' || run.tipK > ROOM_K
@@ -49,10 +50,15 @@ function changeGap(run: ArcRun, inches: number): ArcRun {
 
 export function arcReducer(run: ArcRun, action: ArcAction): ArcRun {
   switch (action.type) {
-    case 'pour': return run.levels[action.bank] === 1 ? run : { ...run, pouring: run.pouring === action.bank ? null : action.bank }
+    case 'plates': case 'measure': case 'draw': return prepareCharge(run, 'porcelain', action)
+    case 'lift':
+      if (!run.installed.includes(action.bank)) return run
+      return { ...run, installed: run.installed.filter(id => id !== action.bank), links: run.links.filter(id => id !== action.bank),
+        closed: false, phase: run.phase === 'spent' ? 'spent' : 'idle', held: 0 }
+    case 'pour': return startPour(run, 'porcelain', action.bank)
     case 'pause-pour': return run.pouring === null ? run : { ...run, pouring: null }
     case 'link': {
-      if (run.levels[action.bank] < 1) return run
+      if (run.levels[action.bank] < 1 || !run.installed.includes(action.bank)) return run
       const links = run.links.includes(action.bank) ? run.links.filter((bank) => bank !== action.bank) : [...run.links, action.bank]
       return { ...run, links, closed: false, phase: run.phase === 'spent' ? 'spent' : 'idle', held: 0 }
     }
@@ -77,11 +83,16 @@ export function arcReducer(run: ArcRun, action: ArcAction): ArcRun {
 // An illustrative source with series losses and a length-dependent column drop.
 // The luminous estimate integrates a thermal continuum over the two hot tips and
 // the column. Neither the electrical fit nor the spectrum is a period measurement.
-export function arcReadings(run: ArcRun): ArcReading {
+export function arcLoad(run: ArcRun) {
   const column = run.phase === 'arc', contact = run.phase === 'contact'
   const receiver = run.mode === 'receiver'
   const volts = column ? 28 + run.gapIn * (receiver ? 9 : 18) : contact ? 2 : 0
   const amps = column || contact ? (180 - volts) / 12 : 0
+  return { amps, volts }
+}
+export function arcReadings(run: ArcRun): ArcReading {
+  const { amps, volts } = arcLoad(run)
+  const column = run.phase === 'arc', receiver = run.mode === 'receiver'
   const plasmaK = column ? (receiver ? 4200 : 5100) + 36 * amps : 0
   const tipArea = 2 * Math.PI * (CHARCOAL_DIAMETER / 2) ** 2
   const lumens = (run.fitted ? thermalLumens(run.tipK, tipArea * 0.8) : 0) +
@@ -96,12 +107,7 @@ function approachTemperature(start: number, target: number, seconds: number, tau
 }
 export function advanceArc(run: ArcRun, seconds: number): ArcRun {
   if (!Number.isFinite(seconds) || seconds <= 0 || !arcActive(run)) return run
-  const next = { ...run }
-  if (run.pouring !== null) {
-    const level = Math.min(1, run.levels[run.pouring] + seconds / POUR_SECONDS)
-    next.levels = { ...run.levels, [run.pouring]: level }
-    if (level === 1) next.pouring = null
-  }
+  const next = { ...advancePour(run, seconds / POUR_SECONDS) }
   if (run.phase === 'contact') {
     next.strikeAge += seconds
     next.tipK = approachTemperature(run.tipK, 3000, seconds, 0.45)

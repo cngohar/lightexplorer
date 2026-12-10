@@ -2,27 +2,31 @@ import { useMemo, useState } from 'react'
 import { BookOpen, Check, ExternalLink, Focus, Hand } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { DAVY_INTERPRETATION, DAVY_REFERENCES, INSPECTIONS, SPECIMENS, SPECIMEN_IDS, type Inspection } from '@/data/davy-era'
+import { SOURCE_MAP } from '@/data/sources'
 import { useUnlockedAchievements } from '@/lib/achievements'
 import { recordLabMilestone, useLabMilestones } from '@/lib/lab-milestones'
 import { AISLES, DESTINATIONS, GALLERY_INNER, LEVEL_NAMES, nearestLevel, R, ROOMS, STAIRCASES, STATIONS, STREET_FRONT, STREET_PLAN, THEATRE, type Destination, type Level, type Position, type StationId } from './davy-layout'
 import { CLAMPS, LINKS, TROUGHS, batteryReady, chargedCount, currentAmps, luminousFlux, trialResult, type DavyControls, type DavyRun } from './davy-simulation'
 import { HOUSE_ROUTES, type HouseRoutes, type WalkTarget } from './davy-route'
 import styles from './DavyCampus.module.css'
+import { ChargePanel } from '../voltaic/ChargePanel'
+import { canPour } from '../voltaic/battery-charge'
 
 const inspectionNotes: Record<Inspection, string> = {
   Assembly: 'The specimen bridges two brass contact posts. Four boxes supply the circuit.',
-  Cutaway: 'The front wall lifts away to reveal the liquid level and the faces of the metal plates.',
-  Disassemble: 'The paired plates lift from the electrolyte. The posts, jaws, insulator and specimen separate at the desk.',
+  Cutaway: 'The open troughs expose the plates and liquid level. Gold arrows trace conventional current while the specimen conducts.',
+  Disassemble: 'The box ends move aside to expose the cemented plates. The posts, jaws, insulator and specimen separate at the desk.',
   'Thermal view': 'Cool regions appear blue or violet. Hot areas turn red, orange and ivory. Assembly shows the green light Davy saw at the edges of copper leaf.',
 }
 function BatteryPanel({ run, controls }: { run: DavyRun; controls: DavyControls }) {
   const count = chargedCount(run)
   return <>
-    <p className={styles.instruction}><Hand size={14} />{count < 4 ? 'Select a trough to pour electrolyte between the plates. Select it again to pause, or choose another box to move the jug.' : 'Lower each copper link onto the next terminal to join all 200 plate pairs.'}</p>
+    <ChargePanel run={run} design="wood" prepare={controls.prepare} />
+    <p className={styles.instruction}><Hand size={14} />{count < 4 ? 'Select a fitted box to pour, or select it again to pause.' : 'Lower each copper link onto the next terminal to join all 200 plate pairs.'}</p>
     <fieldset><legend role="status">{count} of 4 troughs full</legend><div className={styles.boxControls}>{TROUGHS.map((id) => {
       const level = run.levels[id], full = level >= 1, pouring = run.pouring === id
       const action = full ? 'Trough ' + id + ' full' : (pouring ? 'Pause' : level > 0 ? 'Resume' : 'Fill') + ' trough ' + id
-      return <button key={id} aria-label={action} title={action} aria-pressed={pouring} disabled={full} onClick={() => controls.pour(id)}>
+      return <button key={id} aria-label={action} title={action} aria-pressed={pouring} disabled={!canPour(run,'wood',id)} onClick={() => controls.pour(id)}>
         <span>{pouring ? 'Pause' : full ? <Check size={12} /> : level > 0 ? 'Resume' : 'Fill'} {id}</span>
         <small>{full ? 'Full' : Math.floor(level * 100) + '%'}</small><i aria-hidden="true" style={{ width: level * 100 + '%' }} />
       </button>
@@ -31,7 +35,16 @@ function BatteryPanel({ run, controls }: { run: DavyRun; controls: DavyControls 
       const joined = run.links.includes(id)
       return <button key={id} aria-pressed={joined} onClick={() => controls.link(id)}>{joined ? 'Lift ' : 'Join '}{id}</button>
     })}</div></fieldset>
+    {batteryReady(run) && <button className={styles.textButton} onClick={controls.examineJar}>Examine the coated jar</button>}
   </>
+}
+export function CoatedJarNote({ close }: { close: () => void }) {
+  return <Dialog open onOpenChange={open => { if (!open) close() }}><DialogContent className={styles.dialog}>
+    <DialogTitle>The coated jar</DialogTitle><DialogDescription>Royal Institution theatre report, 1802</DialogDescription>
+    <blockquote>“Charges were readily communicated by means of them to coated jars”</blockquote>
+    <p>Davy tried transferring charge from the battery to coated jars. He found the effects less distinct than when he applied the battery directly. This glass jar with a metal coating represents the vessel he mentioned.</p>
+    <a href={SOURCE_MAP['davy-specimens-1802'].url} target="_blank" rel="noreferrer">Read Davy’s account on page 166 <ExternalLink size={12} /></a>
+  </DialogContent></Dialog>
 }
 type StationProps = {
   station: StationId | null; run: DavyRun; inspect: Inspection; onInspect: (mode: Inspection) => void
@@ -126,11 +139,11 @@ export function DavyArchive({ open, close }: { open: boolean; close: () => void 
     <section><h3>Your observations</h3><ul className={styles.observations}>{entries.map(([name, seen]) => <li key={name}><span>{name}</span><strong>{seen ? 'Recorded' : 'Open'}</strong></li>)}</ul></section>
     <section><h3>From the theatre report</h3><blockquote>“Platina in thin slips, when made to complete the circuit, became white hot and entered into fusion”</blockquote>
       <p>Davy saw scintillations at the edges and could not establish whether oxide had formed. His charcoal contacts gave a separate white flash followed by red embers.</p>
-      <p>Davy recorded the plates, electrolyte, brass contacts and what happened to each material. The pouring jug, hinged links, tongs, screw clamps and lever reconstruct how a visitor can handle the exhibit. His four-inch steel wire was 1/170 inch in diameter. The model thickens it for visibility. The readings, heating times, colours and shape of the fused ends are simulated.</p>
+      <p>Davy recorded the plates, electrolyte, brass contacts and what happened to each material. In the exhibit, each action fixes fifty pairs and each jugful fills one box. The measures, jug, hinged links, tongs, screw clamps and lever reconstruct how a visitor can handle the apparatus. His four-inch steel wire was 1/170 inch in diameter. The model thickens it for visibility. The readings, heating times, colours and shape of the fused ends are simulated.</p>
       <p>The four theatre troughs held four-inch plates. In a separate laboratory trial, 20 pairs of thirteen-inch plates heated three inches of iron wire to white heat.</p>
       <a href={DAVY_REFERENCES[1].url} target="_blank" rel="noreferrer">Read Davy’s page 166 <ExternalLink size={12} /></a></section>
     <section><h3>Curator’s note</h3><p>{DAVY_INTERPRETATION}</p>
-      <p>Petrov produced a continuous carbon arc in 1802 and published in 1803. Davy’s larger arc demonstrations followed after 1808. Secondary histories date De la Rue’s platinum coil to 1840. Batchelor recorded the carbonized cotton-thread experiment at Menlo Park in 1879.</p>
+      <p>Petrov produced a continuous carbon arc in 1802 and published in 1803. Davy’s larger arc demonstrations followed after 1808. The vacuum coil later attributed to De la Rue is an unattested legend. Batchelor recorded the carbonized cotton-thread experiment at Menlo Park in 1879.</p>
       <button className={styles.primary} disabled={!fused || Boolean(milestones['davy-lecture-note'])} onClick={() => recordLabMilestone('davy-lecture-note')}>{milestones['davy-lecture-note'] ? 'Lecture note saved' : 'Save platinum fusion note'}</button></section>
     <section><h3>Building evidence</h3><p>Rumford recorded the sixty-foot semicircle, fifteen-foot extension and roof lantern, green cushions, covered passage, four entrances and the apparatus-room door beside the fireplace. The repository lay under the theatre, with the chemical laboratory below.</p>
       <p>The model reconstructs storey heights, access routes, the street frontage and the furniture. The present-day façade dates to 1837.</p></section>

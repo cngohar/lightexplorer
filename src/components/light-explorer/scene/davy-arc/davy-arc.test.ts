@@ -8,11 +8,19 @@ import { clearWalk } from '../davy/davy-route'
 import { ARC_ROUTES, ARC_STATIONS, LAB_Y, RACKS } from './davy-arc-layout'
 import { readArcNote, saveArcNote } from './davy-arc-note'
 import { arcObjective } from './davy-arc-objectives'
+import { reserve } from '../voltaic/battery-charge'
 import { advanceArc, arcActive, arcReadings, arcReducer, archHeight, bankReady, newArcRun, type ArcAction, type ArcRun } from './davy-arc-simulation'
 
-function ready() {
+function prepareFluid() {
   let run = newArcRun()
+  for (const measure of ['water','nitric','sulphuric'] as const) run = arcReducer(run,{ type:'measure', measure })
+  return run
+}
+function ready() {
+  let run = prepareFluid()
   for (const bank of BANK_IDS) {
+    run = arcReducer(run,{ type:'plates', bank })
+    run = arcReducer(run,{ type:'draw' })
     run = advanceArc(arcReducer(run, { type: 'pour', bank }), 2)
     run = arcReducer(run, { type: 'link', bank })
   }
@@ -67,14 +75,31 @@ test('the route connects the pavement, basement, lecture bench, reading room and
 })
 test('pouring, pausing and four individual links gate the full circuit', () => {
   const empty = newArcRun()
+  assert.equal(reserve(empty, 'porcelain'), 0)
+  const water = arcReducer(empty, { type: 'measure', measure: 'water' })
+  near(reserve(water, 'porcelain'), 240 / 62)
+  const withSulphuric = arcReducer(water, { type: 'measure', measure: 'sulphuric' })
+  assert.equal(arcReducer(withSulphuric, { type: 'draw' }), withSulphuric)
+  near(reserve(arcReducer(withSulphuric, { type: 'measure', measure: 'nitric' }), 'porcelain'), 4)
   assert.equal(arcReducer(empty, { type: 'link', bank: 'I' }), empty)
-  const half = advanceArc(arcReducer(empty, { type: 'pour', bank: 'I' }), 0.7)
+  assert.equal(arcReducer(empty,{ type:'draw' }),empty)
+  assert.equal(arcReducer(empty,{ type:'pour', bank:'I' }),empty)
+  const half = advanceArc(arcReducer(arcReducer(prepareFluid(),{ type:'draw' }), { type: 'pour', bank: 'I' }), 0.7)
   near(half.levels.I, 0.5)
   const paused = arcReducer(half, { type: 'pause-pour' })
   assert.equal(advanceArc(paused, 5), paused)
-  const moved = advanceArc(arcReducer(paused, { type: 'pour', bank: 'IV' }), 2)
+  const moved = advanceArc(arcReducer(arcReducer(paused,{ type:'draw' }), { type: 'pour', bank: 'IV' }), 2)
   assert.equal(moved.levels.I, 0.5)
   assert.equal(moved.levels.IV, 1)
+  assert.equal(arcReducer(moved,{ type:'link', bank:'IV' }),moved)
+  const lifted = arcReducer(draw(2), { type:'lift', bank:'II' })
+  assert.equal(lifted.closed,false)
+  assert.equal(lifted.phase,'idle')
+  assert.equal(lifted.levels.II,1)
+  assert.ok(!lifted.links.includes('II') && !bankReady(lifted))
+  const returned = arcReducer(lifted,{ type:'plates', bank:'II' })
+  assert.equal(returned.levels,lifted.levels)
+  assert.ok(bankReady(arcReducer(returned,{ type:'link', bank:'II' })))
   for (const bank of BANK_IDS) {
     const missing = arcReducer(ready(), { type: 'link', bank })
     assert.equal(bankReady(missing), false)

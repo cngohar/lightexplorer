@@ -28,6 +28,7 @@ export interface LindsayRun {
   branches: Branches
   inches: RailDistance
   polarization: number
+  agitationSeconds: number
   kelvin: number
   remaining: number
   candle: boolean
@@ -53,7 +54,7 @@ export type LindsayAction =
 export function newLindsayRun(): LindsayRun {
   return {
     plates: false, charged: false, link: null, burner: null, closed: false, glass: false, branches: 1, inches: 6,
-    polarization: 0, kelvin: ROOM_K, remaining: 1, candle: true, trial: null, trialSeconds: 0,
+    polarization: 0, agitationSeconds: 0, kelvin: ROOM_K, remaining: 1, candle: true, trial: null, trialSeconds: 0,
     observedTrial: {}, atRail: false, steadySeconds: 0, observations: {},
   }
 }
@@ -97,7 +98,8 @@ function step(run: LindsayRun, dt: number): LindsayRun {
   const polarization = load.amps
     ? 1 - (1 - run.polarization) * Math.exp(-dt * load.amps / 100)
     : run.polarization * Math.exp(-dt / 35)
-  const next = { ...run, kelvin, remaining, polarization, closed: run.closed && remaining > 0, trialSeconds: Math.max(0, run.trialSeconds - dt) }
+  const next = { ...run, kelvin, remaining, polarization, closed: run.closed && remaining > 0,
+    trialSeconds: Math.max(0, run.trialSeconds - dt), agitationSeconds: Math.max(0, run.agitationSeconds - dt) }
   const { lux, readable } = lightAtPage(next)
   const steady = next.atRail && next.closed && next.inches === 18 && readable && Math.abs(target - kelvin) < 35
   next.steadySeconds = steady ? Math.min(HOLD_SECONDS, run.steadySeconds + dt) : 0
@@ -113,7 +115,7 @@ export function lindsayReducer(run: LindsayRun, action: LindsayAction): LindsayR
     case 'plates': return run.plates ? run : { ...run, plates: true }
     case 'charge': return run.plates && !run.charged ? { ...run, charged: true } : run
     case 'link': return run.charged && action.link !== run.link ? { ...run, link: action.link, closed: false, steadySeconds: 0 } : run
-    case 'refresh': return run.charged ? { ...run, polarization: 0, steadySeconds: 0 } : run
+    case 'refresh': return run.charged ? { ...run, polarization: 0, agitationSeconds: 1.2, steadySeconds: 0 } : run
     case 'mount': return { ...run, burner: action.burner, closed: false, remaining: 1, kelvin: ROOM_K, steadySeconds: 0 }
     case 'switch': return canSwitch(run) ? { ...run, closed: !run.closed, steadySeconds: 0 } : run
     case 'enclose': return { ...run, glass: action.glass, steadySeconds: 0 }
