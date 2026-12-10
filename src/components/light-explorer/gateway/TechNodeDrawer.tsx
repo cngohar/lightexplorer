@@ -126,7 +126,7 @@ export function TechNodeDrawer({
             ) : (
               <TechNodeIcon
                 icon={node.icon}
-                live={!lockedInCampaign && !isNotBuilt && !rm}
+                live={node.id === 'demoleyns-1841' ? status === 'researched' : !lockedInCampaign && !isNotBuilt && !rm}
                 className="h-13 w-13"
               />
             )}

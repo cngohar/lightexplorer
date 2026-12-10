@@ -1,5 +1,6 @@
 import type { LightEra } from './types'
 import { DELARUE_REFS, DELARUE_SUMMARY } from './delarue-era'
+import { DEMOLEYNS_REFS, DEMOLEYNS_SUMMARY } from './demoleyns-era'
 import { LINDSAY_SOURCES, LINDSAY_SUMMARY } from './lindsay-era'
 import { ARC_SOURCES, ARC_SUMMARY } from './davy-arc-era'
 import { DAVY_SOURCES } from './davy-era'
@@ -37,6 +38,12 @@ export const LIGHT_ERAS: LightEra[] = [
     shortLabel: 'De la Rue 1840', bulbType: 'Platinum incandescence', status: 'available',
     historicalSummary: DELARUE_SUMMARY, visual: 'delarue-1840', route: null,
     sceneId: 'delarue-1840-london', sourceRefs: DELARUE_REFS,
+  },
+  {
+    id: 'demoleyns-1841', year: 1841, period: '1841', title: 'De Moleyns Incandescent Patent',
+    shortLabel: 'De Moleyns 1841', bulbType: 'Powdered-carbon incandescence', status: 'available',
+    historicalSummary: DEMOLEYNS_SUMMARY, visual: 'demoleyns-1841', route: null,
+    sceneId: 'demoleyns-1841-cheltenham', sourceRefs: DEMOLEYNS_REFS,
   },
   {
     id: 'edison-1879',

@@ -15,7 +15,7 @@
 
 import { useSyncExternalStore } from 'react'
 
-export type AchievementEra = '1802' | '1808' | '1835' | '1840' | '1879' | '1904' | '1913' | '1936' | '1938' | '1959' | '1962' | '1980' | '2000' | 'timeline'
+export type AchievementEra = '1802' | '1808' | '1835' | '1840' | '1841' | '1879' | '1904' | '1913' | '1936' | '1938' | '1959' | '1962' | '1980' | '2000' | 'timeline'
 
 export interface Achievement {
   id: string
@@ -37,6 +37,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'lindsay-ledger-note', era: '1835', title: 'A Dundee ledger entry', detail: 'Filed a measured reading beside Lindsay’s letter.', hint: 'Carry a reading from the rail to the ledger desk.' },
   { id: 'delarue-steady-glow', era: '1840', title: 'Ten seconds at white heat', detail: 'Recorded a simulated platinum trial above 1800 K for ten seconds.', hint: 'Compare bridge bars, wire geometry and pressure on the Bunhill Row bench.' },
   { id: 'delarue-theatre-arc', era: '1840', title: 'The spacious theatre', detail: 'Relit Hemming’s charcoal points with the Marylebone gasoliers extinguished.', hint: 'Follow the two timed observations at Edwards Street.' },
+  { id: 'demoleyns-patent-glow', era: '1841', title: 'A bridge of glowing charcoal', detail: 'Sustained a simulated carbon bridge at or above 1800 K for ten seconds.', hint: 'Try a trickle of powder between the platinum spirals in the pumped globe.' },
   // ── Menlo Park · 1879 ────────────────────────────────────────
   {
     id: 'first-light',
@@ -288,6 +289,7 @@ const ERA_LABEL: Record<AchievementEra, string> = {
   '1808': 'Royal Institution · 1808–10',
   '1835': 'Dundee · 1835',
   '1840': 'London · 1836–40',
+  '1841': 'Cheltenham · 1841',
   '1879': 'Menlo Park · 1879',
   '1904': 'Budapest · 1904',
   '1913': 'Schenectady · 1913',
@@ -315,6 +317,7 @@ const VISIT_FOR_VIEW: Record<string, string> = {
   'davy-1808': 'visit-davy-1808',
   'lindsay-1835': 'visit-lindsay-1835',
   'delarue-1840': 'visit-delarue-1840',
+  'demoleyns-1841': 'visit-demoleyns-1841',
   lab: 'visit-1879',
   tungsten: 'visit-1904',
   langmuir: 'visit-1913',

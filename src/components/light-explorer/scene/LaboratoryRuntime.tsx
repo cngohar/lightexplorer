@@ -28,7 +28,7 @@ export function configureCampusCanvas({ gl, scene, camera }: RootState) {
   gl.toneMapping = THREE.ACESFilmicToneMapping
   gl.toneMappingExposure = 1.18
   const { view } = useExplorer.getState()
-  if (view !== 'davy-1802' && view !== 'davy-1808' && view !== 'lindsay-1835' && view !== 'delarue-1840' && view !== 'lab' && view !== 'hid' && view !== 'cfl' && view !== 'led') scene.fog = new THREE.Fog('#24221f', 17, 46)
+  if (view !== 'davy-1802' && view !== 'davy-1808' && view !== 'lindsay-1835' && view !== 'delarue-1840' && view !== 'demoleyns-1841' && view !== 'lab' && view !== 'hid' && view !== 'cfl' && view !== 'led') scene.fog = new THREE.Fog('#24221f', 17, 46)
   registerCaptureTarget({ gl, scene, camera })
   const debug = window as unknown as { __leScene?: THREE.Scene; __leCamera?: THREE.Camera }
   debug.__leScene = scene

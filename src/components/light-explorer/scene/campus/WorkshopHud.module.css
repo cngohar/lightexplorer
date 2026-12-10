@@ -396,3 +396,14 @@
     min-height: 29px;
   }
 }
+
+.patent fieldset + .choices,
+.patent fieldset + button {
+  margin-top: 8px;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .patent .arrival,
+  .patent .panel {
+    bottom: 60px;
+  }
+}

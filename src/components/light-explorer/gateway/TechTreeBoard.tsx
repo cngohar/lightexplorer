@@ -563,7 +563,7 @@ export function TechTreeBoard({
                     <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#b08d57]/35 bg-[#fbf5e6]/90 p-1">
                       <TechNodeIcon
                         icon={node.icon}
-                        live={!lockedVisual && !isNotBuilt && !rm}
+                        live={node.id === 'demoleyns-1841' ? status === 'researched' : !lockedVisual && !isNotBuilt && !rm}
                         className="h-8 w-8"
                       />
                     </div>

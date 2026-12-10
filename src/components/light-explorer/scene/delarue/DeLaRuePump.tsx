@@ -7,7 +7,7 @@ import { PRESSURE, fahrenheit } from '@/data/delarue-era'
 import { Brass } from './LondonStreet'
 import type { Trial } from './delarue-simulation'
 
-export function Pump({ run }: { run: Trial }) {
+export function Pump({ run }: { run: Pick<Trial, 'strokes' | 'mmHg'> }) {
   const piston = 0.28 + (run.strokes % 2) * 0.13
   const lever = useRef<Group>(null)
   useFrame((_, dt) => {

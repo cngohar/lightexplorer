@@ -28,7 +28,7 @@ import {
   type Reading,
 } from './delarue-simulation'
 import type { Inspection } from './DeLaRueTubeRig'
-import styles from './DeLaRue.module.css'
+import styles from '../campus/WorkshopHud.module.css'
 
 type Operate = (a: Action) => void
 type DialogId = 'plan' | 'evidence' | 'cost' | 'help'

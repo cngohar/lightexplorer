@@ -1,3 +1,5 @@
+import { DeMoleynsRecords } from "@/components/light-explorer/scene/demoleyns/DeMoleynsRecords";
+import { DEMOLEYNS_SUMMARY } from "@/data/demoleyns-era";
 import { EvidenceAudit } from "@/components/light-explorer/scene/delarue/DeLaRueRecords";
 import { DELARUE_SUMMARY } from "@/data/delarue-era";
 import { LindsayRecords } from "@/components/light-explorer/scene/lindsay/LindsayRecords";
@@ -74,7 +76,7 @@ function SemanticContent() {
           <p className={`mt-4 ${BODY_TEXT_CLASS}`}>
             Light Explorer is an interactive historical workspace. Explore 3D
             lamps, inspect components, run period experiments, and follow an
-            illustrated research map. Thirteen eras are open, beginning with Davy’s 1802 platinum experiment, his 1808–10 carbon arc, Lindsay’s Dundee demonstrations, De la Rue’s London experiments and Edison&apos;s 1879
+            illustrated research map. Fourteen eras are open, beginning with Davy’s 1802 platinum experiment, his 1808–10 carbon arc, Lindsay’s Dundee demonstrations, De la Rue’s London experiments, de Moleyns’ Cheltenham patent and Edison&apos;s 1879
             Menlo Park bench, the 1904 Just &amp;
             Hanaman patent and tungsten lamp works in Újpest, Langmuir&apos;s 1913
             gas-filled lamp laboratory in Schenectady, the 1936 lamp works
@@ -144,6 +146,13 @@ function SemanticContent() {
           <p className={BODY_TEXT_CLASS}>{DELARUE_SUMMARY}</p>
           <p className={BODY_TEXT_CLASS}>Visit the numbered Bunhill Row plot for the 1836 single-cell trial and a simulated comparison with Grove’s helix. At 17 Edwards Street, follow John Hemming’s 232-pair lecture demonstration from the first charcoal arc to the relighting of the darkened theatre.</p>
           <EvidenceAudit />
+        </section>
+
+        <section className="mt-12" aria-labelledby="demoleyns-text-heading">
+          <h2 id="demoleyns-text-heading" className={SECTION_HEADING_CLASS}>1841 · De Moleyns’ incandescent lamp patent</h2>
+          <p className={BODY_TEXT_CLASS}>{DEMOLEYNS_SUMMARY}</p>
+          <p className={BODY_TEXT_CLASS}>Walk through the Cheltenham terrace entrance to the battery bench. Seat the partitions and insulated leads, select a series bank, and fit both platinum spirals. Load the feed tube and compare an open-air trial with a pumped globe. A trickle of carbon can carry current across the gap. The simulated trial records ten continuous seconds at or above 1800 K in the patent ledger.</p>
+          <DeMoleynsRecords />
         </section>
 
         <section aria-labelledby="about-heading" className="mt-14">

@@ -56,6 +56,7 @@ const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1]
 const STAGE_BULB: Record<LightEra['visual'], { mobile: string; desktop: string }> = {
   'davy-1802': { mobile: 'w-[clamp(130px,24vh,180px)]', desktop: 'md:w-[clamp(170px,32vh,270px)]' },
   'davy-1808': { mobile: 'w-[clamp(130px,24vh,180px)]', desktop: 'md:w-[clamp(170px,32vh,270px)]' },
+  'demoleyns-1841': { mobile: 'w-[clamp(114px,22vh,174px)]', desktop: 'md:w-[clamp(165px,31vh,258px)]' },
   'delarue-1840': { mobile: 'w-[clamp(140px,26vh,200px)]', desktop: 'md:w-[clamp(200px,36vh,300px)]' },
   'lindsay-1835': { mobile: 'w-[clamp(120px,24vh,180px)]', desktop: 'md:w-[clamp(170px,32vh,270px)]' },
   'edison-1879': { mobile: 'w-[clamp(100px,17vh,128px)]', desktop: 'md:w-[clamp(148px,23vh,200px)]' },
@@ -77,6 +78,7 @@ const STAGE_BULB: Record<LightEra['visual'], { mobile: string; desktop: string }
 const ERA_TINT: Record<LightEra['visual'], string> = {
   'davy-1802': 'radial-gradient(900px 500px at 50% 34%, rgba(100,132,98,0.13), transparent 70%)',
   'davy-1808': 'radial-gradient(900px 500px at 50% 34%, rgba(154,107,68,0.13), transparent 70%)',
+  'demoleyns-1841': 'radial-gradient(900px 500px at 50% 34%, rgba(177,136,75,0.16), transparent 70%)',
   'delarue-1840': 'radial-gradient(900px 500px at 50% 34%, rgba(96,136,139,0.18), transparent 70%)',
   'lindsay-1835': 'radial-gradient(900px 500px at 50% 34%, rgba(112,139,124,0.18), transparent 70%)',
   'edison-1879': 'radial-gradient(1000px 560px at 50% 34%, rgba(214,150,42,0.10), transparent 70%)',
@@ -388,7 +390,7 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
       <p className="sr-only">{LIGHT_EXPLORER_SEO.description}</p>
       <p aria-live="polite" className="sr-only">
         Currently viewing {era.year} — {era.title}.{' '}
-        {eraAvailable ? 'Available now. Press Enter to travel to this era.' : 'Not yet built.'}
+        {eraAvailable ? 'Available now. Press Enter to travel to this era.' : eraBuilt ? 'Locked in Campaign.' : 'Not yet built.'}
       </p>
 
       {/* ---- masthead ---- */}
@@ -610,7 +612,7 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
                       >
                         <BulbSilhouette
                           visual={era.visual}
-                          live={eraAvailable && !rm}
+                          live={era.visual === 'demoleyns-1841' ? statuses['demoleyns-1841'] === 'researched' : eraAvailable && !rm}
                           className={STAGE_BULB[era.visual].mobile + ' ' + STAGE_BULB[era.visual].desktop}
                         />
                       </motion.button>

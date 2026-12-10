@@ -79,8 +79,24 @@ describe('grand tech-tree graph and progression', () => {
       assert.equal(complete['lindsay-1835'], 'researched')
       assert.ok(unlockedResearchPreview(next, complete, false))
       assert.equal(complete['delarue-1840'], 'available')
-      assert.equal(complete['demoleyns-1841'], 'not-built')
+      assert.equal(complete['demoleyns-1841'], 'locked')
     }
+  })
+
+  test('the 1841 patent opens after the London trial or in Free Roam, independently of Menlo Park', () => {
+    const id = 'demoleyns-1841'
+    assert.deepEqual(TECH_NODE_MAP[id].prerequisites, ['delarue-1840'])
+    assert.equal(TECH_NODE_MAP[id].optionalResearch, true)
+    assert.equal(TECH_NODE_MAP[id].eraId, id)
+    for (const statuses of [resolveTechTreeStatuses({}, [], true), resolveTechTreeStatuses({ 'delarue-steady-glow': 1 }, [], false)]) {
+      assert.equal(statuses[id], 'available')
+      assert.equal(isEraAccessible(id, statuses, false), true)
+    }
+    for (const statuses of [resolveTechTreeStatuses({ 'demoleyns-patent-glow': 1 }, [], false),
+      resolveTechTreeStatuses({}, [], false, { 'demoleyns-patent-glow': 1 })]) assert.equal(statuses[id], 'researched')
+    const davy = resolveTechTreeStatuses({ 'davy-platinum-fusion': 1 }, [], false)
+    assert.equal(davy[id], 'locked')
+    assert.equal(davy['edison-1879'], 'available')
   })
 
   test('legacy entitlement is stable across reloads and Free Roam visits', () => {

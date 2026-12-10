@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion'
 import type { TechBranchId, TechIconKind, TechSchematicKey } from '@/data/tech-tree'
-import { BulbSilhouette } from './BulbSilhouette'
+import { BulbSilhouette, DeMoleynsArtwork } from './BulbSilhouette'
 
 const INK = '#4a3a29'
 const BRASS = '#b08d57'
@@ -142,18 +142,7 @@ function SchematicArtwork({ schematic, live }: { schematic: TechSchematicKey; li
       )
 
     case 'demoleyns-powder':
-      return (
-        <>
-          {/* 1841 Spherical globe with charcoal grains falling onto platinum spirals */}
-          <circle cx="50" cy="47" r="27" fill="#f2ddad" fillOpacity="0.35" stroke={INK} strokeWidth="2.1" />
-          <path d="M29 47 L42 47 M71 47 L58 47" stroke={BRASS} strokeWidth="2.8" strokeLinecap="round" />
-          <circle cx="50" cy="34" r="2.1" fill="#3a2f21" />
-          <circle cx="47" cy="41" r="2.1" fill="#3a2f21" />
-          <circle cx="53" cy="41" r="2.1" fill="#3a2f21" />
-          <circle cx="50" cy="48" r="4.5" fill="#fef08a" stroke="#f59e0b" strokeWidth="1.4" />
-          <rect x="41" y="73" width="18" height="10" rx="2" fill={BRASS} stroke={INK} strokeWidth="1.8" />
-        </>
-      )
+      return <DeMoleynsArtwork live={live} />
 
     case 'geissler':
       return (

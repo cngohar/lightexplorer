@@ -30,6 +30,7 @@ export interface LightEra {
     | 'davy-1808'
     | 'lindsay-1835'
     | 'delarue-1840'
+    | 'demoleyns-1841'
     | 'edison-1879'
     | 'tungsten'
     | 'langmuir'

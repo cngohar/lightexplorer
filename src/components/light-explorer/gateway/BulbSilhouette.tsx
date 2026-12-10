@@ -467,8 +467,27 @@ function CflBulbSvg({ className, live }: { className?: string; live?: boolean })
   )
 }
 
+export function DeMoleynsArtwork({ live }: { live?: boolean }) {
+  return <g strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="50" cy="53" r="26.5" fill="#c5d5c9" fillOpacity=".42" stroke={INK} strokeWidth="1.9" />
+    <path d="M28 49q2-11 10-15" fill="none" stroke="#fff9df" strokeWidth="2.6" />
+    <path d="M45 11h10l-1 33h-8z" fill="#c2d1c8" stroke={INK_SOFT} strokeWidth="1.4" />
+    <path d="M47 20h6l-.6 18h-4.8z" fill="#524632" />
+    <path d="M50 6v37m0 20v20" stroke={PLATINUM} strokeWidth="1.8" />
+    {live && <circle cx="50" cy="53" r="9" fill="#ffba52" opacity=".7" style={{ filter: 'blur(3px)' }} />}
+    <path d="M50 43q-10 1 0 3t0 3t0 3m0 3q-10 1 0 3t0 3t0 3" fill="none"
+      stroke={live ? '#ce802d' : PLATINUM} strokeWidth="1.9" />
+    <circle cx="50" cy="53" r="2.3" fill={live ? '#fff0a6' : '#4b402e'} />
+    <path d="M46 79h8v6h-8z" fill={BRASS} stroke={INK_SOFT} />
+    <path d="M42 85h16l6 5H36z" fill="#876743" stroke={INK} strokeWidth="1.6" />
+    <path d="M34 90h32v3H34z" fill={BRASS} stroke={INK_SOFT} />
+  </g>
+}
+
 export function BulbSilhouette({ visual, className, live }: { visual: LightEra['visual']; className?: string; live?: boolean }) {
   switch (visual) {
+    case 'demoleyns-1841':
+      return <svg viewBox="12 2 76 95" className={className} aria-hidden="true" focusable="false"><DeMoleynsArtwork live={live} /></svg>
     case 'delarue-1840':
       return <svg viewBox="0 0 120 90" className={className} aria-hidden="true" focusable="false">
         <rect x="17" y="31" width="86" height="28" rx="12" fill="#bed5d3" fillOpacity=".55" stroke={INK} strokeWidth="1.9" />

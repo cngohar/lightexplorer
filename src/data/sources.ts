@@ -1,4 +1,5 @@
 import type { Source } from './types'
+import { DEMOLEYNS_SOURCES } from './demoleyns-era'
 import { DELARUE_SOURCES } from './delarue-era'
 import { LINDSAY_REFERENCES } from './lindsay-era'
 import { ARC_REFERENCES } from './davy-arc-era'
@@ -13,6 +14,7 @@ export const SOURCES: Source[] = [
   ...ARC_REFERENCES,
   ...LINDSAY_REFERENCES,
   ...DELARUE_SOURCES,
+  ...DEMOLEYNS_SOURCES,
   {
     id: 'rutgers-platinum-spiral-paper', organization: 'Rutgers Edison Papers',
     title: 'Edison’s paper on heating platinum, August 1879 · Doc. 1796',
@@ -1090,7 +1092,7 @@ export const SOURCES: Source[] = [
     organization: 'Britannica / UK Patent History',
     title: 'Frederick de Moleyns · First Incandescent Lamp Patent, BP 9053 (1841)',
     url: 'https://www.britannica.com/technology/incandescent-lamp',
-    notes: 'British Patent No. 9053 (1841) using powdered charcoal heated between platinum wires inside an evacuated globe.',
+    notes: 'BP 9053 was sealed on 21 August 1841. The burner used finely pulverized boxwood charcoal or plumbago between platinum wires in an exhausted globe.',
   },
   {
     id: 'hist-swan-1878',

@@ -39,7 +39,7 @@ export function shellWalls(outline: Point[], door: number, opening: number, heig
     ...outline.slice(1).map((a, i) => wall(a, outline[(i + 2) % outline.length], height)),
   ]
 }
-export function canStandIn(venue: Venue, p: Point) {
+export function canStandIn(venue: Pick<Venue, 'outline' | 'streetWidth' | 'door' | 'doorWidth' | 'walls' | 'obstacles'>, p: Point) {
   if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) return false
   if (p.z >= 0) {
     if (Math.abs(p.x) > 18 || p.z > venue.streetWidth - 0.3) return false

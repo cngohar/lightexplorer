@@ -1,4 +1,5 @@
 import { CONCEPTUAL_LINEAGE, DELARUE_REFS, DELARUE_SUMMARY } from './delarue-era'
+import { DEMOLEYNS_REFS, DEMOLEYNS_SUMMARY } from './demoleyns-era'
 import { LINDSAY_SOURCES, LINDSAY_SUMMARY } from './lindsay-era'
 import { ARC_SOURCES, ARC_SUMMARY } from './davy-arc-era'
 import type { EraId } from '@/lib/store/types'
@@ -271,8 +272,8 @@ export const TECH_NODES: TechNode[] = [
   },
   {
     id: 'demoleyns-1841',
-    eraId: null,
-    buildState: 'not-built',
+    eraId: 'demoleyns-1841',
+    buildState: 'built-era',
     yearLabel: '1841',
     shortLabel: '1st Lamp Patent',
     title: 'De Moleyns Incandescent Patent',
@@ -282,11 +283,13 @@ export const TECH_NODES: TechNode[] = [
     prerequisites: ['delarue-1840'],
     prerequisiteLabels: { 'delarue-1840': 'Conceptual lineage' },
     parallelNote: CONCEPTUAL_LINEAGE,
-    researchHint: 'Future precursor exhibit — not yet built in a 3D lab.',
-    bottleneckSolved: 'First incandescent patent using powdered charcoal in an evacuated globe.',
-    summary:
-      'Frederick de Moleyns received British Patent No. 9053 in 1841 for heating powdered charcoal between platinum wires inside an evacuated glass globe.',
-    sourceRefs: ['hist-demoleyns-1841'],
+    optionalResearch: true,
+    researchAchievements: ['demoleyns-patent-glow'],
+    researchLabMilestones: ['demoleyns-patent-glow'],
+    researchHint: 'In Cheltenham, sustain the charcoal bridge at 1800 K for ten seconds.',
+    bottleneckSolved: 'Documented (secondary) · An exhausted globe sheltered an incandescent carbon bridge.',
+    summary: DEMOLEYNS_SUMMARY,
+    sourceRefs: DEMOLEYNS_REFS,
     icon: { kind: 'schematic', schematic: 'demoleyns-powder' },
   },
   {
