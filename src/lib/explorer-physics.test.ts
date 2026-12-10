@@ -304,6 +304,7 @@ describe('achievements', () => {
     assert.equal(recordEraVisit('led'), false)
     assert.equal(recordEraVisit('davy-1802'), false)
     assert.equal(recordEraVisit('davy-1808'), false)
-    assert.equal(recordEraVisit('lindsay-1835'), true)
+    assert.equal(recordEraVisit('lindsay-1835'), false)
+    assert.equal(recordEraVisit('delarue-1840'), true)
   })
 })

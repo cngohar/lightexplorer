@@ -15,7 +15,23 @@
  * while hidden).
  */
 
+import { useSyncExternalStore } from 'react'
+
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 export const motionPref = { reduced: false }
+
+function subscribeMotion(update: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION)
+  query.addEventListener('change', update)
+  return () => query.removeEventListener('change', update)
+}
+
+const readMotion = () => window.matchMedia(REDUCED_MOTION).matches
+const serverMotion = () => false
+
+export function useRuntimeReducedMotion() {
+  return useSyncExternalStore(subscribeMotion, readMotion, serverMotion)
+}
 
 export const pageVis = { returnedAt: 0 }
 
@@ -27,7 +43,7 @@ export function initRuntimePreferences(): () => void {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
     return () => {}
   }
-  const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const mq = window.matchMedia(REDUCED_MOTION)
   const apply = () => {
     motionPref.reduced = mq.matches
   }

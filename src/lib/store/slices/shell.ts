@@ -19,6 +19,8 @@ type ShellCreator = StateCreator<ExplorerState, [], [], ShellSlice>
 
 export const createShellSlice: ShellCreator = (set, get) => ({
   view: 'gateway',
+  delarueVenue: 'bunhill-row',
+  setDeLaRueVenue: (delarueVenue) => set({ delarueVenue }),
   menloFocus: null,
   focusMenlo: (menloFocus) => {
     get().setTrialsGameOn(false)
@@ -131,9 +133,10 @@ export const createShellSlice: ShellCreator = (set, get) => ({
     )
     clearSwapTimers()
     liveSim.blackening = 0
-    const walkable = era === 'davy-1802' || era === 'davy-1808' || era === 'lindsay-1835' || era === 'edison-1879' || era === 'hid' || era === 'cfl' || era === 'led'
+    const walkable = era === 'davy-1802' || era === 'davy-1808' || era === 'lindsay-1835' || era === 'delarue-1840' || era === 'edison-1879' || era === 'hid' || era === 'cfl' || era === 'led'
     set({
       view: targetView,
+      delarueVenue: 'bunhill-row',
       entered: walkable,
       intro: !walkable,
       menloFocus: null,

@@ -1,3 +1,5 @@
+import { EvidenceAudit } from "@/components/light-explorer/scene/delarue/DeLaRueRecords";
+import { DELARUE_SUMMARY } from "@/data/delarue-era";
 import { LindsayRecords } from "@/components/light-explorer/scene/lindsay/LindsayRecords";
 import { LINDSAY_SUMMARY } from "@/data/lindsay-era";
 import { ARC_EVIDENCE, ARC_INTERPRETATION, ARC_SUMMARY } from "@/data/davy-arc-era";
@@ -72,7 +74,7 @@ function SemanticContent() {
           <p className={`mt-4 ${BODY_TEXT_CLASS}`}>
             Light Explorer is an interactive historical workspace. Explore 3D
             lamps, inspect components, run period experiments, and follow an
-            illustrated research map. Twelve eras are open, beginning with Davy’s 1802 platinum experiment, his 1808–10 carbon arc, Lindsay’s Dundee demonstrations and Edison&apos;s 1879
+            illustrated research map. Thirteen eras are open, beginning with Davy’s 1802 platinum experiment, his 1808–10 carbon arc, Lindsay’s Dundee demonstrations, De la Rue’s London experiments and Edison&apos;s 1879
             Menlo Park bench, the 1904 Just &amp;
             Hanaman patent and tungsten lamp works in Újpest, Langmuir&apos;s 1913
             gas-filled lamp laboratory in Schenectady, the 1936 lamp works
@@ -135,6 +137,13 @@ function SemanticContent() {
           <p className={BODY_TEXT_CLASS}>{LINDSAY_SUMMARY}</p>
           <p className={BODY_TEXT_CLASS}>Walk in from Union Street at Thistle Hall, where Lindsay exhibited in 1836 and 1837. The four numbered exhibit stops revisit his 1835 model along the floor plan surveyed in 1857–58. Charge the one-inch plates in the south rear bay, test a burner beside the south windows, and cross the assembly hall to the graduated reading rail. Carry the 18-inch reading through the rear passage to the ledger, then walk back to the street.</p>
           <LindsayRecords />
+        </section>
+
+        <section className="mt-12" aria-labelledby="delarue-text-heading">
+          <h2 id="delarue-text-heading" className={SECTION_HEADING_CLASS}>1840 · The De la Rue platinum-coil legend</h2>
+          <p className={BODY_TEXT_CLASS}>{DELARUE_SUMMARY}</p>
+          <p className={BODY_TEXT_CLASS}>Visit the numbered Bunhill Row plot for the 1836 single-cell trial and a simulated comparison with Grove’s helix. At 17 Edwards Street, follow John Hemming’s 232-pair lecture demonstration from the first charcoal arc to the relighting of the darkened theatre.</p>
+          <EvidenceAudit />
         </section>
 
         <section aria-labelledby="about-heading" className="mt-14">

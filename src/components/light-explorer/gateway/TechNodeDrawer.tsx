@@ -201,6 +201,7 @@ export function TechNodeDrawer({
                     >
                       <span>{p.yearLabel}</span>
                       <span>· {p.shortLabel}</span>
+                      {node.prerequisiteLabels?.[p.id] && <span>· {node.prerequisiteLabels[p.id]}</span>}
                     </button>
                   ))}
                 </div>
@@ -221,6 +222,7 @@ export function TechNodeDrawer({
                     >
                       <span>{c.yearLabel}</span>
                       <span>· {c.shortLabel}</span>
+                      {c.prerequisiteLabels?.[node.id] && <span>· {c.prerequisiteLabels[node.id]}</span>}
                     </button>
                   ))}
                 </div>

@@ -103,8 +103,8 @@ export const LINDSAY_RECORDS: LindsayRecord[] = [
   },
   {
     label: 'Curatorial interpretation', title: 'From a model to a roomful of light',
-    text: 'Primary batteries and residual oxygen help explain the difficulty of scaling a model lamp. De la Rue’s 1840 platinum-coil lamp explored enclosure. The Sprengel pump of 1865 and dynamo generation later helped make sustained carbon-filament lighting practical at Menlo Park in 1879.',
-    sources: ['hist-delarue-1840', 'rutgers-carbon-filament', 'fahie-1899-lindsay'],
+    text: 'Primary batteries and residual oxygen help explain the difficulty of scaling a model lamp. Grove described enclosing a platinum helix in air around 1840–41. The later attribution of a vacuum coil to De la Rue is unattested. The Sprengel pump of 1865 and dynamo generation later helped make sustained carbon-filament lighting practical at Menlo Park in 1879.',
+    sources: ['grove-philmag-1845', 'dilaura-2009', 'rutgers-carbon-filament', 'fahie-1899-lindsay'],
   },
 ]
 

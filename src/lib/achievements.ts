@@ -15,7 +15,7 @@
 
 import { useSyncExternalStore } from 'react'
 
-export type AchievementEra = '1802' | '1808' | '1835' | '1879' | '1904' | '1913' | '1936' | '1938' | '1959' | '1962' | '1980' | '2000' | 'timeline'
+export type AchievementEra = '1802' | '1808' | '1835' | '1840' | '1879' | '1904' | '1913' | '1936' | '1938' | '1959' | '1962' | '1980' | '2000' | 'timeline'
 
 export interface Achievement {
   id: string
@@ -35,6 +35,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'lindsay-reading-1835', era: '1835', title: 'A book at a foot and a half', detail: 'Sustained a readable page at Lindsay’s reported distance of 18 inches.', hint: 'Hold a steady light on the book at the 18-inch mark.' },
   { id: 'lindsay-split-lights', era: '1835', title: 'Two or three lights', detail: 'Read at 18 inches with both two and three branches on the model battery.', hint: 'Take a steady reading with each split-light setting.' },
   { id: 'lindsay-ledger-note', era: '1835', title: 'A Dundee ledger entry', detail: 'Filed a measured reading beside Lindsay’s letter.', hint: 'Carry a reading from the rail to the ledger desk.' },
+  { id: 'delarue-steady-glow', era: '1840', title: 'Ten seconds at white heat', detail: 'Recorded a simulated platinum trial above 1800 K for ten seconds.', hint: 'Compare bridge bars, wire geometry and pressure on the Bunhill Row bench.' },
+  { id: 'delarue-theatre-arc', era: '1840', title: 'The spacious theatre', detail: 'Relit Hemming’s charcoal points with the Marylebone gasoliers extinguished.', hint: 'Follow the two timed observations at Edwards Street.' },
   // ── Menlo Park · 1879 ────────────────────────────────────────
   {
     id: 'first-light',
@@ -285,6 +287,7 @@ const ERA_LABEL: Record<AchievementEra, string> = {
   '1802': 'Royal Institution · 1802',
   '1808': 'Royal Institution · 1808–10',
   '1835': 'Dundee · 1835',
+  '1840': 'London · 1836–40',
   '1879': 'Menlo Park · 1879',
   '1904': 'Budapest · 1904',
   '1913': 'Schenectady · 1913',
@@ -311,6 +314,7 @@ const VISIT_FOR_VIEW: Record<string, string> = {
   'davy-1802': 'visit-davy-1802',
   'davy-1808': 'visit-davy-1808',
   'lindsay-1835': 'visit-lindsay-1835',
+  'delarue-1840': 'visit-delarue-1840',
   lab: 'visit-1879',
   tungsten: 'visit-1904',
   langmuir: 'visit-1913',

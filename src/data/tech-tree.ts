@@ -1,3 +1,4 @@
+import { CONCEPTUAL_LINEAGE, DELARUE_REFS, DELARUE_SUMMARY } from './delarue-era'
 import { LINDSAY_SOURCES, LINDSAY_SUMMARY } from './lindsay-era'
 import { ARC_SOURCES, ARC_SUMMARY } from './davy-arc-era'
 import type { EraId } from '@/lib/store/types'
@@ -122,6 +123,7 @@ export interface TechNode {
   /** A side experiment can be researched without becoming a gate for later eras. */
   optionalResearch?: boolean
   prerequisites: TechNodeId[]
+  prerequisiteLabels?: Partial<Record<TechNodeId, string>>
   researchAchievements?: string[]
   researchLabMilestones?: LabMilestoneId[]
   researchLedChapters?: number[]
@@ -248,25 +250,24 @@ export const TECH_NODES: TechNode[] = [
   },
   {
     id: 'delarue-1840',
-    eraId: null,
-    buildState: 'not-built',
+    eraId: 'delarue-1840',
+    buildState: 'built-era',
     yearLabel: '1840',
     shortLabel: 'De la Rue Coil',
-    title: 'De la Rue Platinum-Coil Lamp',
+    title: 'The De la Rue Platinum-Coil Legend',
     branch: 'precursor',
     col: 1,
     row: 1.25,
     prerequisites: ['lindsay-1835'],
-    researchPreview: {
-      title: 'From Lindsay’s tube to De la Rue’s coil',
-      text: 'Documented (secondary) · Accounts of De la Rue’s 1840 lamp identify a coiled platinum element in an evacuated tube. Lindsay’s 1835 letter names the tube and the reading distance, while leaving the emitter unidentified. The cost of platinum limited the later lamp.',
-    },
-    researchHint: 'Future precursor exhibit — not yet built in a 3D lab.',
-    bottleneckSolved: 'Used platinum as a coiled incandescent element.',
-    summary:
-      'Secondary histories date Warren de la Rue’s coiled platinum lamp to 1840. The expense of platinum limited its practicality.',
-    sourceRefs: ['hist-delarue-1840'],
-    icon: { kind: 'schematic', schematic: 'vacuum-coil' },
+    optionalResearch: true,
+    researchAchievements: ['delarue-steady-glow'],
+    researchLabMilestones: ['delarue-steady-glow'],
+    researchPreview: { title: 'From Dundee to Bunhill Row', text: DELARUE_SUMMARY },
+    researchHint: 'At the Bunhill Row benches, hold a simulated platinum glow at or above 1800 K for ten seconds.',
+    bottleneckSolved: 'Simulated · Compare heat loss from straight and coiled platinum.',
+    summary: DELARUE_SUMMARY,
+    sourceRefs: DELARUE_REFS,
+    icon: { kind: 'era', visual: 'delarue-1840' },
   },
   {
     id: 'demoleyns-1841',
@@ -279,6 +280,8 @@ export const TECH_NODES: TechNode[] = [
     col: 1,
     row: 2.05,
     prerequisites: ['delarue-1840'],
+    prerequisiteLabels: { 'delarue-1840': 'Conceptual lineage' },
+    parallelNote: CONCEPTUAL_LINEAGE,
     researchHint: 'Future precursor exhibit — not yet built in a 3D lab.',
     bottleneckSolved: 'First incandescent patent using powdered charcoal in an evacuated globe.',
     summary:
@@ -1127,6 +1130,6 @@ export const TECH_NODE_MAP: Record<TechNodeId, TechNode> = Object.fromEntries(
   TECH_NODES.map((node) => [node.id, node]),
 ) as Record<TechNodeId, TechNode>
 
-export const TECH_EDGES: { from: TechNodeId; to: TechNodeId }[] = TECH_NODES.flatMap((node) =>
-  node.prerequisites.map((from) => ({ from, to: node.id })),
+export const TECH_EDGES = TECH_NODES.flatMap((node) =>
+  node.prerequisites.map((from) => ({ from, to: node.id, label: node.prerequisiteLabels?.[from] })),
 )

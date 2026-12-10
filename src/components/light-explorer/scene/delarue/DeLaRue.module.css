@@ -1,0 +1,398 @@
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --ink: #283a35;
+  --paper: #f6efde;
+  --line: #bcad8e;
+  font:
+    14px/1.45 var(--font-geist-sans, Arial),
+    sans-serif;
+  color: var(--ink);
+}
+.hud button,
+.hud a,
+.hud nav,
+.hud aside,
+.hud header,
+.arrival,
+.hud details {
+  pointer-events: auto;
+}
+.header,
+.arrival,
+.panel,
+.footer nav,
+.transfer {
+  background: var(--paper);
+  box-shadow: 0 4px 20px #201a1433;
+  border: 1px solid var(--line);
+}
+.header {
+  position: absolute;
+  top: max(15px, env(safe-area-inset-top));
+  left: 16px;
+  right: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 6px;
+  gap: 8px;
+}
+.identity,
+.tools,
+.footer,
+.footer nav,
+.choices,
+.panelHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.identity {
+  gap: 12px;
+}
+.identity p,
+.panelHead p,
+.arrival > p:first-child {
+  margin: 0;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+  color: #645840;
+}
+.identity h1,
+.panel h2,
+.arrival h2 {
+  margin: 0;
+  font:
+    600 23px/1.1 Georgia,
+    serif;
+}
+.identity span {
+  color: #9a7946;
+  margin: 0 3px;
+}
+.hud button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: inherit;
+  background: #fbf6e9;
+  font: inherit;
+  font-weight: 600;
+}
+.hud button:focus-visible,
+.hud summary:focus-visible {
+  outline: 3px solid #427a83;
+  outline-offset: 2px;
+}
+.hud button:disabled,
+.hud fieldset:disabled button {
+  cursor: default;
+  opacity: 0.5;
+}
+.hud button:not(:disabled):hover {
+  border-color: #64766b;
+  background: #e7e2d0;
+}
+.hud .primary,
+.hud button[aria-pressed='true'],
+.hud button[aria-current='location'] {
+  background: #344d43;
+  color: #fff7de;
+  border-color: #344d43;
+}
+.hud .primary:hover:not(:disabled),
+.hud button[aria-pressed='true']:hover:not(:disabled) {
+  background: #435e53;
+  color: #fff7de;
+}
+.tools svg {
+  height: 16px;
+  width: 16px;
+}
+.header button {
+  padding: 6px;
+  min-width: 34px;
+}
+.arrival {
+  position: absolute;
+  bottom: 82px;
+  left: 18px;
+  width: min(355px, calc(100% - 36px));
+  border-radius: 6px;
+  border-top: 3px solid #a1834e;
+  padding: 14px 16px;
+}
+.arrival h2 {
+  margin: 3px 0 8px;
+}
+.arrival p,
+.note {
+  margin: 7px 0;
+}
+.arrival .legend {
+  font-size: 11px;
+  font-weight: 700;
+  color: #804a32;
+}
+.arrival .provenance {
+  font-size: 12px;
+  color: #605a48;
+}
+.arrival .primary {
+  margin-top: 5px;
+}
+.panel {
+  position: absolute;
+  right: 16px;
+  top: 86px;
+  bottom: auto;
+  max-height: calc(100% - 164px);
+  width: min(335px, 37vw);
+  overflow: auto;
+  padding: 14px 15px 17px;
+  border-radius: 6px;
+  overscroll-behavior: contain;
+}
+.panelHead {
+  justify-content: space-between;
+  align-items: flex-start;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 9px;
+  margin-bottom: 9px;
+}
+.panelHead h2 {
+  margin-top: 4px;
+  font-size: 22px;
+}
+.panel > button {
+  display: flex;
+  width: 100%;
+  margin-top: 8px;
+}
+.panel fieldset {
+  border: none;
+  margin: 11px 0 0;
+  padding: 0;
+}
+.panel legend {
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.choices {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.choices button {
+  font-size: 12px;
+  min-height: 30px;
+  padding: 4px 8px;
+}
+.note,
+.panel details,
+.quote {
+  font-size: 13px;
+  line-height: 1.46;
+}
+.panel details {
+  margin-top: 11px;
+}
+.panel summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.panel details p {
+  margin: 6px 0;
+}
+.meters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin: 10px 0;
+  padding: 8px 10px;
+  background: #e8e3d2;
+  border-left: 2px solid #99805a;
+}
+.meters dt {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.meters dd {
+  margin: 0;
+  font:
+    22px Georgia,
+    serif;
+  font-variant-numeric: tabular-nums;
+}
+.meters small {
+  font-size: 13px;
+}
+.hold {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 12px;
+  gap: 3px;
+}
+.hold progress {
+  width: 100%;
+  height: 6px;
+  accent-color: #4c6a57;
+}
+.quote {
+  font-family: Georgia, serif;
+  font-size: 16px;
+}
+.footer {
+  position: absolute;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 16px;
+  right: 16px;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 8px;
+}
+.footer nav {
+  border-radius: 6px;
+  padding: 5px;
+  overflow-x: auto;
+  min-width: 0;
+}
+.footer button {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.hud .transfer {
+  background: #34483f;
+  color: #ffeed0;
+  padding: 8px 12px;
+  border: 1px solid #9c8a67;
+}
+.hud .transfer:hover {
+  background: #405448 !important;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .header {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    padding: 5px 6px;
+  }
+  .identity {
+    gap: 6px;
+  }
+  .identity h1 {
+    font-size: 19px;
+  }
+  .identity p {
+    font-size: 9px;
+  }
+  .tools {
+    gap: 3px;
+  }
+  .header button {
+    min-width: 30px;
+    min-height: 33px;
+  }
+  .arrival {
+    left: 8px;
+    bottom: 103px;
+    width: calc(100% - 16px);
+    padding: 10px 12px;
+  }
+  .arrival p {
+    margin: 4px 0;
+  }
+  .arrival .provenance {
+    font-size: 11px;
+  }
+  .panel {
+    top: auto;
+    right: 8px;
+    left: 8px;
+    width: auto;
+    max-height: 43dvh;
+    bottom: 103px;
+    padding: 10px 12px;
+  }
+  .footer {
+    bottom: 7px;
+    left: 8px;
+    right: 8px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .footer nav {
+    gap: 4px;
+  }
+  .footer nav button {
+    flex: 1;
+    padding: 4px 7px;
+  }
+  .footer .transfer {
+    align-self: flex-end;
+    min-height: 32px;
+    padding: 4px 10px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .header {
+    top: 5px;
+    left: 6px;
+    right: 6px;
+    padding: 3px 7px;
+  }
+  .identity h1 {
+    font-size: 18px;
+  }
+  .identity p {
+    font-size: 9px;
+  }
+  .panel {
+    top: 54px;
+    bottom: 55px;
+    right: 6px;
+    max-height: none;
+    width: min(310px, 35vw);
+    padding: 9px;
+  }
+  .arrival {
+    bottom: 55px;
+    left: 7px;
+    padding: 8px 12px;
+    max-width: 325px;
+    max-height: calc(100% - 112px);
+    overflow: auto;
+  }
+  .arrival h2 {
+    font-size: 20px;
+  }
+  .footer {
+    bottom: 5px;
+    right: 6px;
+    left: 6px;
+  }
+  .footer nav {
+    padding: 3px;
+  }
+  .footer button {
+    min-height: 29px;
+    font-size: 11px;
+  }
+  .tools button {
+    min-height: 29px;
+  }
+}

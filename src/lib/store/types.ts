@@ -9,7 +9,7 @@ import type { FluorescentSample, FluorescentStage } from '@/data/fluorescent-era
 import type { HalogenMode } from '@/data/halogen-era'
 
 /** Era the explorer can enter from the gateway. */
-export type EraId = 'davy-1802' | 'davy-1808' | 'lindsay-1835' | 'edison-1879' | 'tungsten' | 'langmuir' | 'incandescent-era' | 'fluorescent' | 'halogen' | 'hid' | 'cfl' | 'led'
+export type EraId = 'davy-1802' | 'davy-1808' | 'lindsay-1835' | 'delarue-1840' | 'edison-1879' | 'tungsten' | 'langmuir' | 'incandescent-era' | 'fluorescent' | 'halogen' | 'hid' | 'cfl' | 'led'
 export type AppView = 'gateway' | 'lab' | Exclude<EraId, 'edison-1879'>
 /** Where a running screen transition is headed (drives the overlay label). */
 export type TransitionTarget = AppView
@@ -30,7 +30,11 @@ export type EffectiveQuality = 'low' | 'medium' | 'high'
 // ── Slice state shapes ───────────────────────────────────────
 
 /** App shell — which screen, intro and the warm-sweep transition. */
+export type DeLaRueVenue = 'bunhill-row' | 'marylebone-1836'
+
 export interface ShellSlice {
+  delarueVenue: DeLaRueVenue
+  setDeLaRueVenue: (venue: DeLaRueVenue) => void
   view: AppView
   menloFocus: MenloFocus | null
   focusMenlo: (station: MenloFocus | null) => void

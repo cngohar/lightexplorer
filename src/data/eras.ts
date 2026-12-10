@@ -1,4 +1,5 @@
 import type { LightEra } from './types'
+import { DELARUE_REFS, DELARUE_SUMMARY } from './delarue-era'
 import { LINDSAY_SOURCES, LINDSAY_SUMMARY } from './lindsay-era'
 import { ARC_SOURCES, ARC_SUMMARY } from './davy-arc-era'
 import { DAVY_SOURCES } from './davy-era'
@@ -30,6 +31,12 @@ export const LIGHT_ERAS: LightEra[] = [
     shortLabel: 'Lindsay 1835', bulbType: 'Constant electric light', status: 'available',
     historicalSummary: LINDSAY_SUMMARY, visual: 'lindsay-1835', route: null,
     sceneId: 'lindsay-1835-thistle-hall', sourceRefs: LINDSAY_SOURCES,
+  },
+  {
+    id: 'delarue-1840', year: 1840, period: '1840', title: 'The De la Rue Platinum-Coil Legend',
+    shortLabel: 'De la Rue 1840', bulbType: 'Platinum incandescence', status: 'available',
+    historicalSummary: DELARUE_SUMMARY, visual: 'delarue-1840', route: null,
+    sceneId: 'delarue-1840-london', sourceRefs: DELARUE_REFS,
   },
   {
     id: 'edison-1879',

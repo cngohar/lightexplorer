@@ -127,7 +127,7 @@ function SchematicArtwork({ schematic, live }: { schematic: TechSchematicKey; li
     case 'vacuum-coil':
       return (
         <>
-          {/* 1840 De la Rue evacuated tube enclosing helical platinum coil */}
+          {/* Later illustration of the unattested vacuum-coil attribution */}
           <rect x="14" y="34" width="72" height="32" rx="16" fill="#e0f2fe" fillOpacity="0.4" stroke={INK} strokeWidth="2.1" />
           <rect x="10" y="41" width="8" height="18" rx="2" fill={BRASS} stroke={INK} strokeWidth="1.7" />
           <rect x="82" y="41" width="8" height="18" rx="2" fill={BRASS} stroke={INK} strokeWidth="1.7" />

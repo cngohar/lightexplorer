@@ -464,6 +464,20 @@ export function TechTreeBoard({
                     stroke="#fcf7eb"
                     strokeWidth={1.3}
                   />
+                  {edge.label && (
+                    <text
+                      x={(x1 + x2) / 2}
+                      y={(y1 + y2) / 2 + 4}
+                      textAnchor="middle"
+                      fill="#66553e"
+                      stroke="#fcf7eb"
+                      strokeWidth={4}
+                      paintOrder="stroke"
+                      className="text-[11px] font-semibold"
+                    >
+                      {edge.label}
+                    </text>
+                  )}
                 </g>
               ))}
             </svg>

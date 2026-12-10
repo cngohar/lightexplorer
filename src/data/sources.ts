@@ -1,4 +1,5 @@
 import type { Source } from './types'
+import { DELARUE_SOURCES } from './delarue-era'
 import { LINDSAY_REFERENCES } from './lindsay-era'
 import { ARC_REFERENCES } from './davy-arc-era'
 import { DAVY_REFERENCES } from './davy-era'
@@ -11,6 +12,7 @@ export const SOURCES: Source[] = [
   ...DAVY_REFERENCES,
   ...ARC_REFERENCES,
   ...LINDSAY_REFERENCES,
+  ...DELARUE_SOURCES,
   {
     id: 'rutgers-platinum-spiral-paper', organization: 'Rutgers Edison Papers',
     title: 'Edison’s paper on heating platinum, August 1879 · Doc. 1796',
@@ -1081,7 +1083,7 @@ export const SOURCES: Source[] = [
     organization: 'BBC Science Focus · secondary account',
     title: 'Warren de la Rue · Platinum-Coil Lamp (1840)',
     url: 'https://www.sciencefocus.com/science/who-really-invented-the-light-bulb',
-    notes: 'Secondary attribution of a coiled platinum filament to Warren de la Rue in 1840. Platinum cost limited its practicality.',
+    notes: 'Modern repetition of the unattested 1840 attribution. DiLaura (2009) traces the story to early twentieth-century accounts.',
   },
   {
     id: 'hist-demoleyns-1841',

@@ -102,15 +102,15 @@ export function isNodeResearched(
   return false
 }
 
-function collectGatingAncestors(target: TechNode, seen = new Set<TechNodeId>()): TechNodeId[] {
+function collectGatingAncestors(target: TechNode, seen = new Set<TechNodeId>(), requireSideStudy = target.optionalResearch): TechNodeId[] {
   const gates: TechNodeId[] = []
   for (const parentId of target.prerequisites) {
     if (seen.has(parentId)) continue
     seen.add(parentId)
     const parent = TECH_NODE_MAP[parentId]
     if (!parent) continue
-    if (parent.buildState === 'not-built' || parent.optionalResearch) {
-      gates.push(...collectGatingAncestors(parent, seen))
+    if (parent.buildState === 'not-built' || (parent.optionalResearch && !requireSideStudy)) {
+      gates.push(...collectGatingAncestors(parent, seen, false))
       continue
     }
     const sameEra = parent.eraId !== null && parent.eraId === target.eraId
@@ -121,7 +121,7 @@ function collectGatingAncestors(target: TechNode, seen = new Set<TechNodeId>()):
     if (!sameEra || sequentialLed) {
       gates.push(parent.id)
     } else {
-      gates.push(...collectGatingAncestors(parent, seen))
+      gates.push(...collectGatingAncestors(parent, seen, false))
     }
   }
   return gates

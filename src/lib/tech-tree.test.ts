@@ -66,7 +66,11 @@ describe('grand tech-tree graph and progression', () => {
     assert.equal(isEraAccessible('lindsay-1835', davy, false), true)
     assert.equal(isEraAccessible('edison-1879', davy, false), true)
     const next = TECH_NODE_MAP['delarue-1840']
+    assert.equal(next.optionalResearch, true)
+    assert.equal(davy['delarue-1840'], 'locked')
+    assert.equal(resolveTechTreeStatuses({}, [], false, { 'delarue-steady-glow': 1 })['delarue-1840'], 'researched')
     assert.deepEqual(next.prerequisites, ['lindsay-1835'])
+    assert.equal(TECH_EDGES.find((e) => e.from === next.id && e.to === 'demoleyns-1841')?.label, 'Conceptual lineage')
     assert.equal(unlockedResearchPreview(next, davy, false), undefined)
     for (const complete of [
       resolveTechTreeStatuses({ 'lindsay-reading-1835': 1 }, [], false),
@@ -74,7 +78,8 @@ describe('grand tech-tree graph and progression', () => {
     ]) {
       assert.equal(complete['lindsay-1835'], 'researched')
       assert.ok(unlockedResearchPreview(next, complete, false))
-      assert.equal(complete['delarue-1840'], 'not-built')
+      assert.equal(complete['delarue-1840'], 'available')
+      assert.equal(complete['demoleyns-1841'], 'not-built')
     }
   })
 
