@@ -104,8 +104,7 @@ function DprGovernor() {
 function QualityProbe() {
   const quality = useExplorer((s) => s.quality)
   const { toast } = useToast()
-  const m = useRef({ frames: 0, t: 0, armed: false, ema: 0, writeAt: 0, worst: 0, up: 0 })
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  const m = useRef({ frames: 0, t: 0, measureAfter: Infinity, ema: 0, writeAt: 0, worst: 0, up: 0 })
 
   // (Re)start measuring whenever the preference changes — and give the
   // renderer ~1.6 s of grace first so first-frame shader compilation
@@ -115,25 +114,19 @@ function QualityProbe() {
     m.current.t = 0
     m.current.worst = 0
     m.current.up = 0
-    m.current.armed = false
-    const t = setTimeout(() => {
-      m.current.armed = true
-    }, 1600)
-    timers.current.push(t)
-    return () => {
-      for (const tt of timers.current.splice(0)) clearTimeout(tt)
-    }
+    m.current.measureAfter = performance.now() + 1600
   }, [quality])
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.25) // cap: hidden-tab catch-up spikes
     const s = m.current
+    const now = performance.now()
 
     // Just returned from a hidden tab: the browser throttled rAF to
     // zero, so the FPS estimate is momentarily meaningless — discard
     // the tainted window and give the machine a grace period before
     // the next promotion/demotion judgement.
-    if (performance.now() - pageVis.returnedAt < PAGE_RETURN_GRACE_MS) {
+    if (now - pageVis.returnedAt < PAGE_RETURN_GRACE_MS) {
       s.frames = 0
       s.t = 0
       s.worst = 0
@@ -149,7 +142,7 @@ function QualityProbe() {
     }
 
     const st = useExplorer.getState()
-    if (st.quality !== 'auto' || !st.entered || !s.armed) return
+    if (st.quality !== 'auto' || !st.entered || now < s.measureAfter) return
 
     s.frames += 1
     s.t += dt
@@ -200,11 +193,7 @@ function QualityProbe() {
       )
       // Cool down before judging the new tier (material recompiles +
       // shadow-map reallocation cause a one-frame hitch on the switch).
-      s.armed = false
-      const t = setTimeout(() => {
-        s.armed = true
-      }, promoted ? 5000 : 3000)
-      timers.current.push(t)
+      s.measureAfter = now + (promoted ? 5000 : 3000)
     }
   })
   return null

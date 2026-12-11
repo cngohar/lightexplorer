@@ -16,7 +16,7 @@ import { useExplorer } from '@/lib/explorer-store'
 import type { LangmuirComponentId } from '@/data/langmuir-era'
 import { LANGMUIR_TOUR_STOPS } from '@/data/langmuir-tour'
 import { INCANDESCENT_TOUR } from '@/data/incandescent-era'
-import { getLangmuirComponentWorldPos, lmLampPose } from './GasLamp'
+import { getLangmuirComponentWorldPos } from './GasLamp'
 
 const damp = MathUtils.damp
 

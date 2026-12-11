@@ -7,9 +7,6 @@
 
 import { useMemo } from 'react'
 import * as THREE from 'three'
-import { MathUtils } from 'three'
-
-const { lerp } = MathUtils
 
 // ── Geometry helpers ─────────────────────────────────────────
 

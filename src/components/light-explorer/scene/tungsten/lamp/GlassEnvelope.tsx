@@ -11,7 +11,7 @@ import { MathUtils } from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useExplorer } from '@/lib/explorer-store'
 
-const { damp, lerp } = MathUtils
+const { damp } = MathUtils
 
 import { useGlassMaterial } from './shared'
 import { mulberry32 } from './primitives'

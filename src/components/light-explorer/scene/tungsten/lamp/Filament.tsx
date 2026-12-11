@@ -15,7 +15,7 @@ import { glowColorAt } from '@/lib/explorer-physics'
 import { motionPref } from '@/lib/motion-preference'
 import { makeRadialGlowTexture } from '@/lib/scene-textures'
 
-const { damp, lerp } = MathUtils
+const { damp } = MathUtils
 
 import { filamentDeath, useGlassMaterial, useMetalMaterial } from './shared'
 import { SaggingBridge, WireBetween, handMadeTube } from './primitives'

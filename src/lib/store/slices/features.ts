@@ -2,7 +2,6 @@
 
 import type { StateCreator } from 'zustand'
 import { TOUR_STOPS } from '@/data/tungsten-tour'
-import { LANGMUIR_TOUR_STOPS } from '@/data/langmuir-tour'
 import { liveSinter, liveTrials, liveGasGame, liveWinding } from '../live'
 import type { ExplorerState, FeaturesSlice } from '../types'
 

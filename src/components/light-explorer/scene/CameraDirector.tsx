@@ -14,7 +14,7 @@ import { useExplorer } from '@/lib/explorer-store'
 import { motionPref } from '@/lib/motion-preference'
 import type { LampComponentId } from '@/data/types'
 import { EDISON_TOUR_STOPS } from '@/data/edison-tour'
-import { getComponentWorldPos, lampPose } from './lamp/EdisonLamp'
+import { getComponentWorldPos } from './lamp/EdisonLamp'
 
 const damp = MathUtils.damp
 
@@ -77,21 +77,11 @@ export default function CameraDirector() {
 
   const desiredPos = useRef(DEFAULT_POS.clone())
   const desiredTarget = useRef(DEFAULT_TARGET.clone())
-  const animating = useRef(false)
+  // Ease into the seated pose on a revisit. Finishing the intro must
+  // preserve any focus, build or tour target selected during the dolly.
+  const animating = useRef(!intro || entered)
   const introT = useRef(0)
   const tmp = useMemo(() => new THREE.Vector3(), [])
-
-  // Revisit (lab re-entered without the intro dolly): ease the camera
-  // in from the far Canvas default to the seated default framing
-  // instead of leaving it stranded at the intro position.
-  // Mount-only by design — the dolly branch owns the first-visit path.
-  // (intro/entered are stable across this component's lifetime.)
-  useEffect(() => {
-    if (intro && !entered) return
-    desiredPos.current.copy(DEFAULT_POS)
-    desiredTarget.current.copy(DEFAULT_TARGET)
-    animating.current = true
-  }, [])
 
   // Cancel focus animation when the user grabs the camera.
   useEffect(() => {

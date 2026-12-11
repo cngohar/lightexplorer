@@ -21,7 +21,7 @@ import {
   type BallisticBody,
 } from '@/lib/particle-physics'
 import { makeBrushedMetalTexture } from '@/lib/scene-textures'
-import { useWood, useMetal, WireBetween, CurvedWire } from './shared'
+import { useMetal, WireBetween, CurvedWire } from './shared'
 import { brickTexture, dialTexture } from '../period-textures'
 
 const { damp } = MathUtils

@@ -69,12 +69,6 @@ export interface LangmuirFilamentSpec extends FilamentSpec {
   evapFactor?: number
 }
 
-/** Effective gas heat-loss multiplier at a given fill level. */
-export function gasLossFactorOf(spec: FilamentSpec, fill: number): number {
-  const f = (spec as LangmuirFilamentSpec).gasLossFactor ?? 1
-  return f
-}
-
 /** Effective evaporation/life multiplier: geometry × gas suppression. */
 export function evapFactorOf(spec: FilamentSpec, fill: number): number {
   const geo = (spec as LangmuirFilamentSpec).evapFactor ?? 1

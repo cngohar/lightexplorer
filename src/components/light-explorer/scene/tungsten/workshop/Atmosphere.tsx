@@ -7,7 +7,7 @@
  * spare-filament vial and the dust motes.
  */
 
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { MathUtils } from 'three'
@@ -15,7 +15,7 @@ import { useQualityAtLeast } from '@/lib/explorer-quality'
 import { motionPref } from '@/lib/motion-preference'
 import { makeSoftDiscTexture } from '@/lib/scene-textures'
 import { useExplorer } from '@/lib/explorer-store'
-import { useWood, useMetal, useTiledWood, useJarGlass, CurvedWire } from './shared'
+import { useWood, useMetal, useTiledWood, useJarGlass } from './shared'
 
 const { damp } = MathUtils
 

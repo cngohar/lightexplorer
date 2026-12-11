@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
-import { Group, MathUtils } from 'three'
+import type { Group } from 'three'
 import { SLOTS, type Action, type StationId } from '../edison/factory-work'
 import { sameLevel, type CampusPoint } from './campus-position'
 import type { CampusControls, WalkTarget } from './useCampusControls'

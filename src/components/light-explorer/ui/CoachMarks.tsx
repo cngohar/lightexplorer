@@ -12,7 +12,7 @@
  * opt-in and could simply be missed by a first-time visitor.
  */
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Hand, Map, Sparkles, Zap } from 'lucide-react'
 import { useExplorer } from '@/lib/explorer-store'
@@ -123,7 +123,6 @@ export default function CoachMarks() {
   const [idx, setIdx] = useState(0)
   const [showing, setShowing] = useState(false)
   const [seen, setSeen] = useState(true)
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
 
   const inLab = view !== 'davy-1802' && view !== 'davy-1808' && view !== 'lindsay-1835' && view !== 'delarue-1840' && view !== 'demoleyns-1841' && view !== 'geissler-1850s' && view !== 'swan-1878' && view !== 'copper-leads-1879' && view !== 'gateway' && view !== 'hid' && view !== 'cfl'
   const blocked =
@@ -153,39 +152,37 @@ export default function CoachMarks() {
   // advance on its done-predicate, on idle timeout, or on the last one.
   useEffect(() => {
     if (!inLab || seen) return
-    const coaches = COACHES[view]
-    const finish = () => {
-      setSeen(true)
-      setShowing(false)
-      markEraDone(view)
-    }
-    const advance = () => {
-      setShowing(false)
-      if (idx + 1 >= coaches.length) {
-        finish()
-      } else {
-        const t = setTimeout(() => setIdx(idx + 1), 500)
-        timers.current.push(t)
-      }
-    }
     if (blocked) {
       setShowing(false)
       return
     }
-    // clear stage: reveal after a short beat
-    const t1 = setTimeout(() => setShowing(true), SHOW_DELAY_S * 1000)
-    timers.current.push(t1)
-    // idle advance — the mark never nags
-    const t2 = setTimeout(advance, (SHOW_DELAY_S + IDLE_ADVANCE_S) * 1000)
-    timers.current.push(t2)
-    // done-predicate polling — doing the thing skips the wait
-    const iv = setInterval(() => {
-      const coach = coaches[idx]
-      if (coach?.done?.(useExplorer.getState())) advance()
+    const coaches = COACHES[view]
+    let nextMark: ReturnType<typeof setTimeout> | undefined
+    const advance = () => {
+      stopWaiting()
+      setShowing(false)
+      if (idx + 1 >= coaches.length) {
+        setSeen(true)
+        markEraDone(view)
+      } else {
+        nextMark = setTimeout(() => setIdx(idx + 1), 500)
+      }
+    }
+    const reveal = setTimeout(() => setShowing(true), SHOW_DELAY_S * 1000)
+    const idle = setTimeout(advance, (SHOW_DELAY_S + IDLE_ADVANCE_S) * 1000)
+    const done = coaches[idx]?.done
+    const poll = done && setInterval(() => {
+      if (done(useExplorer.getState())) advance()
     }, CHECK_MS)
+
+    function stopWaiting() {
+      clearTimeout(reveal)
+      clearTimeout(idle)
+      clearInterval(poll)
+    }
     return () => {
-      for (const t of timers.current.splice(0)) clearTimeout(t)
-      clearInterval(iv)
+      stopWaiting()
+      clearTimeout(nextMark)
     }
   }, [inLab, view, blocked, idx, seen])
 
