@@ -467,6 +467,18 @@ function CflBulbSvg({ className, live }: { className?: string; live?: boolean })
   )
 }
 
+export function SwanArtwork({ live }: { live?: boolean }) {
+  return <g>
+    <path d="M40 70c3-8 1-12-4-20-9-18-4-32 12-35l2-6 2 6c16 3 22 17 13 35-5 8-7 13-4 20z" fill="#d4ded2" fillOpacity=".57" stroke={INK} strokeWidth="1.6" />
+    <path d="M28 74q16 4 16-13V38m28 36q-16 4-16-13V38" fill="none" stroke={BRASS_DEEP} strokeWidth="1.6" />
+    {live && <path d="M44 38h12" stroke="#f9b95e" strokeWidth="6" opacity=".72" style={{ filter: 'blur(2px)' }} />}
+    <path d="M44 38h12" stroke={live ? '#eda446' : INK} strokeWidth="2.4" strokeLinecap="round" />
+    <path d="M39 24q-5 6-4 13" fill="none" stroke="#fffcdf" strokeWidth="2.6" strokeLinecap="round" />
+    <path d="m16 77 5-5h58l5 5v7H16z" fill="#805539" stroke={INK} strokeWidth="1.5" />
+    {[25, 69].map(x => <g key={x} fill={BRASS} stroke={BRASS_DEEP}><rect x={x} y="65" width="6" height="8" rx="1" /><path d={'M' + (x-2) + ' 67h10'} strokeWidth="2" /></g>)}
+  </g>
+}
+
 export function GeisslerArtwork({ live }: { live?: boolean }) {
   return <g strokeLinecap="round" strokeLinejoin="round" transform="rotate(-24 50 50)">
     <path d="M8 46q5 0 9-6c4-5 14-5 19 0l5 6h18l5-6c5-5 15-5 19 0q4 6 9 6v8q-5 0-9 6c-4 5-14 5-19 0l-5-6H41l-5 6c-5 5-15 5-19 0q-4-6-9-6z" fill="#d7dee4" stroke={INK} strokeWidth="1.85" />
@@ -498,6 +510,8 @@ export function DeMoleynsArtwork({ live }: { live?: boolean }) {
 
 export function BulbSilhouette({ visual, className, live }: { visual: LightEra['visual']; className?: string; live?: boolean }) {
   switch (visual) {
+    case 'swan-1878':
+      return <svg viewBox="8 4 84 86" className={className} aria-hidden="true" focusable="false"><SwanArtwork live={live} /></svg>
     case 'geissler-1850s':
       return <svg viewBox="0 17 100 64" className={className} aria-hidden="true" focusable="false"><GeisslerArtwork live={live} /></svg>
     case 'demoleyns-1841':

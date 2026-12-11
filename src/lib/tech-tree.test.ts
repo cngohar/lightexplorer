@@ -37,7 +37,7 @@ describe('grand tech-tree graph and progression', () => {
     assert.equal(statuses['davy-1802'], 'available')
     assert.equal(statuses['arc-1809'], 'locked')
     assert.equal(isEraAccessible('davy-1808', statuses, false), false)
-    assert.equal(statuses['swan-1878'], 'not-built')
+    assert.equal(statuses['swan-1878'], 'locked')
     assert.equal(statuses['copper-leads-1879'], 'locked')
     assert.equal(statuses['edison-1879'], 'locked')
     assert.equal(statuses['tungsten-1904'], 'locked')

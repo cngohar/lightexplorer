@@ -44,22 +44,25 @@ export function canStandIn(venue: Pick<Venue, 'outline' | 'streetWidth' | 'door'
   if (p.z >= 0) {
     if (Math.abs(p.x) > 18 || p.z > venue.streetWidth - 0.3) return false
     if (p.z < 0.35 && Math.abs(p.x - venue.door) >= venue.doorWidth / 2 - 0.23) return false
-  } else {
-    let inside = false
-    for (let i = 0, j = venue.outline.length - 1; i < venue.outline.length; j = i++) {
-      const a = venue.outline[i],
-        b = venue.outline[j]
-      if (a.z > p.z !== b.z > p.z && p.x < ((b.x - a.x) * (p.z - a.z)) / (b.z - a.z) + a.x) inside = !inside
-    }
-    if (!inside) return false
+  } else if (!insideFootprint(p, venue.outline)) return false
+  return clearsFixtures(p, venue.walls, venue.obstacles)
+}
+export function insideFootprint(p: Point, outline: Point[]) {
+  let inside = false
+  for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+    const a = outline[i], b = outline[j]
+    if (a.z > p.z !== b.z > p.z && p.x < ((b.x - a.x) * (p.z - a.z)) / (b.z - a.z) + a.x) inside = !inside
   }
-  for (const { a, b } of venue.walls) {
+  return inside
+}
+export function clearsFixtures(p: Point, walls: Wall[], obstacles: Obstacle[]) {
+  for (const { a, b } of walls) {
     const dx = b.x - a.x,
       dz = b.z - a.z
     const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz)))
     if (Math.hypot(p.x - a.x - t * dx, p.z - a.z - t * dz) < 0.34) return false
   }
-  return !venue.obstacles.some(
+  return !obstacles.some(
     (o) => Math.abs(p.x - o.x) < o.width / 2 + 0.23 && Math.abs(p.z - o.z) < o.depth / 2 + 0.23,
   )
 }

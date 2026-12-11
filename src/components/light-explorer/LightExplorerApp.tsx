@@ -30,6 +30,7 @@ import { LIGHT_EXPLORER_SEO } from '@/data/seo'
 
 const preloadDavyCampus = () => import('@/components/light-explorer/scene/davy/DavyCampus')
 const DavyCampus = lazy(preloadDavyCampus)
+const SwanCampus = lazy(() => import('@/components/light-explorer/scene/swan/SwanCampus'))
 const GeisslerCampus = lazy(() => import('@/components/light-explorer/scene/geissler/GeisslerCampus'))
 const DeMoleynsCampus = lazy(() => import('@/components/light-explorer/scene/demoleyns/DeMoleynsCampus'))
 const DeLaRueCampus = lazy(() => import('@/components/light-explorer/scene/delarue/DeLaRueCampus'))
@@ -54,6 +55,7 @@ function TransitionOverlay() {
   const returning = target === 'gateway'
   const label =
     target === 'davy-1802' ? '1802 — Royal Institution, London'
+      : target === 'swan-1878' ? '1878–80 · Gateshead, Rock Ferry & Newcastle'
       : target === 'geissler-1850s' ? '1855–59 · Bonn · Geissler & Plücker'
       : target === 'demoleyns-1841' ? '1841 · Cheltenham, England'
       : target === 'delarue-1840' ? 'Bunhill Row & Edwards Street · London'
@@ -120,6 +122,7 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
   useEffect(() => {
     const base =
       view === 'davy-1802' ? 'Davy’s Platinum Experiment 1802 · Light Explorer'
+        : view === 'swan-1878' ? 'Swan’s Carbon-Filament Lamp · Light Explorer'
         : view === 'geissler-1850s' ? 'Geissler & Plücker in Bonn · Light Explorer'
         : view === 'demoleyns-1841' ? 'De Moleyns Incandescent Patent · Light Explorer'
         : view === 'delarue-1840' ? 'The De la Rue Platinum-Coil Legend · Light Explorer'
@@ -156,7 +159,7 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
 
   // Offer the first-visit briefing when the player chooses free exploration.
   useEffect(() => {
-    if (view === 'gateway' || view === 'davy-1802' || view === 'davy-1808' || view === 'lindsay-1835' || view === 'delarue-1840' || view === 'demoleyns-1841' || view === 'geissler-1850s' || view === 'incandescent-era' || view === 'hid' || view === 'cfl' || view === 'led' || !entered || useExplorer.getState().buildActive) return
+    if (view === 'gateway' || view === 'davy-1802' || view === 'davy-1808' || view === 'lindsay-1835' || view === 'delarue-1840' || view === 'demoleyns-1841' || view === 'geissler-1850s' || view === 'swan-1878' || view === 'incandescent-era' || view === 'hid' || view === 'cfl' || view === 'led' || !entered || useExplorer.getState().buildActive) return
     if (view === 'tungsten' && useExplorer.getState().benchFocus !== 0) return
     const key =
       view === 'tungsten'
@@ -291,7 +294,7 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
           else st.startVacuum()
         }
       } else if (e.key === ' ') {
-        if (st.view === 'davy-1802' || st.view === 'davy-1808' || st.view === 'lindsay-1835' || st.view === 'delarue-1840' || st.view === 'demoleyns-1841' || st.view === 'geissler-1850s' || st.view === 'incandescent-era' || st.view === 'hid' || st.view === 'cfl' || st.view === 'led' || (st.view === 'lab' && st.menloFocus !== 'test')) return
+        if (st.view === 'davy-1802' || st.view === 'davy-1808' || st.view === 'lindsay-1835' || st.view === 'delarue-1840' || st.view === 'demoleyns-1841' || st.view === 'geissler-1850s' || st.view === 'swan-1878' || st.view === 'incandescent-era' || st.view === 'hid' || st.view === 'cfl' || st.view === 'led' || (st.view === 'lab' && st.menloFocus !== 'test')) return
         if (target?.closest('button, a, [role="button"]')) return
         // Space also drives the mini games' hold-to-feed buttons (and the
         // tour card is a modal story), so the knife switch must not throw
@@ -392,6 +395,7 @@ export default function LightExplorerApp({ onReadHistory, onOpenTextGuide }: { o
                   }}
                 />
               )
+                : view === 'swan-1878' ? <SwanCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
                 : view === 'geissler-1850s' ? <GeisslerCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
                 : view === 'demoleyns-1841' ? <DeMoleynsCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />
                 : view === 'delarue-1840' ? <DeLaRueCampus onRendererError={onReadHistory} onOpenTextGuide={onOpenTextGuide} />

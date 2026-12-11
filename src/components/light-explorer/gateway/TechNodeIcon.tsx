@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion'
 import type { TechBranchId, TechIconKind, TechSchematicKey } from '@/data/tech-tree'
-import { BulbSilhouette, DeMoleynsArtwork, GeisslerArtwork } from './BulbSilhouette'
+import { BulbSilhouette, DeMoleynsArtwork, GeisslerArtwork, SwanArtwork } from './BulbSilhouette'
 
 const INK = '#4a3a29'
 const BRASS = '#b08d57'
@@ -148,15 +148,7 @@ function SchematicArtwork({ schematic, live }: { schematic: TechSchematicKey; li
       return <GeisslerArtwork live={live} />
 
     case 'swan-bulb':
-      return (
-        <>
-          {/* Wide cylindrical bell globe + heavy vertical carbon pencil + chunky ebonite block */}
-          <path d="M27 72 L27 38 C27 20 73 20 73 38 L73 72 Z" fill="#fef3c7" fillOpacity="0.45" stroke={INK} strokeWidth="2.1" />
-          <path d="M36 72 L36 39 M64 72 L64 39" stroke={COPPER} strokeWidth="2.4" />
-          <line x1="36" y1="39" x2="64" y2="39" stroke="#292524" strokeWidth="4.2" strokeLinecap="round" />
-          <rect x="24" y="72" width="52" height="11" rx="2" fill="#44403c" stroke={INK} strokeWidth="1.8" />
-        </>
-      )
+      return <SwanArtwork live={live} />
 
     case 'copper-leads':
       return (

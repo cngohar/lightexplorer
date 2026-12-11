@@ -1,3 +1,5 @@
+import { SwanRecords } from "@/components/light-explorer/scene/swan/SwanRecords";
+import { SWAN_SUMMARY } from "@/data/swan-era";
 import { GeisslerRecords } from "@/components/light-explorer/scene/geissler/GeisslerRecords";
 import { GEISSLER_SUMMARY } from "@/data/geissler-era";
 import { DeMoleynsRecords } from "@/components/light-explorer/scene/demoleyns/DeMoleynsRecords";
@@ -78,7 +80,7 @@ function SemanticContent() {
           <p className={`mt-4 ${BODY_TEXT_CLASS}`}>
             Light Explorer is an interactive historical workspace. Explore 3D
             lamps, inspect components, run period experiments, and follow an
-            illustrated research map. Fifteen eras are open, beginning with Davy’s 1802 platinum experiment, his 1808–10 carbon arc, Lindsay’s Dundee demonstrations, De la Rue’s London experiments, de Moleyns’ Cheltenham patent, Geissler and Plücker’s Bonn discharge tubes and Edison&apos;s 1879
+            illustrated research map. Sixteen eras are open, beginning with Davy’s 1802 platinum experiment, his 1808–10 carbon arc, Lindsay’s Dundee demonstrations, De la Rue’s London experiments, de Moleyns’ Cheltenham patent, Geissler and Plücker’s Bonn discharge tubes, Swan’s Gateshead, Birkenhead and Newcastle workshops, and Edison&apos;s 1879
             Menlo Park bench, the 1904 Just &amp;
             Hanaman patent and tungsten lamp works in Újpest, Langmuir&apos;s 1913
             gas-filled lamp laboratory in Schenectady, the 1936 lamp works
@@ -162,6 +164,13 @@ function SemanticContent() {
           <p className={BODY_TEXT_CLASS}>{GEISSLER_SUMMARY}</p>
           <p className={BODY_TEXT_CLASS}>In the workshop, fit the platinum leads, pump a capillary below one Torr and seal the gas inside. At the university cabinet, connect the coil, darken the room and compare the light through a prism. The notebook records a steady striated glow, two different gas spectra and a magnetic trial.</p>
           <GeisslerRecords />
+        </section>
+
+        <section className="mt-12" aria-labelledby="swan-text-heading">
+          <h2 id="swan-text-heading" className={SECTION_HEADING_CLASS}>1878–80 · Joseph Swan’s carbon-filament lamp</h2>
+          <p className={BODY_TEXT_CLASS}>{SWAN_SUMMARY}</p>
+          <p className={BODY_TEXT_CLASS}>Follow the parcel from Underhill to Rock Ferry and back to the Lit &amp; Phil. Compare a cold seal with live-heated exhaustion, supply the 1879 carbon pencil and switch the 1880 hall to electric light.</p>
+          <SwanRecords />
         </section>
 
         <section aria-labelledby="about-heading" className="mt-14">

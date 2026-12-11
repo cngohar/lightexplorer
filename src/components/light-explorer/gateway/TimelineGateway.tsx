@@ -56,6 +56,7 @@ const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1]
 const STAGE_BULB: Record<LightEra['visual'], { mobile: string; desktop: string }> = {
   'davy-1802': { mobile: 'w-[clamp(130px,24vh,180px)]', desktop: 'md:w-[clamp(170px,32vh,270px)]' },
   'davy-1808': { mobile: 'w-[clamp(130px,24vh,180px)]', desktop: 'md:w-[clamp(170px,32vh,270px)]' },
+  'swan-1878': { mobile: 'w-[clamp(112px,22vh,175px)]', desktop: 'md:w-[clamp(165px,32vh,262px)]' },
   'geissler-1850s': { mobile: 'w-[clamp(146px,29vh,216px)]', desktop: 'md:w-[clamp(205px,38vh,300px)]' },
   'demoleyns-1841': { mobile: 'w-[clamp(114px,22vh,174px)]', desktop: 'md:w-[clamp(165px,31vh,258px)]' },
   'delarue-1840': { mobile: 'w-[clamp(140px,26vh,200px)]', desktop: 'md:w-[clamp(200px,36vh,300px)]' },
@@ -79,6 +80,7 @@ const STAGE_BULB: Record<LightEra['visual'], { mobile: string; desktop: string }
 const ERA_TINT: Record<LightEra['visual'], string> = {
   'davy-1802': 'radial-gradient(900px 500px at 50% 34%, rgba(100,132,98,0.13), transparent 70%)',
   'davy-1808': 'radial-gradient(900px 500px at 50% 34%, rgba(154,107,68,0.13), transparent 70%)',
+  'swan-1878': 'radial-gradient(800px 480px at 50% 36%, rgba(174,122,56,0.16), transparent 72%)',
   'geissler-1850s': 'radial-gradient(840px 460px at 50% 36%, rgba(151,119,157,0.19), transparent 72%)',
   'demoleyns-1841': 'radial-gradient(900px 500px at 50% 34%, rgba(177,136,75,0.16), transparent 70%)',
   'delarue-1840': 'radial-gradient(900px 500px at 50% 34%, rgba(96,136,139,0.18), transparent 70%)',
@@ -531,7 +533,7 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
           <section
             aria-roledescription="carousel"
             aria-label="Laboratory era selector"
-            className="relative z-10 flex min-h-0 flex-1 items-center justify-center px-3"
+            className="relative z-10 flex min-h-0 flex-1 items-center justify-center px-3 [container-type:size]"
           >
         <motion.div
           className="w-full max-w-[1020px]"
@@ -555,7 +557,7 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
                 className="flex w-full flex-col items-center"
               >
                 {/* ---- the bulb ---- */}
-                <div className="relative flex h-[clamp(140px,30vh,230px)] w-full items-center justify-center md:h-[clamp(160px,34vh,272px)]">
+                <div className="relative flex w-full items-center justify-center [--stage-height:clamp(64px,calc(100cqh_-_214px),230px)] md:[--stage-height:clamp(76px,calc(100cqh_-_242px),272px)] h-[var(--stage-height)]">
                   {/* halo behind the glass */}
                   <motion.div
                     aria-hidden="true"
@@ -615,7 +617,7 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
                         <BulbSilhouette
                           visual={era.visual}
                           live={era.visual === 'demoleyns-1841' ? statuses['demoleyns-1841'] === 'researched' : eraAvailable && !rm}
-                          className={STAGE_BULB[era.visual].mobile + ' ' + STAGE_BULB[era.visual].desktop}
+                          className={STAGE_BULB[era.visual].mobile + ' ' + STAGE_BULB[era.visual].desktop + ' max-h-[var(--stage-height)]'}
                         />
                       </motion.button>
                     </motion.div>

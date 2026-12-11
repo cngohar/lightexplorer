@@ -1,4 +1,5 @@
 import { CONCEPTUAL_LINEAGE, DELARUE_REFS, DELARUE_SUMMARY } from './delarue-era'
+import { SWAN_REFS, SWAN_SUMMARY } from './swan-era'
 import { GEISSLER_REFS, GEISSLER_SUMMARY } from './geissler-era'
 import { DEMOLEYNS_REFS, DEMOLEYNS_SUMMARY } from './demoleyns-era'
 import { LINDSAY_SOURCES, LINDSAY_SUMMARY } from './lindsay-era'
@@ -315,8 +316,11 @@ export const TECH_NODES: TechNode[] = [
   },
   {
     id: 'swan-1878',
-    eraId: null,
-    buildState: 'not-built',
+    eraId: 'swan-1878',
+    buildState: 'built-era',
+    optionalResearch: true,
+    researchAchievements: ['swan-carbon-1878'],
+    researchLabMilestones: ['swan-carbon-1878'],
     yearLabel: '1878–79',
     shortLabel: 'Swan Carbon',
     title: 'Joseph Swan Carbon-Filament Lamp',
@@ -324,11 +328,10 @@ export const TECH_NODES: TechNode[] = [
     col: 2,
     row: 0.7,
     prerequisites: ['demoleyns-1841'],
-    researchHint: 'Future UK pioneer exhibit — not yet built in a 3D lab.',
-    bottleneckSolved: 'Evacuated carbon-filament bulb demonstrated in Britain.',
-    summary:
-      'Joseph Swan showed an evacuated carbon-filament bulb in Newcastle on 18 Dec 1878 and gave a 700-person demonstration on 3 Feb 1879 before later merging with Edison in the UK.',
-    sourceRefs: ['hist-swan-1878'],
+    researchHint: 'Post burners from Underhill to Rock Ferry. Sustain the carbon rod at the Lit & Phil, then light the hall with parchmentised thread.',
+    bottleneckSolved: 'Documented (secondary) · Heating the carbon during evacuation drove occluded gas out before the globe was sealed.',
+    summary: SWAN_SUMMARY,
+    sourceRefs: SWAN_REFS,
     icon: { kind: 'schematic', schematic: 'swan-bulb' },
   },
 

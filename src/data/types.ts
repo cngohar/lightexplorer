@@ -32,6 +32,7 @@ export interface LightEra {
     | 'delarue-1840'
     | 'demoleyns-1841'
     | 'geissler-1850s'
+    | 'swan-1878'
     | 'edison-1879'
     | 'tungsten'
     | 'langmuir'

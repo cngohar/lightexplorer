@@ -112,7 +112,8 @@
   border-color: #344d43;
 }
 .hud .primary:hover:not(:disabled),
-.hud button[aria-pressed='true']:hover:not(:disabled) {
+.hud button[aria-pressed='true']:hover:not(:disabled),
+.hud button[aria-current='location']:hover:not(:disabled) {
   background: #435e53;
   color: #fff7de;
 }

@@ -1,5 +1,6 @@
 import type { LightEra } from './types'
 import { DELARUE_REFS, DELARUE_SUMMARY } from './delarue-era'
+import { SWAN_REFS, SWAN_SUMMARY } from './swan-era'
 import { GEISSLER_REFS, GEISSLER_SUMMARY } from './geissler-era'
 import { DEMOLEYNS_REFS, DEMOLEYNS_SUMMARY } from './demoleyns-era'
 import { LINDSAY_SOURCES, LINDSAY_SUMMARY } from './lindsay-era'
@@ -51,6 +52,12 @@ export const LIGHT_ERAS: LightEra[] = [
     shortLabel: 'Geissler & Plücker', bulbType: 'Low-pressure gas discharge', status: 'available',
     historicalSummary: GEISSLER_SUMMARY, visual: 'geissler-1850s', route: null,
     sceneId: 'geissler-1850s-bonn', sourceRefs: GEISSLER_REFS,
+  },
+  {
+    id: 'swan-1878', year: 1878, period: '1878–80', title: 'Joseph Swan Carbon-Filament Lamp',
+    shortLabel: 'Swan 1878', bulbType: 'Carbon incandescence', status: 'available',
+    historicalSummary: SWAN_SUMMARY, visual: 'swan-1878', route: null,
+    sceneId: 'swan-1878-three-venues', sourceRefs: SWAN_REFS,
   },
   {
     id: 'edison-1879',

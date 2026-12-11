@@ -31,7 +31,7 @@
 | **1842–1849** | *No major commercial electric lamp breakthrough recorded in this span.* | — | — | **No Invention Recorded** | — |
 | **1850s–1860s** | **Geissler Gas-Discharge Tubes (Heinrich Geissler & Julius Plücker):** Evacuated glass tubes containing low-pressure gases excited by high voltage—the ancestor of neon, mercury-vapor, and fluorescent tubes. | Discharge Precursor | `c. 1808–1810` | **Not Built Yet** | DOE lighting history |
 | **1870–1877** | *Gap before practical high-vacuum filaments* (Sprengel mercury vacuum pump improvements enabled late-1870s bulb trials). | — | — | **No Invention Recorded** | — |
-| **1878–Feb 1879** | **Joseph Swan Carbon-Filament Lamp (UK):** First public showing in Newcastle on **18 Dec 1878**, followed by his 700-person lecture demonstration on **3 Feb 1879** using evacuated carbon-filament glass bulbs. | Thermal Precursor | `1841` | **Not Built Yet** | Science Museum UK / Smithsonian |
+| **1878–Feb 1879** | **Joseph Swan Carbon-Filament Lamp (UK):** First public showing in Newcastle on **18 Dec 1878**, followed by his 700-person lecture demonstration on **3 Feb 1879** using evacuated carbon-filament glass bulbs. | Thermal Precursor | `1841` | **Built** · optional three-venue study | [Swan research and survey](../1878-swan-carbon-filament/SURVEY.md) |
 
 ---
 
