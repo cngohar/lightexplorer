@@ -33,6 +33,7 @@ export interface LightEra {
     | 'demoleyns-1841'
     | 'geissler-1850s'
     | 'swan-1878'
+    | 'copper-leads-1879'
     | 'edison-1879'
     | 'tungsten'
     | 'langmuir'

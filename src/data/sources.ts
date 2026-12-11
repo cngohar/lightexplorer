@@ -1,4 +1,5 @@
 import type { Source } from './types'
+import { REGULATOR_SOURCES } from './regulator-era'
 import { SWAN_SOURCES } from './swan-era'
 import { GEISSLER_SOURCES } from './geissler-era'
 import { DEMOLEYNS_SOURCES } from './demoleyns-era'
@@ -19,6 +20,7 @@ export const SOURCES: Source[] = [
   ...DEMOLEYNS_SOURCES,
   ...GEISSLER_SOURCES,
   ...SWAN_SOURCES,
+  ...REGULATOR_SOURCES,
   {
     id: 'rutgers-platinum-spiral-paper', organization: 'Rutgers Edison Papers',
     title: 'Edison’s paper on heating platinum, August 1879 · Doc. 1796',
@@ -29,13 +31,13 @@ export const SOURCES: Source[] = [
     id: 'rutgers-platinum-iridium-coil', organization: 'Rutgers Edison Papers',
     title: 'Edison’s draft vacuum-lamp patent, 1 March 1879 · Doc. 1695',
     url: 'https://edison.rutgers.edu/images/innovations/TAEBdocs/Doc1695_Vacuum_Mar1879_linked.pdf#page=2',
-    notes: 'The draft describes winding platinum-iridium wire on a small spool and gives a separate vacuum-lamp design.',
+    notes: 'Draft for a lamp with a conductor in vacuum. A separate April notebook entry records the forty-inch platinum–iridium spiral.',
   },
   {
     id: 'pope-1872-binding-posts', organization: 'The Telegrapher',
     title: 'Franklin L. Pope, “Relays, Keys, Registers and Sounders,” 27 July 1872',
     url: 'https://www.telegraph-history.org/pope-articles/',
-    notes: 'Pope describes looping a connecting wire around the stem of a binding post and tightening the nut over it. This documents period practice for wiring a test circuit.',
+    notes: 'Pope loops the lead around an upright stem and secures it with a nut and lock-nut. Two mounting screws share a washer. The connecting wire is soldered around those screws. His separate vibration warning concerns the sounder tension nut.',
   },
   {
     id: 'rutgers-batchelor-1830', organization: 'Rutgers Edison Papers',
@@ -133,8 +135,8 @@ export const SOURCES: Source[] = [
     notes: 'The display includes an Edison screw lamp socket dated 1881.',
   },
   ...([
-    ['214636', 'Improvement in electric lights', 'Thermally operated regulator for incandescent conductors.'],
-    ['214637', 'Improvement in electric lights', 'Heat expands a fluid or air against a diaphragm to operate a shunt.'],
+    ['214636', 'Improvement in electric lights', 'Current heats wire k in Fig. 1. Its expansion allows lever f to close on adjustable contact i. Radiated heat operates Fig. 2 more slowly.'],
+    ['214637', 'Improvement in thermal regulators for electric lights', 'Air circulates through a perforated partition. A diaphragm closes platinum contacts, with a second contact in reserve. Fig. 3 separates the chambers.'],
     ['219628', 'Improvement in electric lights', 'A refractory incandescent burner with platinum or iridium and metallic oxides.'],
     ['227229', 'Electric light', 'Later patent for treating a platinum conductor to drive out occluded gases.'],
     ['223898', 'Electric lamp', 'A high-resistance carbon filament enclosed in an exhausted glass bulb.'],

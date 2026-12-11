@@ -1,4 +1,5 @@
 import { CONCEPTUAL_LINEAGE, DELARUE_REFS, DELARUE_SUMMARY } from './delarue-era'
+import { REGULATOR_REFS, REGULATOR_SUMMARY } from './regulator-era'
 import { SWAN_REFS, SWAN_SUMMARY } from './swan-era'
 import { GEISSLER_REFS, GEISSLER_SUMMARY } from './geissler-era'
 import { DEMOLEYNS_REFS, DEMOLEYNS_SUMMARY } from './demoleyns-era'
@@ -338,8 +339,9 @@ export const TECH_NODES: TechNode[] = [
   // ── Era 1 · Menlo Park & Early System ────────────────────────────────────────
   {
     id: 'copper-leads-1879',
-    eraId: 'edison-1879',
-    buildState: 'built-substep',
+    eraId: 'copper-leads-1879',
+    buildState: 'built-era',
+    optionalResearch: true,
     yearLabel: '1879',
     shortLabel: 'Copper Leads',
     title: 'Copper Test Leads & Thermal Regulator',
@@ -348,12 +350,11 @@ export const TECH_NODES: TechNode[] = [
     row: 1.65,
     prerequisites: ['swan-1878'],
     researchLabMilestones: ['copper-leads-1879'],
-    researchAchievements: ['shift-1879'],
-    researchHint: 'In Menlo Park, cut and loop the copper test leads at the Parts & Tools bench.',
-    bottleneckSolved: 'Reliable test circuit binding posts & thermal shunt trials (US 214,636).',
-    summary:
-      'Early Menlo Park work paired looped copper binding-post leads with platinum-iridium spiral and thermal shunt regulators (US 214,636, 22 Apr 1879).',
-    sourceRefs: ['pope-1872-binding-posts', 'us-214636', 'rutgers-platinum-spiral-paper'],
+    researchAchievements: ['regulator-comparison', 'shift-1879'],
+    researchHint: 'Prepare the copper leads, run the platinum surge and compare both automatic regulators in the upstairs laboratory.',
+    bottleneckSolved: 'Documented (primary) · A thermal contact diverted current around the incandescent spiral.',
+    summary: REGULATOR_SUMMARY,
+    sourceRefs: REGULATOR_REFS,
     icon: { kind: 'schematic', schematic: 'copper-leads' },
   },
   {

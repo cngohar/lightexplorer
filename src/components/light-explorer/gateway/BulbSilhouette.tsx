@@ -467,6 +467,18 @@ function CflBulbSvg({ className, live }: { className?: string; live?: boolean })
   )
 }
 
+export function CopperLeadArtwork() {
+  return (
+    <>
+      <path d="M24 76 L24 44 C24 30 38 30 38 40 C38 49 26 48 26 40" fill="none" stroke="#b86f3b" strokeWidth="3.8" strokeLinecap="round" />
+      <path d="M76 76 L76 44 C76 30 62 30 62 40 C62 49 74 48 74 40" fill="none" stroke="#b86f3b" strokeWidth="3.8" strokeLinecap="round" />
+      <circle cx="31" cy="40" r="4" fill={BRASS} stroke={INK} strokeWidth="1.6" />
+      <circle cx="69" cy="40" r="4" fill={BRASS} stroke={INK} strokeWidth="1.6" />
+      <rect x="18" y="76" width="64" height="8" rx="2" fill="#d9c6a0" stroke={INK} strokeWidth="1.8" />
+    </>
+  )
+}
+
 export function SwanArtwork({ live }: { live?: boolean }) {
   return <g>
     <path d="M40 70c3-8 1-12-4-20-9-18-4-32 12-35l2-6 2 6c16 3 22 17 13 35-5 8-7 13-4 20z" fill="#d4ded2" fillOpacity=".57" stroke={INK} strokeWidth="1.6" />
@@ -510,6 +522,8 @@ export function DeMoleynsArtwork({ live }: { live?: boolean }) {
 
 export function BulbSilhouette({ visual, className, live }: { visual: LightEra['visual']; className?: string; live?: boolean }) {
   switch (visual) {
+    case 'copper-leads-1879':
+      return <svg viewBox="11 25 78 66" className={className} aria-hidden="true" focusable="false"><CopperLeadArtwork /></svg>
     case 'swan-1878':
       return <svg viewBox="8 4 84 86" className={className} aria-hidden="true" focusable="false"><SwanArtwork live={live} /></svg>
     case 'geissler-1850s':

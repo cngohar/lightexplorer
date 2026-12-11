@@ -40,6 +40,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'swan-carbon-1878', era: '1878', title: 'Twenty lights on Westgate Road', detail: 'Sustained the carbon-rod demonstration and lit the hall with outgassed thread burners.', hint: 'Send both burners through the Rock Ferry workshop, then work the lecture bench and hall switchboard.' },
   { id: 'geissler-discharge-1858', era: '1858', title: 'Two lights in one tube', detail: 'Sustained a sub-one-Torr striated glow, recorded two capillary spectra and observed magnetic deflection in Bonn.', hint: 'Prepare two gas fills in Geissler’s workshop and use Plücker’s prism and magnet.' },
   { id: 'demoleyns-patent-glow', era: '1841', title: 'A bridge of glowing charcoal', detail: 'Sustained a simulated carbon bridge at or above 1800 K for ten seconds.', hint: 'Try a trickle of powder between the platinum spirals in the pumped globe.' },
+  { id: 'regulator-calibration', era: '1879', title: 'The adjustable contact', detail: 'Sustained the simulated current-wire regulator through repeated shunt cycles.', hint: 'Adjust contact i and run the current-heated wire on eight cells.' },
+  { id: 'regulator-comparison', era: '1879', title: 'Two ways to trip the shunt', detail: 'Filed matched observations of the wire and diaphragm regulators.', hint: 'Compare both regulators under the same load and file the results at the ledger.' },
   // ── Menlo Park · 1879 ────────────────────────────────────────
   {
     id: 'first-light',
@@ -322,6 +324,7 @@ const VISIT_FOR_VIEW: Record<string, string> = {
   'lindsay-1835': 'visit-lindsay-1835',
   'delarue-1840': 'visit-delarue-1840',
   'geissler-1850s': 'visit-geissler-1858',
+  'copper-leads-1879': 'visit-copper-leads-1879',
   'swan-1878': 'visit-swan-1878',
   'demoleyns-1841': 'visit-demoleyns-1841',
   lab: 'visit-1879',

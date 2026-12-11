@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion'
 import type { TechBranchId, TechIconKind, TechSchematicKey } from '@/data/tech-tree'
-import { BulbSilhouette, DeMoleynsArtwork, GeisslerArtwork, SwanArtwork } from './BulbSilhouette'
+import { BulbSilhouette, CopperLeadArtwork, DeMoleynsArtwork, GeisslerArtwork, SwanArtwork } from './BulbSilhouette'
 
 const INK = '#4a3a29'
 const BRASS = '#b08d57'
@@ -151,15 +151,7 @@ function SchematicArtwork({ schematic, live }: { schematic: TechSchematicKey; li
       return <SwanArtwork live={live} />
 
     case 'copper-leads':
-      return (
-        <>
-          <path d="M24 76 L24 44 C24 30 38 30 38 40 C38 49 26 48 26 40" fill="none" stroke={COPPER} strokeWidth="3.8" strokeLinecap="round" />
-          <path d="M76 76 L76 44 C76 30 62 30 62 40 C62 49 74 48 74 40" fill="none" stroke={COPPER} strokeWidth="3.8" strokeLinecap="round" />
-          <circle cx="31" cy="40" r="4" fill={BRASS} stroke={INK} strokeWidth="1.6" />
-          <circle cx="69" cy="40" r="4" fill={BRASS} stroke={INK} strokeWidth="1.6" />
-          <rect x="18" y="76" width="64" height="8" rx="2" fill="#d9c6a0" stroke={INK} strokeWidth="1.8" />
-        </>
-      )
+      return <CopperLeadArtwork />
 
     case 'cotton-filament':
       return (

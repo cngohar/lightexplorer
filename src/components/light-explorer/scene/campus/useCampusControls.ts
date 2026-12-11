@@ -34,12 +34,13 @@ export function useCampusControls<T extends WalkTarget>(start: CampusPoint, canW
   return { controls, message, setMessage, stopWalking, walkTo }
 }
 
-export function useCampusKeys<T extends WalkTarget>({ controls, blocked, beforeMove, onInteract, onEscape }: {
+export function useCampusKeys<T extends WalkTarget>({ controls, blocked, beforeMove, onInteract, onEscape, enterToInteract = false }: {
   controls: RefObject<CampusControls<T>>
   blocked: () => boolean
   beforeMove: () => void
   onInteract: () => void
   onEscape?: () => void
+  enterToInteract?: boolean
 }) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -56,7 +57,11 @@ export function useCampusKeys<T extends WalkTarget>({ controls, blocked, beforeM
           input.keys.add(key)
           input.target = null
         }
-      } else if (key === 'e' && !event.repeat && !input.busy) onInteract()
+      } else if (!event.repeat && !input.busy && (key === 'e' || (enterToInteract && key === 'enter' &&
+        !(event.target instanceof HTMLElement && event.target.closest('button, a, summary, [role="button"]'))))) {
+        if (key === 'enter') event.preventDefault()
+        onInteract()
+      }
     }
     const onKeyUp = (event: KeyboardEvent) => { controls.current.keys.delete(event.key.toLowerCase()) }
     const clearKeys = () => { controls.current.keys.clear() }
@@ -70,5 +75,5 @@ export function useCampusKeys<T extends WalkTarget>({ controls, blocked, beforeM
       window.removeEventListener('blur', clearKeys)
       document.removeEventListener('visibilitychange', clearKeys)
     }
-  }, [blocked, beforeMove, controls, onEscape, onInteract])
+  }, [blocked, beforeMove, controls, onEscape, onInteract, enterToInteract])
 }

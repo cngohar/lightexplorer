@@ -22,7 +22,7 @@ import type { LangmuirInspection } from '../scene/langmuir/langmuir-campus'
 import { useExplorer } from '@/lib/explorer-store'
 
 export default function EraFreeLab({ era }: {
-  era: Exclude<EraId, 'davy-1802' | 'davy-1808' | 'lindsay-1835' | 'delarue-1840' | 'demoleyns-1841' | 'geissler-1850s' | 'swan-1878' | 'edison-1879' | 'tungsten' | 'langmuir' | 'hid' | 'cfl' | 'led'>
+  era: Exclude<EraId, 'davy-1802' | 'davy-1808' | 'lindsay-1835' | 'delarue-1840' | 'demoleyns-1841' | 'geissler-1850s' | 'swan-1878' | 'copper-leads-1879' | 'edison-1879' | 'tungsten' | 'langmuir' | 'hid' | 'cfl' | 'led'>
 }) {
   if (era === 'halogen') return (
     <>

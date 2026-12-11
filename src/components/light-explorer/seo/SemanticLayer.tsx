@@ -1,3 +1,5 @@
+import { PatentHistory } from "@/components/light-explorer/scene/regulator/RegulatorRecords";
+import { REGULATOR_SUMMARY } from "@/data/regulator-era";
 import { SwanRecords } from "@/components/light-explorer/scene/swan/SwanRecords";
 import { SWAN_SUMMARY } from "@/data/swan-era";
 import { GeisslerRecords } from "@/components/light-explorer/scene/geissler/GeisslerRecords";
@@ -80,8 +82,8 @@ function SemanticContent() {
           <p className={`mt-4 ${BODY_TEXT_CLASS}`}>
             Light Explorer is an interactive historical workspace. Explore 3D
             lamps, inspect components, run period experiments, and follow an
-            illustrated research map. Sixteen eras are open, beginning with Davy’s 1802 platinum experiment, his 1808–10 carbon arc, Lindsay’s Dundee demonstrations, De la Rue’s London experiments, de Moleyns’ Cheltenham patent, Geissler and Plücker’s Bonn discharge tubes, Swan’s Gateshead, Birkenhead and Newcastle workshops, and Edison&apos;s 1879
-            Menlo Park bench, the 1904 Just &amp;
+            illustrated research map. Seventeen eras are open, beginning with Davy’s 1802 platinum experiment, his 1808–10 carbon arc, Lindsay’s Dundee demonstrations, De la Rue’s London experiments, de Moleyns’ Cheltenham patent, Geissler and Plücker’s Bonn discharge tubes, Swan’s Gateshead, Birkenhead and Newcastle workshops, the Menlo Park regulator workshop and Edison&apos;s 1879
+            carbon-filament bench, the 1904 Just &amp;
             Hanaman patent and tungsten lamp works in Újpest, Langmuir&apos;s 1913
             gas-filled lamp laboratory in Schenectady, the 1936 lamp works
             with double-coil winding and photometry, the 1938 fluorescent
@@ -171,6 +173,12 @@ function SemanticContent() {
           <p className={BODY_TEXT_CLASS}>{SWAN_SUMMARY}</p>
           <p className={BODY_TEXT_CLASS}>Follow the parcel from Underhill to Rock Ferry and back to the Lit &amp; Phil. Compare a cold seal with live-heated exhaustion, supply the 1879 carbon pencil and switch the 1880 hall to electric light.</p>
           <SwanRecords />
+        </section>
+
+        <section className="mt-12" aria-labelledby="regulator-text-heading">
+          <h2 id="regulator-text-heading" className={SECTION_HEADING_CLASS}>1878–79 · Copper test leads and thermal regulation</h2>
+          <p className={BODY_TEXT_CLASS}>{REGULATOR_SUMMARY}</p>
+          <PatentHistory />
         </section>
 
         <section aria-labelledby="about-heading" className="mt-14">

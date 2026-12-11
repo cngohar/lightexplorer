@@ -15,6 +15,7 @@ const INITIAL_QUALITY = resolveInitialEffectiveQuality()
 const AIR_TINT: Record<Exclude<AppView, 'gateway'>, string> = {
   'davy-1802': '#c4b69a',
   'lindsay-1835': '#d9c098',
+  'copper-leads-1879': '#d9ba93',
   'swan-1878': '#d8bb97',
   'geissler-1850s': '#c1b3be',
   'demoleyns-1841': '#cdb998',
@@ -46,11 +47,12 @@ function EraAtmosphere({ view }: { view: Exclude<AppView, 'gateway'> }) {
   </group>
 }
 
-export default function CampusCanvas({ place, date, onRendererError, onSceneReady, atBench, scene, children }: {
+export default function CampusCanvas({ place, date, onRendererError, onSceneReady, onContextChange, atBench, scene, children }: {
   place: string
   date: string
   onRendererError: () => void
   onSceneReady?: () => void
+  onContextChange?: (lost: boolean) => void
   atBench?: boolean
   scene: ReactNode
   children: ReactNode
@@ -60,8 +62,18 @@ export default function CampusCanvas({ place, date, onRendererError, onSceneRead
   const watchCanvas = useCallback((canvas: HTMLCanvasElement | null) => {
     if (!canvas) return
     canvas.addEventListener('webglcontextcreationerror', onRendererError)
-    return () => canvas.removeEventListener('webglcontextcreationerror', onRendererError)
-  }, [onRendererError])
+    const lost = (event: Event) => { event.preventDefault(); onContextChange?.(true) }
+    const restored = () => onContextChange?.(false)
+    if (onContextChange) {
+      canvas.addEventListener('webglcontextlost', lost)
+      canvas.addEventListener('webglcontextrestored', restored)
+    }
+    return () => {
+      canvas.removeEventListener('webglcontextcreationerror', onRendererError)
+      canvas.removeEventListener('webglcontextlost', lost)
+      canvas.removeEventListener('webglcontextrestored', restored)
+    }
+  }, [onRendererError, onContextChange])
 
   return (
     <main className="absolute inset-0 isolate overflow-hidden bg-[#27221b] text-[#fff1d5]" aria-label={place + ' campus, ' + date}>
@@ -82,7 +94,7 @@ export default function CampusCanvas({ place, date, onRendererError, onSceneRead
           aria-label={atBench ? 'Interactive 3D Free Lab at ' + place : 'Walkable 3D ' + place + ' campus'}
         >
           <LaboratoryRuntime />
-          {view !== 'gateway' && view !== 'lindsay-1835' && view !== 'delarue-1840' && view !== 'demoleyns-1841' && view !== 'geissler-1850s' && view !== 'swan-1878' && <EraAtmosphere view={view} />}
+          {view !== 'gateway' && view !== 'lindsay-1835' && view !== 'delarue-1840' && view !== 'demoleyns-1841' && view !== 'geissler-1850s' && view !== 'swan-1878' && view !== 'copper-leads-1879' && <EraAtmosphere view={view} />}
           {scene}
         </Canvas>
       </div>

@@ -3,6 +3,7 @@ import type { CampusPoint } from './campus-position'
 
 export type WorkSpot = { hand: Vector3; yaw: number }
 export type WorkRoute = {
+  floorHeight?: (point: CampusPoint) => number
   canStand: (point: CampusPoint) => boolean
   moveVisitor: (from: CampusPoint, dx: number, dz: number) => CampusPoint
   walkingRoute: (from: CampusPoint, to: CampusPoint) => CampusPoint[]
@@ -165,7 +166,7 @@ export class VisitorWork {
     // table depths, then use the venue's real aisles to get around the bench.
     const sin = Math.sin(spot.yaw), cos = Math.cos(spot.yaw)
     for (let back = 0.4; back <= 1.3; back += 0.06) {
-      const stand = { x: spot.hand.x - 0.27 * cos + back * sin, z: spot.hand.z + 0.27 * sin + back * cos }
+      const stand = { level: position.level, x: spot.hand.x - 0.27 * cos + back * sin, z: spot.hand.z + 0.27 * sin + back * cos }
       if (routes.canStand(stand)) {
         const path = routes.walkingRoute(position, stand)
         if (path.length) return path

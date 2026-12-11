@@ -97,7 +97,7 @@ export function WorkshopWalk<S extends WalkingStop>({
       aiming.current = true
     }
     if (work.active) {
-      if (!document.hidden) work.advance(p, 0, routes, dt, reduced)
+      if (!document.hidden) work.advance(p, routes.floorHeight?.(p) ?? 0, routes, dt, reduced)
     } else if (target) {
       let budget = reduced ? Infinity : 4.9 * dt
       while (leg.current.index < target.path.length && budget > 0) {
@@ -111,6 +111,7 @@ export function WorkshopWalk<S extends WalkingStop>({
           p.z += (dz * step) / dist
           if (!reduced && aiming.current) face(dx, -dist * 0.035, dz)
         }
+        if (node.level !== undefined) p.level = node.level
         budget -= step
         if (step < dist) break
         leg.current.index++
@@ -140,14 +141,15 @@ export function WorkshopWalk<S extends WalkingStop>({
       onArea(place)
     }
     const atBench = atStation && !target
-    const eye = atBench && framing ? 1.4 : 1.63
+    const floor = routes.floorHeight?.(p) ?? 0
+    const eye = floor + (atBench && framing ? 1.4 : 1.63)
     aim.position.set(p.x, MathUtils.lerp(aim.position.y, eye, blend), p.z)
     const look = framing?.point ?? focus?.look
     if (look && !target && aiming.current) face(look[0] - p.x, look[1] - aim.position.y, look[2] - p.z)
     const portrait = size.height > size.width && size.width <= 760
     const offX = atBench && !portrait ? Math.min(335, size.width * 0.34) / 2 : 0
     const offY = atBench && portrait ? size.height * 0.16 : 0
-    update({ position: p, floor: 0, yaw: aim.rotation.y, pitch: aim.rotation.x, clear: routes.canStand,
+    update({ position: p, floor, yaw: aim.rotation.y, pitch: aim.rotation.x, clear: routes.canStand,
       focus: atBench && aiming.current ? framing : null,
       offsetX: offX, offsetY: offY }, dt)
   }, -3)

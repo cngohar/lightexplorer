@@ -3,8 +3,9 @@ import type { CampusPoint as Point } from './campus-position'
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 
 // Each footprint has its own cached lattice and uses one clearance rule for pathfinding and WASD.
-export function walkingGrid(canStand: (point: Point) => boolean) {
+export function walkingGrid(canStand: (point: Point) => boolean, crossesBarrier?: (a: Point, b: Point) => boolean) {
   function clearWalk(a: Point, b: Point) {
+    if (crossesBarrier?.(a, b)) return false
     const n = Math.max(1, Math.ceil(distance(a, b) / 0.10))
     for (let i = 1; i <= n; i++) {
       if (!canStand({ x: a.x + (b.x - a.x) * i / n, z: a.z + (b.z - a.z) * i / n })) return false

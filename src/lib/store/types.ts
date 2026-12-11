@@ -9,7 +9,7 @@ import type { FluorescentSample, FluorescentStage } from '@/data/fluorescent-era
 import type { HalogenMode } from '@/data/halogen-era'
 
 /** Era the explorer can enter from the gateway. */
-export type EraId = 'davy-1802' | 'davy-1808' | 'lindsay-1835' | 'delarue-1840' | 'demoleyns-1841' | 'geissler-1850s' | 'swan-1878' | 'edison-1879' | 'tungsten' | 'langmuir' | 'incandescent-era' | 'fluorescent' | 'halogen' | 'hid' | 'cfl' | 'led'
+export type EraId = 'davy-1802' | 'davy-1808' | 'lindsay-1835' | 'delarue-1840' | 'demoleyns-1841' | 'geissler-1850s' | 'swan-1878' | 'copper-leads-1879' | 'edison-1879' | 'tungsten' | 'langmuir' | 'incandescent-era' | 'fluorescent' | 'halogen' | 'hid' | 'cfl' | 'led'
 export type AppView = 'gateway' | 'lab' | Exclude<EraId, 'edison-1879'>
 /** Where a running screen transition is headed (drives the overlay label). */
 export type TransitionTarget = AppView

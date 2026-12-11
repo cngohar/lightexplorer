@@ -58,7 +58,7 @@ export function useVisitorCamera(work: VisitorWork, reduced: boolean) {
     const samples = Math.ceil(Math.hypot(bx, bz) / 0.09)
     let limit = 1
     for (let i = 1; i <= samples; i++) {
-      if (!clear({ x: p.x + bx * i / samples, z: p.z + bz * i / samples })) { limit = (i - 1) / samples; break }
+      if (!clear({ level: p.level, x: p.x + bx * i / samples, z: p.z + bz * i / samples })) { limit = (i - 1) / samples; break }
     }
     state.boom = Math.min(limit, MathUtils.lerp(state.boom, limit, blend))
     const boom = state.boom

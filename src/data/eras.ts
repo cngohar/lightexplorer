@@ -1,5 +1,6 @@
 import type { LightEra } from './types'
 import { DELARUE_REFS, DELARUE_SUMMARY } from './delarue-era'
+import { REGULATOR_REFS, REGULATOR_SUMMARY } from './regulator-era'
 import { SWAN_REFS, SWAN_SUMMARY } from './swan-era'
 import { GEISSLER_REFS, GEISSLER_SUMMARY } from './geissler-era'
 import { DEMOLEYNS_REFS, DEMOLEYNS_SUMMARY } from './demoleyns-era'
@@ -58,6 +59,12 @@ export const LIGHT_ERAS: LightEra[] = [
     shortLabel: 'Swan 1878', bulbType: 'Carbon incandescence', status: 'available',
     historicalSummary: SWAN_SUMMARY, visual: 'swan-1878', route: null,
     sceneId: 'swan-1878-three-venues', sourceRefs: SWAN_REFS,
+  },
+  {
+    id: 'copper-leads-1879', year: 1879, period: 'Oct 1878 – Apr 1879', title: 'Copper Test Leads & Thermal Regulator',
+    shortLabel: 'Thermal Regulator', bulbType: 'Regulated metal incandescence', status: 'available',
+    historicalSummary: REGULATOR_SUMMARY, visual: 'copper-leads-1879', route: null,
+    sceneId: 'menlo-platinum-regulator', sourceRefs: REGULATOR_REFS,
   },
   {
     id: 'edison-1879',
