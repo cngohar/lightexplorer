@@ -93,7 +93,7 @@ export function menloMaterialLock(progress: MenloProgress, material: FilamentMat
 
 export const OCTOBER_BASELINE = 85
 export const OCTOBER_BOOST = 135
-export const OCTOBER_THREAD_READING = '18 cells for 13½ hours at about half a candle. Resistance rose from 113 Ω to about 140 Ω. The glass cracked about an hour after more cells were added.'
+export const OCTOBER_THREAD_READING = '18 carbon cells for 13½ hours at about half a candle. Resistance rose from 113 Ω to about 140 Ω in the first half hour. The glass cracked about an hour after more cells were added.'
 export const MENLO_ROUGH_AT = 0.85
 export const MENLO_DEGAS_AT = 0.95
 

@@ -188,7 +188,7 @@ export default function MenloParkCampus({ onRendererError, onOpenTextGuide }: { 
         recordAttempt('failed', `Replayed the carbon bake with ${carbonMethod === 'rapid' ? 'rapid heating' : carbonMethod === 'paper-core' ? 'a paper core' : 'clay insulation'}.`, ['rutgers-batchelor-1830'], selectedMission.result)
         return
       }
-      if (chapterId === 5) { recordLabMilestone('cotton-thread-1879'); useExplorer.getState().prepareOctoberTest(); return }
+      if (chapterId === 5) { useExplorer.getState().prepareOctoberTest(); return }
       if (chapterId === 4) recordAttempt('completed', 'Completed the staged bake and straight-carbon replay.', ['rutgers-batchelor-1830-results'],
         `The straight-carbon specimen gave a ${CARBON_TEST_DEFLECTION}° galvanometer deflection on nine cells.`)
       if (chapterId === 6) recordAttempt('completed', `The sealed lamp lit at the test bench. Muffle weight used in this build was ${weight} grains Troy.`, ['rutgers-december-orders', 'rutgers-december-muffle', 'si-nmah-995925'])

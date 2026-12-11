@@ -1,5 +1,6 @@
 import type { LightEra } from './types'
 import { DELARUE_REFS, DELARUE_SUMMARY } from './delarue-era'
+import { COTTON_ID, COTTON_REFS, COTTON_SUMMARY } from './cotton-thread-era'
 import { REGULATOR_REFS, REGULATOR_SUMMARY } from './regulator-era'
 import { SWAN_REFS, SWAN_SUMMARY } from './swan-era'
 import { GEISSLER_REFS, GEISSLER_SUMMARY } from './geissler-era'
@@ -65,6 +66,12 @@ export const LIGHT_ERAS: LightEra[] = [
     shortLabel: 'Thermal Regulator', bulbType: 'Regulated metal incandescence', status: 'available',
     historicalSummary: REGULATOR_SUMMARY, visual: 'copper-leads-1879', route: null,
     sceneId: 'menlo-platinum-regulator', sourceRefs: REGULATOR_REFS,
+  },
+  {
+    id: COTTON_ID, year: 1879, period: '7–22 Oct 1879', title: 'Carbonized Cotton-Thread Lamp',
+    shortLabel: 'Cotton Thread', bulbType: 'Straight carbonized thread in vacuum', status: 'available',
+    historicalSummary: COTTON_SUMMARY, visual: COTTON_ID, route: null,
+    sceneId: 'menlo-cotton-thread', sourceRefs: COTTON_REFS,
   },
   {
     id: 'edison-1879',

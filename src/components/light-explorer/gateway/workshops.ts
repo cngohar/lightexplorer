@@ -2,6 +2,7 @@ import type { AppView, EraId } from '@/lib/store/types'
 
 export const WORKSHOPS: Record<EraId, { view: Exclude<AppView, 'gateway'> }> = {
   'davy-1802': { view: 'davy-1802' },
+  'cotton-thread-1879': { view: 'cotton-thread-1879' },
   'copper-leads-1879': { view: 'copper-leads-1879' },
   'swan-1878': { view: 'swan-1878' },
   'geissler-1850s': { view: 'geissler-1850s' },

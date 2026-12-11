@@ -20,7 +20,8 @@ import { LIGHT_EXPLORER_SEO } from '@/data/seo'
 import { TECH_NODE_MAP, TECH_NODES, type TechNode, type TechNodeId } from '@/data/tech-tree'
 import type { EraStatus, LightEra } from '@/data/types'
 import { useUnlockedAchievements } from '@/lib/achievements'
-import { useLabMilestones } from '@/lib/lab-milestones'
+import { loadMenloProgress } from '@/lib/menlo-progress'
+import { recordLabMilestone, useLabMilestones } from '@/lib/lab-milestones'
 import {
   countBuiltNodes,
   countResearchedNodes,
@@ -56,6 +57,7 @@ const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1]
 const STAGE_BULB: Record<LightEra['visual'], { mobile: string; desktop: string }> = {
   'davy-1802': { mobile: 'w-[clamp(130px,24vh,180px)]', desktop: 'md:w-[clamp(170px,32vh,270px)]' },
   'davy-1808': { mobile: 'w-[clamp(130px,24vh,180px)]', desktop: 'md:w-[clamp(170px,32vh,270px)]' },
+  'cotton-thread-1879': { mobile: 'w-[clamp(116px,20vh,155px)]', desktop: 'md:w-[clamp(155px,28vh,225px)]' },
   'copper-leads-1879': { mobile: 'w-[clamp(132px,25vh,195px)]', desktop: 'md:w-[clamp(175px,33vh,270px)]' },
   'swan-1878': { mobile: 'w-[clamp(112px,22vh,175px)]', desktop: 'md:w-[clamp(165px,32vh,262px)]' },
   'geissler-1850s': { mobile: 'w-[clamp(146px,29vh,216px)]', desktop: 'md:w-[clamp(205px,38vh,300px)]' },
@@ -81,6 +83,7 @@ const STAGE_BULB: Record<LightEra['visual'], { mobile: string; desktop: string }
 const ERA_TINT: Record<LightEra['visual'], string> = {
   'davy-1802': 'radial-gradient(900px 500px at 50% 34%, rgba(100,132,98,0.13), transparent 70%)',
   'davy-1808': 'radial-gradient(900px 500px at 50% 34%, rgba(154,107,68,0.13), transparent 70%)',
+  'cotton-thread-1879': 'radial-gradient(720px 460px at 50% 38%, rgba(176,141,87,0.17), transparent 72%)',
   'copper-leads-1879': 'radial-gradient(800px 480px at 50% 36%, rgba(184,111,59,0.16), transparent 72%)',
   'swan-1878': 'radial-gradient(800px 480px at 50% 36%, rgba(174,122,56,0.16), transparent 72%)',
   'geissler-1850s': 'radial-gradient(840px 460px at 50% 36%, rgba(151,119,157,0.19), transparent 72%)',
@@ -186,6 +189,7 @@ export default function TimelineGateway({ initialEraId, onSelectEra, onOpenTextG
 
   useEffect(() => {
     try { setLegacyMenloAccess(migrateOriginAccess(window.localStorage)) } catch { /* storage may be unavailable */ }
+    if (loadMenloProgress().completed.includes(5)) recordLabMilestone('cotton-thread-1879')
     const prefs = readTechTreePrefs()
     setGatewayView(prefs.gatewayView)
     setFreeRoam(prefs.freeRoam)

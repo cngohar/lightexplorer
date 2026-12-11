@@ -14,6 +14,14 @@ export interface Source {
 
 export type EraStatus = 'available' | 'coming-soon' | 'roadmap'
 
+const EARLY_WORKSHOPS = [
+  'davy-1802', 'davy-1808', 'lindsay-1835', 'delarue-1840', 'demoleyns-1841',
+  'geissler-1850s', 'swan-1878', 'copper-leads-1879', 'cotton-thread-1879',
+] as const
+export type EarlyWorkshopId = typeof EARLY_WORKSHOPS[number]
+const earlyWorkshopIds = new Set<string>(EARLY_WORKSHOPS)
+export function isEarlyWorkshop(id: string): id is EarlyWorkshopId { return earlyWorkshopIds.has(id) }
+
 export interface LightEra {
   id: string
   year: number
@@ -26,14 +34,7 @@ export interface LightEra {
   historicalSummary: string
   /** Silhouette key used by the gateway to draw the bulb visual. */
   visual:
-    | 'davy-1802'
-    | 'davy-1808'
-    | 'lindsay-1835'
-    | 'delarue-1840'
-    | 'demoleyns-1841'
-    | 'geissler-1850s'
-    | 'swan-1878'
-    | 'copper-leads-1879'
+    | EarlyWorkshopId
     | 'edison-1879'
     | 'tungsten'
     | 'langmuir'

@@ -2,6 +2,7 @@
 
 import type { StateCreator } from 'zustand'
 import { MAX_VOLTAGE, MODEL_OVERLOAD_THRESHOLD, NOMINAL_VOLTAGE, menloNeedsVacuum, setActiveFilament } from '@/lib/explorer-physics'
+import { recordLabMilestone } from '@/lib/lab-milestones'
 import { MENLO_DEGAS_AT, OCTOBER_BASELINE, OCTOBER_BOOST, OCTOBER_THREAD_READING, loadMenloProgress, menloChapterUnlocked, menloMaterialLock, saveMenloProgress, saveMenloRun } from '@/lib/menlo-progress'
 import { setActiveLangmuirFilament } from '@/lib/langmuir-physics'
 import { filamentDef, type FilamentMaterialId } from '@/data/filament-materials'
@@ -92,6 +93,7 @@ export const createExperimentSlice: ExperimentCreator = (set, get) => ({
         sourceIds: ['rutgers-batchelor-1831', 'rutgers-carbon-filament'] })
       if (octoberPending && menloChapterUnlocked(menloProgress, 5) && !menloProgress.completed.includes(5)) {
         updateMenloProgress({ completed: [...menloProgress.completed, 5] })
+        recordLabMilestone('cotton-thread-1879')
       }
     }
   },

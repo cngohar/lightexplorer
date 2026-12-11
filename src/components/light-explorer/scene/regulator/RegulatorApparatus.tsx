@@ -23,7 +23,7 @@ function Winding({ turns, radius, height, gauge, color, glow = 0 }: { turns: num
 function Nut({ y, radius, color = brass }: { y: number; radius: number; color?: string }) {
   return <mesh position-y={y}><cylinderGeometry args={[radius, radius, 0.026, 6]} /><meshStandardMaterial color={color} metalness={0.52} roughness={0.32} /></mesh>
 }
-export const WireBench = memo(function WireBench({ post, double, slip }: { post: Post; double: boolean; slip: boolean }) {
+export const WireBench = memo(function WireBench({ post, double = false, slip, showSounder = true }: { post: Post; double?: boolean; slip: boolean; showSounder?: boolean }) {
   return <group name="Copper spool, shears and binding posts">
     <group position={[-0.69, 0.025, -0.02]}>
       <Pin at={[0, 0.16, 0]} radius={0.15} height={0.29} color="#865536" />
@@ -49,9 +49,9 @@ export const WireBench = memo(function WireBench({ post, double, slip }: { post:
         {[-0.073, 0.073].map(x => <Pin key={x} at={[x, 0.031, 0]} radius={0.02} height={0.011} color={metal} />)}</>}
       {slip && <mesh position={[0.036, 0.048, 0.07]}><octahedronGeometry args={[0.029]} /><meshBasicMaterial color="#ff9c3b" /></mesh>}
     </group>)}
-    <group position={[0.97, 0.018, -0.06]}><Piece at={[0, 0.02, 0]} size={[0.32, 0.04, 0.25]} color={wood} />
+    {showSounder && <group position={[0.97, 0.018, -0.06]}><Piece at={[0, 0.02, 0]} size={[0.32, 0.04, 0.25]} color={wood} />
       <Pin at={[0, 0.12, 0]} radius={0.022} height={0.18} /><Nut y={0.13} radius={0.05} />{double && <Nut y={0.162} radius={0.05} />}
-      <Plaque at={[0, 0.047, 0.105]} tilt={-Math.PI / 2} width={0.27} text="Sounder tension" /></group>
+      <Plaque at={[0, 0.047, 0.105]} tilt={-Math.PI / 2} width={0.27} text="Sounder tension" /></group>}
   </group>
 })
 
@@ -131,7 +131,7 @@ export function RegulatorRig({ setup, run, inspection, reduced }: { setup: Setup
   </group>
 }
 
-export const Notebook = memo(function Notebook({ rows }: { rows: Reading[] }) {
+export const NotebookPage = memo(function NotebookPage({ columns, lines }: { columns: string; lines: string }) {
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas')
     canvas.width = 512; canvas.height = 320
@@ -139,24 +139,29 @@ export const Notebook = memo(function Notebook({ rows }: { rows: Reading[] }) {
     ctx.fillStyle = '#ecdfbc'; ctx.fillRect(0, 0, 512, 320)
     ctx.fillStyle = '#4b392b'; ctx.font = 'italic 28px Georgia'
     ctx.fillText('Resistance observations', 22, 40)
-    ctx.font = '19px monospace'; ctx.fillText('Cells      Ω       Spot / mm', 24, 77)
+    ctx.font = '19px monospace'; ctx.fillText(columns, 24, 77)
+    const entries = lines.split('\n')
     for (let i = 0; i < 6; i++) {
       const y = 110 + i * 32
       ctx.fillStyle = '#bcad91'; ctx.fillRect(18, y + 6, 476, 1)
-      const row = rows.slice(-6)[i]
-      if (row) { ctx.fillStyle = '#443a2e'; ctx.fillText(row.cells.toString().padEnd(8) + row.ohms.toFixed(2).padEnd(10) + row.mm.toFixed(1), 25, y) }
+      const row = entries[i]
+      if (row) { ctx.fillStyle = '#443a2e'; ctx.fillText(row, 25, y) }
     }
     const t = new CanvasTexture(canvas); t.colorSpace = SRGBColorSpace
     return t
-  }, [rows])
+  }, [columns, lines])
   useEffect(() => () => texture.dispose(), [texture])
   return <group><Piece at={[0, 0.025, 0]} size={[0.63, 0.05, 0.40]} color="#735744" />
     <mesh position-y={0.054} rotation-x={-Math.PI / 2}><planeGeometry args={[0.60, 0.37]} /><meshBasicMaterial map={texture} /></mesh></group>
 })
+export function Notebook({ rows }: { rows: Reading[] }) {
+  const lines = rows.slice(-6).map(r => String(r.cells).padEnd(8) + r.ohms.toFixed(2).padEnd(10) + r.mm.toFixed(1)).join('\n')
+  return <NotebookPage columns="Cells      Ω       Spot / mm" lines={lines} />
+}
 const marks = Array.from({ length: 31 }, (_, i) => block([(i - 15) * 0.022, i % 5 ? 0.013 : 0.025, 0.007],
   [0.0035, i % 5 ? 0.026 : 0.05, 0.002], '#453e32'))
 
-const Cells = memo(function Cells({ count, bunsen }: { count: number; bunsen: boolean }) {
+export const Cells = memo(function Cells({ count, bunsen }: { count: number; bunsen: boolean }) {
   const blocks = useMemo(() => {
     const b: Block[] = []
     for (let i = 0; i < count; i++) {
@@ -171,10 +176,8 @@ const Cells = memo(function Cells({ count, bunsen }: { count: number; bunsen: bo
   return <group position={[-0.83, 0, -0.07]}><Piece at={[0, 0.061, 0.06]} size={[0.86, 0.12, 0.58]} color={wood} />
     <Blocks blocks={blocks} /></group>
 })
-export function TestStand({ setup, run, rows }: { setup: Setup; run: ThermalRun; rows: Reading[] }) {
-  const spot = Math.min(0.32, run.galvanometerSpotDeflection * 0.007)
-  return <group name="Battery rack and reflecting galvanometer">
-    <Cells count={setup.cells} bunsen={setup.chemistry === 'bunsen'} />
+export function MirrorMeter({ spot }: { spot: number }) {
+  return <>
     <group position={[-0.07, 0, -0.08]}><Pin at={[0, 0.032, 0]} radius={0.146} height={0.065} />
       <Pin at={[0, 0.142, 0]} radius={0.029} height={0.21} />
       <group position={[0, 0.277, 0]} rotation-x={Math.PI / 2}><Pin at={[0, 0, 0]} radius={0.115} height={0.106} />
@@ -187,6 +190,13 @@ export function TestStand({ setup, run, rows }: { setup: Setup; run: ThermalRun;
       <mesh position={[spot, -0.018, 0.021]} scale={[1.7, 1, 1]}><circleGeometry args={[0.015, 16]} /><meshBasicMaterial color="#fff5a4" toneMapped={false} /></mesh>
       {[-0.31, 0.31].map(x => <Pin key={x} at={[x, -0.16, 0]} height={0.29} radius={0.016} />)}
     </group>
+  </>
+}
+export function TestStand({ setup, run, rows }: { setup: Setup; run: ThermalRun; rows: Reading[] }) {
+  const spot = Math.min(0.32, run.galvanometerSpotDeflection * 0.007)
+  return <group name="Battery rack and reflecting galvanometer">
+    <Cells count={setup.cells} bunsen={setup.chemistry === 'bunsen'} />
+    <MirrorMeter spot={spot} />
     <group position={[0.88, 0.008, 0.11]} scale={0.77}><Notebook rows={rows} /></group>
     <group position={[0.21, 0.046, 0.18]}><Piece at={[0, 0, 0]} size={[0.26, 0.06, 0.15]} color={wood} />
       <group position={[-0.084, 0.047, 0]} rotation-z={run.status === 'running' ? 0.04 : 0.63}><Piece at={[0.085, 0, 0]} size={[0.20, 0.021, 0.028]} color={brass} metal={0.64} />

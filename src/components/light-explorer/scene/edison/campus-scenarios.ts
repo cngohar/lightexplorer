@@ -1,3 +1,4 @@
+import type { EarlyWorkshopId } from '@/data/types'
 import type { EraId } from '@/lib/store/types'
 import { getSources } from '@/data/sources'
 import { FLUORESCENT_SOURCES } from '@/data/fluorescent-era'
@@ -388,7 +389,7 @@ const halogen: CampusScenario = {
   artifact: 'https://patents.google.com/patent/US2883571A/en',
 }
 
-export const CAMPUS_SCENARIOS: Record<Exclude<EraId, 'davy-1802' | 'davy-1808' | 'lindsay-1835' | 'delarue-1840' | 'demoleyns-1841' | 'geissler-1850s' | 'swan-1878' | 'copper-leads-1879' | 'edison-1879' | 'hid' | 'cfl' | 'led'>, CampusScenario> = {
+export const CAMPUS_SCENARIOS: Record<Exclude<EraId, EarlyWorkshopId | 'edison-1879' | 'hid' | 'cfl' | 'led'>, CampusScenario> = {
   tungsten: modern('tungsten'),
   langmuir: modern('langmuir'),
   'incandescent-era': incandescent,

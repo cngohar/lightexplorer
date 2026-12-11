@@ -1,3 +1,5 @@
+import { CottonHistory } from "@/components/light-explorer/scene/cotton-thread/CottonRecords";
+import { COTTON_SUMMARY } from "@/data/cotton-thread-era";
 import { PatentHistory } from "@/components/light-explorer/scene/regulator/RegulatorRecords";
 import { REGULATOR_SUMMARY } from "@/data/regulator-era";
 import { SwanRecords } from "@/components/light-explorer/scene/swan/SwanRecords";
@@ -82,7 +84,7 @@ function SemanticContent() {
           <p className={`mt-4 ${BODY_TEXT_CLASS}`}>
             Light Explorer is an interactive historical workspace. Explore 3D
             lamps, inspect components, run period experiments, and follow an
-            illustrated research map. Seventeen eras are open, beginning with Davy’s 1802 platinum experiment, his 1808–10 carbon arc, Lindsay’s Dundee demonstrations, De la Rue’s London experiments, de Moleyns’ Cheltenham patent, Geissler and Plücker’s Bonn discharge tubes, Swan’s Gateshead, Birkenhead and Newcastle workshops, the Menlo Park regulator workshop and Edison&apos;s 1879
+            illustrated research map. Eighteen eras are open, beginning with Davy’s 1802 platinum experiment, his 1808–10 carbon arc, Lindsay’s Dundee demonstrations, De la Rue’s London experiments, de Moleyns’ Cheltenham patent, Geissler and Plücker’s Bonn discharge tubes, Swan’s Gateshead, Birkenhead and Newcastle workshops, the Menlo Park regulator and cotton-thread workshops and Edison&apos;s 1879
             carbon-filament bench, the 1904 Just &amp;
             Hanaman patent and tungsten lamp works in Újpest, Langmuir&apos;s 1913
             gas-filled lamp laboratory in Schenectady, the 1936 lamp works
@@ -179,6 +181,13 @@ function SemanticContent() {
           <h2 id="regulator-text-heading" className={SECTION_HEADING_CLASS}>1878–79 · Copper test leads and thermal regulation</h2>
           <p className={BODY_TEXT_CLASS}>{REGULATOR_SUMMARY}</p>
           <PatentHistory />
+        </section>
+
+        <section className="mt-12" aria-labelledby="cotton-thread-text-heading">
+          <h2 id="cotton-thread-text-heading" className={SECTION_HEADING_CLASS}>October 1879 · Carbonized cotton-thread lamp</h2>
+          <p className={BODY_TEXT_CLASS}>{COTTON_SUMMARY}</p>
+          <p className={BODY_TEXT_CLASS}>Prepare the copper leads and mount the thread on platinum upstairs. Compare the two carbonizing methods, cross the yard to exhaust and seal the globe in Böhm’s Glass House, then return to the battery stand for the early-morning run.</p>
+          <CottonHistory />
         </section>
 
         <section aria-labelledby="about-heading" className="mt-14">

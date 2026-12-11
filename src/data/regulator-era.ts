@@ -45,7 +45,7 @@ export const CLAIMS = {
   separated: primary('In Fig. 3 a tube leads to a separate diaphragm chamber and lever. Edison also proposed mercury in the tube and chamber.', 'us-214637'),
   metals: primary('Platinum melts at 1,773.5 °C and iridium at 2,454 °C. Edison reported better hot performance with iridium and platinum–iridium. The diaphragm patent specifies iridium or an equivalent metal.', 'regulator-papers', 'regulator-alloys', 'us-214637'),
   cells: primary('In December 1878 Batchelor compared the small Gramme with eight large Condit & Hanson cells.', 'regulator-eight-cells'),
-  laterCells: primary('The nine-cell entry dates to July 1879 and the eighteen-cell entry to October 1879. Both are post-window Condit & Hanson references in the sandbox.', 'regulator-papers'),
+  laterCells: primary('The nine-cell entry dates to July 1879. On 22 October Batchelor recorded eighteen carbon cells and left their maker unspecified.', 'regulator-papers', 'rutgers-batchelor-1831'),
   bunsen: approximate('Bunsen cells represent the late window, March–April 1879. Francis Jehl joined on 3 March and later accounts associate him with the battery room.', 'regulator-papers', 'regulator-jehl'),
   book: primary('Batchelor and Upton tabulated resistance against the battery supply on 14 January 1879.', 'regulator-resistance', 'regulator-papers'),
   mirror: approximate('The reflected light spot represents a Thomson mirror galvanometer, recalled by Jehl. Upton used a galvanometer in a shunt circuit.', 'regulator-papers', 'regulator-mirror'),

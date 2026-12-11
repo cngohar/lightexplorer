@@ -1,6 +1,6 @@
 import type { MenloFocus } from '@/components/light-explorer/scene/menlo/menlo-layout'
 import type { MenloProgress, OctoberRun } from '@/lib/menlo-progress'
-import type { LampComponentId } from '@/data/types'
+import type { LampComponentId, LightEra } from '@/data/types'
 import type { TungstenComponentId } from '@/data/tungsten-era'
 import type { LangmuirComponentId, LangmuirFilamentStyle } from '@/data/langmuir-era'
 import type { DeviceTier } from '@/lib/device-capability'
@@ -9,7 +9,7 @@ import type { FluorescentSample, FluorescentStage } from '@/data/fluorescent-era
 import type { HalogenMode } from '@/data/halogen-era'
 
 /** Era the explorer can enter from the gateway. */
-export type EraId = 'davy-1802' | 'davy-1808' | 'lindsay-1835' | 'delarue-1840' | 'demoleyns-1841' | 'geissler-1850s' | 'swan-1878' | 'copper-leads-1879' | 'edison-1879' | 'tungsten' | 'langmuir' | 'incandescent-era' | 'fluorescent' | 'halogen' | 'hid' | 'cfl' | 'led'
+export type EraId = LightEra['visual']
 export type AppView = 'gateway' | 'lab' | Exclude<EraId, 'edison-1879'>
 /** Where a running screen transition is headed (drives the overlay label). */
 export type TransitionTarget = AppView

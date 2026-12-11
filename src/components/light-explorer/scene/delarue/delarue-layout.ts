@@ -56,13 +56,16 @@ export function insideFootprint(p: Point, outline: Point[]) {
   return inside
 }
 export function clearsFixtures(p: Point, walls: Wall[], obstacles: Obstacle[]) {
+  // Walking in frame-sized increments can put a point on either side of a lattice
+  // coordinate by a few ulps, especially along the 0.34 m wall clearance.
+  const epsilon = 1e-9
   for (const { a, b } of walls) {
     const dx = b.x - a.x,
       dz = b.z - a.z
     const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz)))
-    if (Math.hypot(p.x - a.x - t * dx, p.z - a.z - t * dz) < 0.34) return false
+    if (Math.hypot(p.x - a.x - t * dx, p.z - a.z - t * dz) < 0.34 - epsilon) return false
   }
   return !obstacles.some(
-    (o) => Math.abs(p.x - o.x) < o.width / 2 + 0.23 && Math.abs(p.z - o.z) < o.depth / 2 + 0.23,
+    (o) => Math.abs(p.x - o.x) < o.width / 2 + 0.23 - epsilon && Math.abs(p.z - o.z) < o.depth / 2 + 0.23 - epsilon,
   )
 }

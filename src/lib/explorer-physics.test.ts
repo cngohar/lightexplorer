@@ -309,6 +309,7 @@ describe('achievements', () => {
     assert.equal(recordEraVisit('demoleyns-1841'), false)
     assert.equal(recordEraVisit('geissler-1850s'), false)
     assert.equal(recordEraVisit('swan-1878'), false)
-    assert.equal(recordEraVisit('copper-leads-1879'), true)
+    assert.equal(recordEraVisit('copper-leads-1879'), false)
+    assert.equal(recordEraVisit('cotton-thread-1879'), true)
   })
 })

@@ -1,4 +1,5 @@
 import { CONCEPTUAL_LINEAGE, DELARUE_REFS, DELARUE_SUMMARY } from './delarue-era'
+import { COTTON_ID, COTTON_REFS, COTTON_SUMMARY } from './cotton-thread-era'
 import { REGULATOR_REFS, REGULATOR_SUMMARY } from './regulator-era'
 import { SWAN_REFS, SWAN_SUMMARY } from './swan-era'
 import { GEISSLER_REFS, GEISSLER_SUMMARY } from './geissler-era'
@@ -358,9 +359,10 @@ export const TECH_NODES: TechNode[] = [
     icon: { kind: 'schematic', schematic: 'copper-leads' },
   },
   {
-    id: 'cotton-thread-1879',
-    eraId: 'edison-1879',
-    buildState: 'built-substep',
+    id: COTTON_ID,
+    eraId: COTTON_ID,
+    buildState: 'built-era',
+    optionalResearch: true,
     yearLabel: 'Oct 1879',
     shortLabel: 'Cotton Thread',
     title: 'Carbonized Cotton-Thread Lamp',
@@ -368,13 +370,12 @@ export const TECH_NODES: TechNode[] = [
     col: 2,
     row: 2.55,
     prerequisites: ['copper-leads-1879'],
-    researchLabMilestones: ['cotton-thread-1879'],
+    researchLabMilestones: [COTTON_ID],
     researchAchievements: ['shift-1879'],
-    researchHint: 'Complete Chapter 5 (22 Oct 1879 straight carbonized thread) in Menlo Park.',
-    bottleneckSolved: 'High-resistance carbon filament tested at 113 Ω on 18 cells (~13.5 h).',
-    summary:
-      'On 22 Oct 1879, Charles Batchelor recorded a straight carbonized cotton thread in vacuum glowing for ~13.5 hours before overheating—proving high-resistance carbon.',
-    sourceRefs: ['rutgers-carbon-filament', 'rutgers-batchelor-1831'],
+    researchHint: 'Complete the four October workshop trials or finish Chapter 5 in the Menlo Park campaign.',
+    bottleneckSolved: 'Documented (primary) · The straight carbonized thread sustained a half-candle light on 18 cells for 13½ hours.',
+    summary: COTTON_SUMMARY,
+    sourceRefs: COTTON_REFS,
     icon: { kind: 'schematic', schematic: 'cotton-filament' },
   },
   {

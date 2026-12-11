@@ -84,7 +84,7 @@ for (let i = 0; i < stepCount; i++) {
 for (const x of [left, right]) steps.push(block([x, upper / 2 + 0.98, (STAIR.top + STAIR.bottom) / 2],
   [0.085, 0.088, Math.hypot(upper, STAIR.bottom - STAIR.top)], walnut, 0, Math.atan2(upper, STAIR.bottom - STAIR.top)))
 
-function Furnishings() {
+function Furnishings({ october }: { october: boolean }) {
   const { desk, books, models, lathe } = GROUND_FURNITURE
   const blocks = useMemo(() => {
     const b: Block[] = []
@@ -107,7 +107,7 @@ function Furnishings() {
         block([models.x, 1.57, z], [1.36, 0.06, 1.68], walnut))
       for (const sx of [-0.63, 0.63]) for (const sz of [-0.8, 0.8]) b.push(block([models.x + sx, 1.27, z + sz], [0.04, 0.56, 0.04], '#ab9569'))
     }
-    b.push(block([lathe.x, 0.87, lathe.z], [0.86, 0.18, 2.4], iron))
+    b.push(block([lathe.x, 0.87, lathe.z], [october ? 1.55 : 0.86, 0.18, 2.4], october ? walnut : iron))
     for (const dz of [-0.87, 0.87]) b.push(block([lathe.x, 0.47, lathe.z + dz], [0.72, 0.85, 0.3], '#454c48'))
     b.push(block([OPTICS.x, upper + 0.83, OPTICS.z], [OPTICS.width, 0.10, OPTICS.depth], walnut))
     for (const dx of [-0.87, 0.87]) for (const dz of [-0.3, 0.3]) b.push(block([OPTICS.x + dx, upper + 0.4, OPTICS.z + dz], [0.09, 0.8, 0.09], walnut))
@@ -121,7 +121,7 @@ function Furnishings() {
       }
     }
     return b
-  }, [desk, books, models, lathe])
+  }, [desk, books, models, lathe, october])
   return <group onClick={e => e.stopPropagation()}><Blocks blocks={blocks} />
     <group position={[OPTICS.x, upper + 0.88, OPTICS.z]} name="Microscope and spectroscope">
       <group position-x={-0.48}><Pin at={[0, 0.029, 0]} radius={0.13} height={0.058} color={iron} />
@@ -136,13 +136,17 @@ function Furnishings() {
     {[models.z - 1.03, models.z + 1.03].map(z => <group key={z}>
       <mesh position={[models.x, 1.27, z]}><boxGeometry args={[1.28, 0.53, 1.62]} /><meshStandardMaterial color="#b2c9ba" transparent opacity={0.17} depthWrite={false} /></mesh>
       <Pin at={[models.x, 1.14, z]} radius={0.18} height={0.30} /></group>)}
-    <group position={[lathe.x, 1.2, lathe.z]} rotation-x={Math.PI / 2}><Pin at={[0, 0, 0]} radius={0.12} height={1.92} color={iron} />
-      <Pin at={[0, -0.65, 0]} radius={0.34} height={0.12} color="#67533e" /></group>
+    {october ? <group name="Rear experimental bay">
+      <Piece at={[lathe.x, 0.98, lathe.z + 0.42]} size={[0.67, 0.04, 0.46]} color="#ddcfac" />
+      {[-0.38, -0.08, 0.22].map(dx => <Pin key={dx} at={[lathe.x + dx, 1.12, lathe.z - 0.41]} radius={0.09} height={0.32} color="#778b81" />)}
+    </group> : <group position={[lathe.x, 1.2, lathe.z]} rotation-x={Math.PI / 2}><Pin at={[0, 0, 0]} radius={0.12} height={1.92} color={iron} />
+      <Pin at={[0, -0.65, 0]} radius={0.34} height={0.12} color="#67533e" /></group>}
   </group>
 }
 
 type Walk = (p: CampusPoint) => void
-export const RegulatorBuilding = memo(function RegulatorBuilding({ walk }: { walk: Walk }) {
+const aprilTrees = [[-13, -3], [16, -11], [18, -24], [-16, -18], [-9, -36], [5, -41], [22, 6], [-22, 10]]
+export const RegulatorBuilding = memo(function RegulatorBuilding({ walk, october = false, trees = aprilTrees }: { walk: Walk; october?: boolean; trees?: number[][] }) {
   const sky = useLoader(TextureLoader, '/davy/street/sky.webp')
   return <>
     <mesh raycast={() => null}><sphereGeometry args={[90, 32, 16]} /><meshBasicMaterial side={BackSide} map={sky} color="#faf1dd" toneMapped={false} /></mesh>
@@ -150,11 +154,11 @@ export const RegulatorBuilding = memo(function RegulatorBuilding({ walk }: { wal
       <mesh position-y={-0.052} rotation-x={-Math.PI / 2}><planeGeometry args={[155, 140]} /><meshStandardMaterial color="#96a07d" map={groundGrainTexture()} /></mesh>
       <mesh position={[0, -0.035, 9]} rotation-x={-Math.PI / 2}><planeGeometry args={[3.6, 18.5]} /><meshStandardMaterial color="#c8b690" map={groundGrainTexture()} /></mesh>
     </group>
-    <group name="Yard trees">{[[-13, -3], [16, -11], [18, -24], [-16, -18], [-9, -36], [5, -41], [22, 6], [-22, 10]].map(([x, z], i) =>
+    <group name="Yard trees">{trees.map(([x, z], i) =>
       <group key={x} position={[x, 0, z]}><Pin at={[0, 2.1, 0]} radius={0.23} height={4.2} color="#76624d" />
         <mesh position={[0, 5.3, 0]} scale={[2.6, 3.7, 2.4]} rotation-y={i}><icosahedronGeometry args={[1, 1]} />
           <meshStandardMaterial color={i % 2 ? '#7a825b' : '#64785e'} roughness={0.97} /></mesh></group>)}</group>
-    <Shell /><Furnishings />
+    <Shell /><Furnishings october={october} />
     <Floor outline={OUTLINE} color="#c6ad89" height={0} onWalk={p => walk({ x: p.x, z: p.z, level: 0 })} />
     {upperFloor.map((outline, i) => <Floor key={i} outline={outline} color="#c3aa86" height={upper} onWalk={p => walk({ x: p.x, z: p.z, level: 1 })} />)}
     <group onClick={e => { if (e.delta <= 5) { e.stopPropagation(); walk({ x: STAIR.x, z: e.point.z, level: Number(e.point.z < (STAIR.top + STAIR.bottom) / 2) }) } }}>

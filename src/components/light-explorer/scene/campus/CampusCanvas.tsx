@@ -1,3 +1,4 @@
+import { isEarlyWorkshop } from '@/data/types'
 import { useCallback, useMemo, useRef, type ReactNode } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Color, Group } from 'three'
@@ -16,6 +17,7 @@ const AIR_TINT: Record<Exclude<AppView, 'gateway'>, string> = {
   'davy-1802': '#c4b69a',
   'lindsay-1835': '#d9c098',
   'copper-leads-1879': '#d9ba93',
+  'cotton-thread-1879': '#d9c59f',
   'swan-1878': '#d8bb97',
   'geissler-1850s': '#c1b3be',
   'demoleyns-1841': '#cdb998',
@@ -94,7 +96,7 @@ export default function CampusCanvas({ place, date, onRendererError, onSceneRead
           aria-label={atBench ? 'Interactive 3D Free Lab at ' + place : 'Walkable 3D ' + place + ' campus'}
         >
           <LaboratoryRuntime />
-          {view !== 'gateway' && view !== 'lindsay-1835' && view !== 'delarue-1840' && view !== 'demoleyns-1841' && view !== 'geissler-1850s' && view !== 'swan-1878' && view !== 'copper-leads-1879' && <EraAtmosphere view={view} />}
+          {view !== 'gateway' && (!isEarlyWorkshop(view) || view === 'davy-1802' || view === 'davy-1808') && <EraAtmosphere view={view} />}
           {scene}
         </Canvas>
       </div>

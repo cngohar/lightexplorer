@@ -325,6 +325,7 @@ const VISIT_FOR_VIEW: Record<string, string> = {
   'delarue-1840': 'visit-delarue-1840',
   'geissler-1850s': 'visit-geissler-1858',
   'copper-leads-1879': 'visit-copper-leads-1879',
+  'cotton-thread-1879': 'visit-cotton-thread-1879',
   'swan-1878': 'visit-swan-1878',
   'demoleyns-1841': 'visit-demoleyns-1841',
   lab: 'visit-1879',

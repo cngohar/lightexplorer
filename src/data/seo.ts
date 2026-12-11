@@ -10,7 +10,7 @@ export const LIGHT_EXPLORER_SEO: ExperimentSEO = {
   slug: 'experimental/light-explorer',
   title: 'Light Explorer — Interactive History of Electric Light (1802–2013) | ElectraSim',
   description:
-    'Trace electric lighting from Davy’s platinum and carbon-arc experiments to modern LEDs. Visit Thistle Hall to read by Lindsay’s 1835 Dundee model and test Edison’s carbon-filament lamp. Build lamps, inspect components, and run historical experiments in seventeen interactive workshops.',
+    'Trace electric lighting from Davy’s platinum and carbon-arc experiments to modern LEDs. Visit Thistle Hall to read by Lindsay’s 1835 Dundee model and test Edison’s carbon-filament lamp. Build lamps, inspect components, and run historical experiments in eighteen interactive workshops.',
   canonical: `${SITE_URL}/experimental/light-explorer/`,
   h1: 'Light Explorer — An Interactive History of Electric Light',
   ogImage: '/og/edison-light-explorer-og.png',

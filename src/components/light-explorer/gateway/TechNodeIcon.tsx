@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion'
 import type { TechBranchId, TechIconKind, TechSchematicKey } from '@/data/tech-tree'
-import { BulbSilhouette, CopperLeadArtwork, DeMoleynsArtwork, GeisslerArtwork, SwanArtwork } from './BulbSilhouette'
+import { BulbSilhouette, CopperLeadArtwork, CottonThreadArtwork, DeMoleynsArtwork, GeisslerArtwork, SwanArtwork } from './BulbSilhouette'
 
 const INK = '#4a3a29'
 const BRASS = '#b08d57'
@@ -154,14 +154,7 @@ function SchematicArtwork({ schematic, live }: { schematic: TechSchematicKey; li
       return <CopperLeadArtwork />
 
     case 'cotton-filament':
-      return (
-        <>
-          {/* Oct 1879 slender pear bulb + razor-thin horseshoe carbonized thread */}
-          <path d="M50 16 C35 20 30 34 30 48 C30 60 39 67 41 75 L59 75 C61 67 70 60 70 48 C70 34 65 20 50 16 Z" fill="#fef3c7" fillOpacity="0.5" stroke={INK} strokeWidth="2.1" />
-          <path d="M44 64 L44 37 C44 29 56 29 56 37 L56 64" fill="none" stroke="#f59e0b" strokeWidth="2.2" strokeLinecap="round" />
-          <rect x="42" y="75" width="16" height="9" rx="2" fill={BRASS} stroke={INK} strokeWidth="1.7" />
-        </>
-      )
+      return <CottonThreadArtwork live={live} />
 
     case 'bamboo-filament':
       return (

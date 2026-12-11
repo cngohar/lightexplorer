@@ -520,8 +520,22 @@ export function DeMoleynsArtwork({ live }: { live?: boolean }) {
   </g>
 }
 
+export function CottonThreadArtwork({ live }: { live?: boolean }) {
+  return <g strokeLinejoin="round" strokeLinecap="round">
+    <path d="M48 10q2-5 4 0v9c15 3 26 17 26 34 0 15-10 24-19 28l-1 8H42l-1-8C32 77 22 68 22 53c0-17 11-31 26-34z"
+      fill="#e7dfc5" fillOpacity=".61" stroke={INK} strokeWidth="2" />
+    <path d="M30 47q1-12 12-19" stroke="#fff9e4" strokeWidth="3" fill="none" />
+    <path d="M44 91V75l-6-26m18 42V75l6-26" stroke={PLATINUM} strokeWidth="1.8" fill="none" />
+    {live && <path d="M38 49h24" stroke="#efae54" strokeWidth="6" style={{ filter: 'blur(2.5px)' }} />}
+    <path d="M38 49h24" stroke={live ? '#d88432' : CARBON} strokeWidth="2.1" />
+    <path d="M44 89v6m12-6v6" stroke={COPPER} strokeWidth="2" />
+  </g>
+}
+
 export function BulbSilhouette({ visual, className, live }: { visual: LightEra['visual']; className?: string; live?: boolean }) {
   switch (visual) {
+    case 'cotton-thread-1879':
+      return <svg viewBox="10 3 80 94" className={className} aria-hidden="true" focusable="false"><CottonThreadArtwork live={live} /></svg>
     case 'copper-leads-1879':
       return <svg viewBox="11 25 78 66" className={className} aria-hidden="true" focusable="false"><CopperLeadArtwork /></svg>
     case 'swan-1878':

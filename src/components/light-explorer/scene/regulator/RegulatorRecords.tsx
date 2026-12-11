@@ -7,7 +7,7 @@ import css from './RegulatorHud.module.css'
 export function Note({ claim }: { claim: Claim }) {
   return <p className={css.note}><span>{claim.tag} · </span>{claim.text}</p>
 }
-function Sources({ refs }: { refs: readonly string[] }) {
+export function Sources({ refs }: { refs: readonly string[] }) {
   return <div className={css.sources}>{getSources([...refs]).map(source =>
     <a key={source.id} href={source.url} target="_blank" rel="noreferrer">{source.title} ↗</a>)}</div>
 }
