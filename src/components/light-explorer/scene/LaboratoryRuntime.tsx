@@ -1,7 +1,7 @@
 'use client'
 
 import { isEarlyWorkshop } from '@/data/types'
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree, type RootState } from '@react-three/fiber'
 import { useExplorer, livePerf, type EffectiveQuality } from '@/lib/explorer-store'
@@ -24,16 +24,12 @@ export function clearBenchSelection() {
   if (st.selectedId !== null) st.selectComponent(null)
 }
 
-export function configureCampusCanvas({ gl, scene, camera }: RootState) {
+export function configureCampusCanvas({ gl, scene }: RootState) {
   gl.localClippingEnabled = true
   gl.toneMapping = THREE.ACESFilmicToneMapping
   gl.toneMappingExposure = 1.18
   const { view } = useExplorer.getState()
   if (!isEarlyWorkshop(view) && view !== 'lab' && view !== 'hid' && view !== 'cfl' && view !== 'led') scene.fog = new THREE.Fog('#24221f', 17, 46)
-  registerCaptureTarget({ gl, scene, camera })
-  const debug = window as unknown as { __leScene?: THREE.Scene; __leCamera?: THREE.Camera }
-  debug.__leScene = scene
-  debug.__leCamera = camera
 }
 
 /**
@@ -204,6 +200,11 @@ function QualityProbe() {
 const QUALITY_ORDER: EffectiveQuality[] = ['low', 'medium', 'high']
 
 export default function LaboratoryRuntime() {
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+  const camera = useThree((s) => s.camera)
+
+  useLayoutEffect(() => registerCaptureTarget({ gl, scene, camera }), [gl, scene, camera])
   useEffect(() => initRuntimePreferences(), [])
 
   return (

@@ -4,8 +4,8 @@
  * Scene capture — lets HTML-space UI (HUD) grab the WebGL canvas content
  * and download it as a framed, captioned "share card" PNG.
  *
- * The renderer/scene/camera are registered once from Laboratory's Canvas
- * onCreated. Because the drawing buffer is normally cleared after
+ * LaboratoryRuntime registers the renderer, scene and camera for the
+ * lifetime of its canvas. Because the drawing buffer is normally cleared after
  * compositing, we re-render the scene synchronously and immediately draw
  * the WebGL canvas into a 2D canvas — this avoids enabling
  * `preserveDrawingBuffer` (a permanent per-frame perf cost on slow GPUs)
@@ -33,12 +33,24 @@ export interface CaptureTarget {
   camera: Camera
 }
 
-const target: Partial<CaptureTarget> = {}
+let target: CaptureTarget | null = null
 
-export function registerCaptureTarget(t: CaptureTarget): void {
-  target.gl = t.gl
-  target.scene = t.scene
-  target.camera = t.camera
+/** Publish the live canvas for snapshots and window inspection until unmount. */
+export function registerCaptureTarget({ gl, scene, camera }: CaptureTarget): () => void {
+  const registration = { gl, scene, camera }
+  target = registration
+  const debug = globalThis.window as (Window & { __leScene?: Scene; __leCamera?: Camera }) | undefined
+  if (debug) {
+    debug.__leScene = scene
+    debug.__leCamera = camera
+  }
+
+  return () => {
+    if (target !== registration) return
+    target = null
+    if (debug?.__leScene === scene) delete debug.__leScene
+    if (debug?.__leCamera === camera) delete debug.__leCamera
+  }
 }
 
 // ── Card layout ─────────────────────────────────────────────────
@@ -417,9 +429,9 @@ function composeCard(capture: HTMLCanvasElement, now: Date): HTMLCanvasElement |
  * Returns false when the 3D scene is not ready or composition fails.
  */
 export function requestSnapshot(): boolean {
+  if (!target) return false
   try {
     const { gl, scene, camera } = target
-    if (!gl || !scene || !camera) return false
     // Re-render synchronously so the drawing buffer is fresh, then read it
     // immediately by drawing the WebGL canvas into the 2D card.
     gl.render(scene, camera)

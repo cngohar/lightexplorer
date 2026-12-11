@@ -222,7 +222,7 @@ describe('persisted mini-game records', () => {
       const [run] = loadMenloRuns()
       assert.equal(loadMenloRuns().length, 1)
       assert.equal(run.chapterId, 5)
-      assert.match(run.historical ?? '', /18 cells.*13½ hours.*113 Ω.*140 Ω/)
+      assert.match(run.historical ?? '', /18 carbon cells.*13½ hours.*113 Ω.*140 Ω/)
     } finally {
       lab.setView('gateway')
     }

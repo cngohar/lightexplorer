@@ -7,8 +7,9 @@ import { EventDispatcher, PerspectiveCamera, Vector3 } from 'three'
 import { Window } from 'happy-dom'
 import { EDISON_TOUR_STOPS } from '@/data/edison-tour'
 import { livePerf, useExplorer } from '@/lib/explorer-store'
+import { requestSnapshot } from '@/lib/scene-capture'
 import CameraDirector from './scene/CameraDirector'
-import LaboratoryRuntime from './scene/LaboratoryRuntime'
+import LaboratoryRuntime, { configureCampusCanvas } from './scene/LaboratoryRuntime'
 import CoachMarks from './ui/CoachMarks'
 
 const browser = new Window({ url: 'http://localhost' })
@@ -31,15 +32,21 @@ after(async () => {
   await browser.happyDOM.close()
 })
 
-// Run the real frame subscribers with a manually stepped clock and no GPU.
-async function mountScene(t: TestContext, children: ReactNode, options: RenderProps<HTMLCanvasElement> = {}) {
-  const root = createScene(document.createElement('canvas'))
-  const gl = { render() {}, setSize() {}, setPixelRatio() {} }
+async function createSceneRoot(options: RenderProps<HTMLCanvasElement> = {}) {
+  const canvas = document.createElement('canvas')
+  const root = createScene(canvas)
+  const gl = { domElement: canvas, render() {}, setSize() {}, setPixelRatio() {} }
   await root.configure({
     frameloop: 'never',
     gl,
     ...options,
   })
+  return root
+}
+
+// Run the real frame subscribers with a manually stepped clock and no GPU.
+async function mountScene(t: TestContext, children: ReactNode, options: RenderProps<HTMLCanvasElement> = {}) {
+  const root = await createSceneRoot(options)
   const store = await act(async () => root.render(children))
   t.after(async () => { await act(() => root.unmount()) })
   return (dt: number) => {
@@ -78,6 +85,28 @@ test('a camera mounted without the intro eases into the seated view', async (t) 
   assert.ok(camera.position.z < 6 && camera.position.z > seated.z)
   for (let i = 0; i < 50; i++) frame(0.1)
   assert.ok(camera.position.distanceTo(seated) < 0.02)
+})
+
+test('unmounting a lab canvas releases only its own capture and debug references', async (t) => {
+  const previous = await createSceneRoot({ onCreated: configureCampusCanvas })
+  await act(async () => previous.render(<LaboratoryRuntime />))
+  const current = await createSceneRoot({ onCreated: configureCampusCanvas })
+  const store = await act(async () => current.render(<LaboratoryRuntime />))
+  const { gl, scene, camera } = store.getState()
+  const render = t.mock.method(gl, 'render')
+
+  await act(() => previous.unmount())
+  assert.equal(Reflect.get(window, '__leScene'), scene)
+  assert.equal(Reflect.get(window, '__leCamera'), camera)
+  requestSnapshot()
+  assert.equal(render.mock.callCount(), 1)
+  assert.deepEqual(render.mock.calls[0].arguments, [scene, camera])
+
+  await act(() => current.unmount())
+  assert.equal(requestSnapshot(), false)
+  assert.equal(render.mock.callCount(), 1)
+  assert.equal(Reflect.get(window, '__leScene'), undefined)
+  assert.equal(Reflect.get(window, '__leCamera'), undefined)
 })
 
 test('returning to auto during a quality cooldown starts a fresh grace period', async (t) => {
